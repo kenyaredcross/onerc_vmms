@@ -501,8 +501,11 @@ def _profiled(
 	conditions, values, joins = [], [], ""
 
 	if profession:
-		conditions.append("profile.vmms_profession = %s")
-		values.append(profession)
+		from vmmsx.registration.services import professions
+
+		# Any of the person's professions, not only their first.
+		conditions.append(professions.sql_holds("profile.name", "%s"))
+		values.append((profession,))
 
 	if disability or disability_category:
 		conditions.append("profile.vmms_disability_status = %s")

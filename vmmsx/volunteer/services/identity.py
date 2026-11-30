@@ -98,15 +98,10 @@ _READABLE = (
 	# somebody chose to write about themselves, it is read on the record by
 	# whoever may open it, and a general reader has no use for it.
 	"vmms_disability_status",
-	# What kind of work this person does — vmmsx's own Custom Field, installed by
-	# `patches/install_background_fields.py`. A scalar and a vocabulary key,
-	# surfaced for the reason `home_geo_node` is: a coordinator deciding who to
-	# ask about a health post wants to know who is a nurse, and the alternative
-	# was copying it onto the volunteer record, where it would be a second answer
-	# that goes stale. The six *tables* beside it are not here — an allow-list of
-	# scalars is the wrong instrument for a child table, and `background()` below
-	# is where those are read and where what is left out of them is argued.
-	"vmms_profession",
+	# What this person calls their work when "Other" is one of their
+	# professions. The professions themselves are a table — up to five — and are
+	# read through `registration/services/professions.py`, never from here: an
+	# allow-list of scalars is the wrong instrument for a child table.
 	"vmms_other_profession",
 )
 

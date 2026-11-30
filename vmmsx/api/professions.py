@@ -13,20 +13,23 @@ the total.
 Coordinator sees their county and a regional or national reader sees theirs.
 Red Profiles are only read for people those scoped reads already returned.
 
-**The profession is what the person chose from the society's list**, read live
-off Red Profile and stored nowhere else. "Other" is its own row: the free text
-behind it is one person's wording and would split one answer into many.
+**A profession is what the person chose from the society's list**, read live
+off Red Profile and stored nowhere else. A person may hold up to five, and
+counts once under each — so the rows add up to more than the people. "Other" is
+its own row: the free text behind it is one person's wording and would split
+one answer into many.
 """
 
 import frappe
 from frappe import _
 from frappe.utils import cint, getdate, today
 
+from vmmsx.registration.services import professions as professions_service
+
 VOLUNTEER_DOCTYPE = "VMMS Volunteer"
 MEMBERSHIP_DOCTYPE = "VMMS Membership"
 MEMBER_DOCTYPE = "VMMS Member"
 PROFILE_DOCTYPE = "Red Profile"
-PROFESSION_FIELD = "vmms_profession"
 
 _PAGE_CEILING = 200
 _CHUNK = 500
@@ -36,27 +39,31 @@ _CHUNK = 500
 def summary() -> dict:
 	"""Every profession held in the caller's area, with how many people hold it.
 
-	    professions   [{profession, volunteers, members, total}], most held first
+	    professions   [{profession, volunteers, members, total}], most held first;
+	                  a person with two professions counts in both rows
 	    without       people in the area who have not given a profession
 	    people        everybody counted, each person once
 	"""
 	people = _people_in_scope()
-	professions = _profile_values(list(people), PROFESSION_FIELD)
+	held = professions_service.of_profiles(list(people))
 
 	counts: dict[str, dict] = {}
 	without = 0
 
 	for profile, roles in people.items():
-		profession = professions.get(profile)
+		chosen = held.get(profile)
 
-		if not profession:
+		if not chosen:
 			without += 1
 			continue
 
-		row = counts.setdefault(profession, {"profession": profession, "volunteers": 0, "members": 0, "total": 0})
-		row["total"] += 1
-		row["volunteers"] += int(bool(roles.get("volunteer")))
-		row["members"] += int(bool(roles.get("member")))
+		for profession in chosen:
+			row = counts.setdefault(
+				profession, {"profession": profession, "volunteers": 0, "members": 0, "total": 0}
+			)
+			row["total"] += 1
+			row["volunteers"] += int(bool(roles.get("volunteer")))
+			row["members"] += int(bool(roles.get("member")))
 
 	return {
 		"professions": sorted(counts.values(), key=lambda row: (-row["total"], row["profession"].lower())),
@@ -76,7 +83,7 @@ def people(profession: str, search: str | None = None, limit: int = 50, offset: 
 		frappe.throw(_("Name a profession."), frappe.ValidationError)
 
 	scoped = _people_in_scope()
-	holders = _holders(scoped, profession)
+	holders = professions_service.profiles_holding([profession], among=scoped)
 
 	details = _profile_details(sorted(holders))
 	needle = (search or "").strip().lower()
@@ -178,18 +185,6 @@ def _member_profiles(members: set[str]) -> dict[str, str]:
 	return found
 
 
-def _profile_values(profiles: list[str], fieldname: str) -> dict:
-	values: dict = {}
-
-	for chunk in _chunks(profiles):
-		for name, value in frappe.get_all(
-			PROFILE_DOCTYPE, filters={"name": ("in", chunk)}, fields=["name", fieldname], as_list=True
-		):
-			values[name] = value
-
-	return values
-
-
 def _profile_details(profiles: list[str]) -> dict:
 	details: dict = {}
 
@@ -202,22 +197,6 @@ def _profile_details(profiles: list[str]) -> dict:
 			details[row.name] = row
 
 	return details
-
-
-def _holders(scoped: dict, profession: str) -> set[str]:
-	"""Which of these people hold `profession`."""
-	holders: set[str] = set()
-
-	for chunk in _chunks(sorted(scoped)):
-		holders.update(
-			frappe.get_all(
-				PROFILE_DOCTYPE,
-				filters={PROFESSION_FIELD: profession, "name": ("in", chunk)},
-				pluck="name",
-			)
-		)
-
-	return holders
 
 
 def _chunks(items: list[str]):

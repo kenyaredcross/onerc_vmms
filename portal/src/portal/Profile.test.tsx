@@ -158,7 +158,7 @@ describe("a volunteer's own profile", () => {
 		disability_status: "No",
 		disability_needs: null,
 		disabilities: [],
-		profession: null,
+		professions: [],
 		other_profession: null,
 		education: [],
 		training: [],

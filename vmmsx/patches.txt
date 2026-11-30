@@ -161,3 +161,8 @@ vmmsx.patches.seed_volunteer_emergency_contacts
 vmmsx.patches.refresh_tor_document_template
 # Deployments get a title; the ones from before titles get their terms and start month.
 vmmsx.patches.title_existing_deployments
+
+# A person may hold up to five professions. A Table MultiSelect beside the old
+# single Link, every held answer copied across, and the old field hidden. Every
+# profession search matches any of a person's professions.
+vmmsx.patches.install_profession_list

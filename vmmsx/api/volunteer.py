@@ -589,19 +589,17 @@ def _match_row(volunteer) -> dict:
 	"""
 	from vmmsx.volunteer.services import capabilities, certification, identity
 
-	person = identity.read(volunteer, ("vmms_profession", "vmms_other_profession"))
+	from vmmsx.registration.services import professions
 
 	return {
 		"volunteer": volunteer.name,
 		"red_profile": volunteer.red_profile,
 		"full_name": identity.display_name(volunteer),
-		# What kind of work they do, as the register's profession column and
-		# filter name it. "Other" shows what the person typed.
-		"profession": (
-			person.get("vmms_other_profession")
-			if person.get("vmms_profession") == "Other"
-			else person.get("vmms_profession")
-		),
+		# What kind of work they do — every profession they hold, as the
+		# register's profession column and filter name them. "Other" shows what
+		# the person typed.
+		# `profession` is the line ("Nurse, Driver"), `professions` the names.
+		**professions.described(volunteer.red_profile),
 		# The face belongs to "enough to choose somebody" just as much as the
 		# name does: a list of candidates is a list a coordinator is *scanning*,
 		# and a photograph is how they pick out the person they already know
@@ -1467,15 +1465,17 @@ def register_professions() -> dict:
 	`VMMS Volunteer`, which runs core's permission condition; their profiles are
 	only read after that.
 	"""
-	profiles = _active_profiles()
-	counts: dict[str, int] = {}
-	without = 0
+	from vmmsx.registration.services import professions as professions_service
 
-	for profession in _profile_values(profiles, "vmms_profession"):
-		if profession:
+	profiles = _active_profiles()
+	held = professions_service.of_profiles(profiles)
+	counts: dict[str, int] = {}
+	# A person holding two professions counts once under each — the filter
+	# finds them under either.
+	for chosen in held.values():
+		for profession in chosen:
 			counts[profession] = counts.get(profession, 0) + 1
-		else:
-			without += 1
+	without = sum(1 for profile in profiles if not held.get(profile))
 
 	return {
 		"professions": [

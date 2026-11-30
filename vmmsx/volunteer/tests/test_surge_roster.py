@@ -267,9 +267,9 @@ class TestReadingTheRoster(SurgeTestCase):
 
 class TestTheProfessionFilter(SurgeTestCase):
 	def test_the_register_narrows_by_profession_inside_the_scope(self):
-		nurse = self.volunteer_at("Pendo", self.society_a["ward"], vmms_profession=NURSE)
-		self.volunteer_at("Rotich", self.society_a["ward"], vmms_profession=DOCTOR)
-		self.volunteer_at("Sang", self.society_b["ward"], vmms_profession=NURSE)
+		nurse = self.volunteer_at("Pendo", self.society_a["ward"], vmms_professions=[{"profession": NURSE}])
+		self.volunteer_at("Rotich", self.society_a["ward"], vmms_professions=[{"profession": DOCTOR}])
+		self.volunteer_at("Sang", self.society_b["ward"], vmms_professions=[{"profession": NURSE}])
 
 		with fixtures.acting_as(self.here):
 			found = volunteer_api.find_volunteers(status="Active", profession=NURSE)
@@ -278,10 +278,26 @@ class TestTheProfessionFilter(SurgeTestCase):
 		self.assertEqual(found["total"], 1)
 		self.assertEqual(found["volunteers"][0]["profession"], NURSE)
 
+	def test_somebody_is_found_under_any_profession_they_hold(self):
+		both = self.volunteer_at(
+			"Wairimu",
+			self.society_a["ward"],
+			vmms_professions=[{"profession": NURSE}, {"profession": DOCTOR}],
+		)
+
+		with fixtures.acting_as(self.here):
+			as_doctor = volunteer_api.find_volunteers(status="Active", profession=DOCTOR)
+			as_nurse = volunteer_api.find_volunteers(status="Active", profession=NURSE)
+
+		self.assertIn(both, [row["volunteer"] for row in as_doctor["volunteers"]])
+		self.assertIn(both, [row["volunteer"] for row in as_nurse["volunteers"]])
+		row = next(row for row in as_doctor["volunteers"] if row["volunteer"] == both)
+		self.assertEqual(row["profession"], f"{NURSE}, {DOCTOR}")
+
 	def test_the_options_are_the_professions_held_in_scope(self):
-		self.volunteer_at("Tabitha", self.society_a["ward"], vmms_profession=NURSE)
+		self.volunteer_at("Tabitha", self.society_a["ward"], vmms_professions=[{"profession": NURSE}])
 		self.volunteer_at("Umi", self.society_a["ward"])
-		self.volunteer_at("Victor", self.society_b["ward"], vmms_profession=DOCTOR)
+		self.volunteer_at("Victor", self.society_b["ward"], vmms_professions=[{"profession": DOCTOR}])
 
 		with fixtures.acting_as(self.here):
 			options = volunteer_api.register_professions()
@@ -442,10 +458,10 @@ class TestExpiryNotices(SurgeTestCase):
 
 class TestTheProfessionsPage(SurgeTestCase):
 	def test_counts_professions_inside_the_scope_only(self):
-		self.volunteer_at("Imani", self.society_a["ward"], vmms_profession=NURSE)
-		self.volunteer_at("Jabali", self.society_a["ward"], vmms_profession=NURSE)
+		self.volunteer_at("Imani", self.society_a["ward"], vmms_professions=[{"profession": NURSE}])
+		self.volunteer_at("Jabali", self.society_a["ward"], vmms_professions=[{"profession": NURSE}])
 		self.volunteer_at("Kito", self.society_a["ward"])
-		self.volunteer_at("Lulu", self.society_b["ward"], vmms_profession=DOCTOR)
+		self.volunteer_at("Lulu", self.society_b["ward"], vmms_professions=[{"profession": DOCTOR}])
 
 		with fixtures.acting_as(self.here):
 			summary = professions_api.summary()
@@ -457,9 +473,9 @@ class TestTheProfessionsPage(SurgeTestCase):
 		self.assertGreaterEqual(summary["without"], 1)
 
 	def test_lists_the_people_who_hold_one_profession(self):
-		nurse = self.volunteer_at("Makena", self.society_a["ward"], vmms_profession=NURSE)
-		self.volunteer_at("Nia", self.society_a["ward"], vmms_profession=DOCTOR)
-		self.volunteer_at("Oloo", self.society_b["ward"], vmms_profession=NURSE)
+		nurse = self.volunteer_at("Makena", self.society_a["ward"], vmms_professions=[{"profession": NURSE}])
+		self.volunteer_at("Nia", self.society_a["ward"], vmms_professions=[{"profession": DOCTOR}])
+		self.volunteer_at("Oloo", self.society_b["ward"], vmms_professions=[{"profession": NURSE}])
 
 		with fixtures.acting_as(self.here):
 			found = professions_api.people(NURSE)
@@ -467,6 +483,25 @@ class TestTheProfessionsPage(SurgeTestCase):
 		self.assertEqual([row["volunteer"] for row in found["people"]], [nurse])
 		self.assertEqual(found["total"], 1)
 		self.assertIsNone(found["people"][0]["member"])
+
+	def test_somebody_with_two_professions_counts_under_each_and_once_overall(self):
+		both = self.volunteer_at(
+			"Zawadi",
+			self.society_a["ward"],
+			vmms_professions=[{"profession": NURSE}, {"profession": DOCTOR}],
+		)
+
+		with fixtures.acting_as(self.here):
+			summary = professions_api.summary()
+			doctors = professions_api.people(DOCTOR)
+			nurses = professions_api.people(NURSE)
+
+		rows = {row["profession"]: row for row in summary["professions"]}
+		self.assertEqual(rows[NURSE]["total"], 1)
+		self.assertEqual(rows[DOCTOR]["total"], 1)
+		self.assertEqual(summary["people"], 1)
+		self.assertEqual([row["volunteer"] for row in doctors["people"]], [both])
+		self.assertEqual([row["volunteer"] for row in nurses["people"]], [both])
 
 	def test_a_profession_must_be_named(self):
 		with fixtures.acting_as(self.here), self.assertRaises(frappe.ValidationError):

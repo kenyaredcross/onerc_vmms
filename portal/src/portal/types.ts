@@ -69,7 +69,10 @@ export interface VolunteerProfile {
 	 * anchored to the profile; they arrive separately in `attachments`, each
 	 * with a URL checked against the record being read.
 	 */
+	/** Every profession held, as one line: “Nurse, Driver”. */
 	profession?: string | null;
+	/** The same professions as register names, in the order they were chosen. */
+	professions?: string[];
 	background?: DossierBackground;
 	/** The files behind the background and documents, opened through `download_evidence`. */
 	attachments?: RegistrationFile[];
@@ -427,8 +430,9 @@ export interface RedProfile {
 	 * back in exactly the shape they are sent, which is what lets the wizard
 	 * round trip a draft without a second set of types.
 	 */
-	profession: string | null;
-	/** Free-text profession supplied when the configured profession is “Other”. */
+	/** Up to five, from the society's register, in the order they were chosen. */
+	professions: string[];
+	/** Free-text profession supplied when “Other” is one of the professions. */
 	other_profession: string | null;
 	education: EducationRow[];
 	training: TrainingRow[];

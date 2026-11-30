@@ -103,11 +103,27 @@ describe("registration background parity", () => {
 it("searches the full profession list and saves the selected match", () => {
 	function Professions() {
 		const [value, setValue] = useState(emptyBackground());
-		return <><BackgroundFields value={value} onChange={(patch) => setValue((held) => ({...held, ...patch}))} options={{genders: [], disabilities: [], licence_types: [], education_levels: [], driving_licence_classes: [], professions: [...Array.from({length: 90}, (_, index) => `Profession ${index}`), "Psychological Counsellor"]}} /><output data-testid="profession">{value.profession}</output></>;
+		return <><BackgroundFields value={value} onChange={(patch) => setValue((held) => ({...held, ...patch}))} options={{genders: [], disabilities: [], licence_types: [], education_levels: [], driving_licence_classes: [], professions: [...Array.from({length: 90}, (_, index) => `Profession ${index}`), "Psychological Counsellor"]}} /><output data-testid="profession">{value.professions.join(",")}</output></>;
 	}
 	mount(<Professions />);
 	const search = screen.getByLabelText(/^Profession/);
 	fireEvent.change(search, {target: {value: "psychological"}});
 	fireEvent.click(screen.getByRole("option", {name: "Psychological Counsellor"}));
 	expect(screen.getByTestId("profession").textContent).toBe("Psychological Counsellor");
+});
+
+it("holds several professions and stops at five", () => {
+	function Professions() {
+		const [value, setValue] = useState(emptyBackground());
+		return <><BackgroundFields value={value} onChange={(patch) => setValue((held) => ({...held, ...patch}))} options={{genders: [], disabilities: [], licence_types: [], education_levels: [], driving_licence_classes: [], professions: ["Nurse", "Driver", "Teacher", "Farmer", "Cook", "Tailor"]}} /><output data-testid="professions">{value.professions.join(",")}</output></>;
+	}
+	mount(<Professions />);
+	fireEvent.focus(screen.getByLabelText(/^Professions$/));
+	for (const name of ["Nurse", "Driver", "Teacher", "Farmer", "Cook", "Tailor"]) {
+		fireEvent.click(screen.getByRole("option", {name: new RegExp(`^${name}`)}));
+	}
+	expect(screen.getByTestId("professions").textContent).toBe("Nurse,Driver,Teacher,Farmer,Cook");
+	expect(screen.getByText("You have chosen 5. Remove one to choose another.")).toBeTruthy();
+	fireEvent.click(screen.getByRole("option", {name: /^Driver/}));
+	expect(screen.getByTestId("professions").textContent).toBe("Nurse,Teacher,Farmer,Cook");
 });

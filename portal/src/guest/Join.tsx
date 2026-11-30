@@ -47,6 +47,7 @@ import {
 	backgroundIsCoherent,
 	profileLinkGaps,
 	backgroundFrom,
+	professionLabels,
 	backgroundLines,
 	backgroundPayload,
 	educationGaps,
@@ -1232,7 +1233,7 @@ function JoinBody() {
 		// bottom, because the fall-through is what an *unknown* step id gets and
 		// this one is known and deliberately near-unconditional.
 		if (id === "background") {
-			if (collectLegacy) need(Boolean(background.profession), "bg-profession", "Choose your profession");
+			if (collectLegacy) need(background.professions.length > 0, "bg-profession", "Choose your profession");
 			need(
 				backgroundIsCoherent(background),
 				"bg-other-profession",
@@ -1629,7 +1630,7 @@ function JoinBody() {
 						// omitted this could never record somebody withdrawing what
 						// they had named.
 						disabilities,
-						profession: background.profession,
+						professions: background.professions,
 						other_profession: background.other_profession,
 						// Only the rows somebody actually filled in. Each key present
 						// replaces that one table and a key left out leaves it alone,
@@ -2311,10 +2312,7 @@ function JoinBody() {
 												type={chosenType}
 												citizenship={citizenship}
 												background={{
-													profession:
-														background.profession === "Other"
-															? background.other_profession || "Other"
-															: background.profession || null,
+													profession: professionLabels(background).join(", ") || null,
 													rows: backgroundLines(identityOptions.data?.message, background),
 												}}
 												paymentLabel={paymentLabel}

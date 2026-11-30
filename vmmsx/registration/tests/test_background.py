@@ -27,12 +27,12 @@ at all.
 import frappe
 
 from vmmsx.api import registration as registration_api
+from vmmsx.registration.services import professions as professions_service
 from vmmsx.registration.tests import fixtures
 from vmmsx.registration.tests.base import RegistrationTestCase
 
 EXTRA_TEST_RECORD_DEPENDENCIES = []
 
-PROFESSION_FIELD = "vmms_profession"
 OTHER_PROFESSION_FIELD = "vmms_other_profession"
 
 
@@ -111,7 +111,7 @@ class TestTheBackgroundBlock(RegistrationTestCase):
 	def test_a_registration_stores_the_whole_block_on_the_profile(self):
 		user, _ = self.register_as_volunteer(
 			"full.background",
-			profession="Student",
+			professions=["Student"],
 			background={
 				"education": [{"institution": "Kenyatta University", "level": fixtures.ensure_education_level(), "qualification": "BSc Nursing"}],
 				"training": [{"course_name": "First aid"}],
@@ -121,7 +121,7 @@ class TestTheBackgroundBlock(RegistrationTestCase):
 		)
 		profile = self.profile_of(user)
 
-		self.assertEqual(frappe.db.get_value(fixtures.PROFILE_DOCTYPE, profile, PROFESSION_FIELD), "Student")
+		self.assertEqual(professions_service.of_profile(profile), ["Student"])
 		self.assertEqual(self.held(profile, "education")[0]["institution"], "Kenyatta University")
 		self.assertEqual(self.held(profile, "training")[0]["course_name"], "First aid")
 		self.assertEqual(self.held(profile, "work_experience")[0]["role"], "Nurse")
@@ -130,12 +130,12 @@ class TestTheBackgroundBlock(RegistrationTestCase):
 	def test_other_profession_keeps_the_applicants_own_words(self):
 		user, _ = self.register_as_volunteer(
 			"other.profession",
-			profession="Other",
+			professions=["Other"],
 			other_profession="Community mobiliser",
 		)
 		profile = self.profile_of(user)
 
-		self.assertEqual(frappe.db.get_value(fixtures.PROFILE_DOCTYPE, profile, PROFESSION_FIELD), "Other")
+		self.assertEqual(professions_service.of_profile(profile), ["Other"])
 		self.assertEqual(
 			frappe.db.get_value(fixtures.PROFILE_DOCTYPE, profile, OTHER_PROFESSION_FIELD),
 			"Community mobiliser",
@@ -146,17 +146,55 @@ class TestTheBackgroundBlock(RegistrationTestCase):
 
 		self.assertEqual(mine["other_profession"], "Community mobiliser")
 
+	def test_somebody_can_hold_several_professions_in_the_order_they_chose(self):
+		user, _ = self.register_as_volunteer("several.professions", professions=["Student", "Professional"])
+
+		self.assertEqual(professions_service.of_profile(self.profile_of(user)), ["Student", "Professional"])
+
+	def test_repeats_collapse_and_unknown_names_are_dropped(self):
+		user, _ = self.register_as_volunteer(
+			"repeat.professions", professions=["Student", "Student", "Not On The Register"]
+		)
+
+		self.assertEqual(professions_service.of_profile(self.profile_of(user)), ["Student"])
+
+	def test_more_than_five_professions_is_refused(self):
+		names = [f"BGTEST Profession {index}" for index in range(professions_service.MAX_PROFESSIONS + 1)]
+		for name in names:
+			if not frappe.db.exists("Profession", name):
+				frappe.get_doc({"doctype": "Profession", "__newname": name}).insert(ignore_permissions=True)
+
+		with self.assertRaises(frappe.ValidationError):
+			self.register_as_volunteer("too.many.professions", professions=names)
+
+	def test_a_browser_still_sending_one_profession_is_understood(self):
+		user, _ = self.register_as_volunteer("single.profession", profession="Student")
+
+		self.assertEqual(professions_service.of_profile(self.profile_of(user)), ["Student"])
+
+	def test_the_other_wording_goes_when_other_is_no_longer_chosen(self):
+		user, _ = self.register_as_volunteer(
+			"drops.other", professions=["Other", "Student"], other_profession="Community mobiliser"
+		)
+		profile = self.profile_of(user)
+
+		with fixtures.acting_as(user):
+			registration_api.update_my_profile(professions=["Student"])
+
+		self.assertEqual(professions_service.of_profile(profile), ["Student"])
+		self.assertIsNone(frappe.db.get_value(fixtures.PROFILE_DOCTYPE, profile, OTHER_PROFESSION_FIELD))
+
 	def test_the_profile_reads_back_the_whole_block(self):
 		user, _ = self.register_as_volunteer(
 			"reads.background",
-			profession="Student",
+			professions=["Student"],
 			background={"education": [{"institution": "Kenyatta University", "level": fixtures.ensure_education_level()}]},
 		)
 
 		with fixtures.acting_as(user):
 			mine = registration_api.my_profile()
 
-		self.assertEqual(mine["profession"], "Student")
+		self.assertEqual(mine["professions"], ["Student"])
 		self.assertEqual(mine["education"][0]["institution"], "Kenyatta University")
 		# Every table is in the payload, empty ones included: a browser that had
 		# to tell "absent" from "empty" would be doing the server's job.
@@ -263,7 +301,7 @@ class TestTheBackgroundBlock(RegistrationTestCase):
 
 		user, application = self.register_as_volunteer(
 			"dossier.background",
-			profession="Professional",
+			professions=["Professional", "Student"],
 			background={
 				"education": [{"institution": "Kenyatta University", "level": fixtures.ensure_education_level(), "qualification": "BSc Nursing"}],
 				"references": [{"reference_name": "Grace Wanjiru", "phone": "+254700000333"}],
@@ -274,7 +312,7 @@ class TestTheBackgroundBlock(RegistrationTestCase):
 
 		dossier = volunteer_service.profile_dto(volunteer)
 
-		self.assertEqual(dossier["profession"], "Professional")
+		self.assertEqual(dossier["profession"], "Professional, Student")
 		self.assertEqual(dossier["background"]["education"][0]["institution"], "Kenyatta University")
 		# The referee's number is here and is meant to be: the row exists so that
 		# somebody deciding on an application can ring them.

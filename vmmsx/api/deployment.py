@@ -1549,7 +1549,7 @@ def deployment_options() -> dict:
 			fields=["name", "subject"],
 			order_by="name asc",
 		),
-		# The professions "who is needed" may name — `Red Profile.vmms_profession`'s list.
+		# The professions "who is needed" may name — the register `Red Profile.vmms_professions` picks from.
 		"professions": frappe.get_all("Profession", pluck="name", order_by="name asc"),
 	}
 

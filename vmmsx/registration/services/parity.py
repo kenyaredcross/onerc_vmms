@@ -299,7 +299,7 @@ def assert_ready(application) -> None:
 	if message:
 		frappe.throw(_(message), _age_exception(document))
 	if policy["collect_legacy_details"]:
-		fields = ["phone", "gender", "vmms_access_to_internet", "vmms_profession"]
+		fields = ["phone", "gender", "vmms_access_to_internet", "vmms_professions"]
 		if document.get("residency_type") == "Local":
 			fields.extend(("vmms_residence_county", "vmms_residence_sub_county", "vmms_residence_ward"))
 		_required_profile(document, fields)

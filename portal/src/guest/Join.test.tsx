@@ -1290,7 +1290,7 @@ describe("what you have already done", () => {
 	it("opens with what the profile already holds", async () => {
 		reads.set(API.myProfile, {
 			...IDENTIFIED,
-			profession: "Student",
+			professions: ["Student"],
 			education: [
 				{
 					institution: "Kenyatta University",
@@ -1309,7 +1309,7 @@ describe("what you have already done", () => {
 		expect((screen.getByLabelText(/^Institution/) as HTMLInputElement).value).toBe(
 			"Kenyatta University",
 		);
-		expect((screen.getByLabelText(/^Profession/) as HTMLSelectElement).value).toBe("Student");
+		expect(within(screen.getByLabelText("Professions chosen")).getByText("Student")).toBeTruthy();
 	});
 
 	it("collects and saves a free-text profession when Other is selected", async () => {
@@ -1328,7 +1328,7 @@ describe("what you have already done", () => {
 		});
 		await goOn();
 		await waitFor(() => expect(posted.length).toBeGreaterThan(0));
-		expect(posted[posted.length - 1].payload.profession).toBe("Other");
+		expect(posted[posted.length - 1].payload.professions).toEqual(["Other"]);
 		expect(posted[posted.length - 1].payload.other_profession).toBe("Community mobiliser");
 	});
 

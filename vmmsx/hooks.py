@@ -324,8 +324,13 @@ doc_events = {
 	# An end date is never before its start date on a registration row:
 	# licences, certifications, training, experience and education. On the
 	# profile itself so the portal, the console and the desk are all held to it.
+	# And a person's professions: no repeats, at most five, and the "Other"
+	# wording cleared once Other is no longer one of them.
 	"Red Profile": {
-		"validate": "vmmsx.registration.services.dates.validate_profile",
+		"validate": [
+			"vmmsx.registration.services.dates.validate_profile",
+			"vmmsx.registration.services.professions.validate_profile",
+		],
 	},
 	"Geo Assignment": {
 		"on_update": "vmmsx.approvals.services.repair.on_authority_changed",

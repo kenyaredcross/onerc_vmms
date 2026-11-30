@@ -12,6 +12,7 @@ import {
 	profileLinkGaps,
 	type ProfileLinks,
 	backgroundFrom,
+	professionLabels,
 	backgroundLines,
 	backgroundPayload,
 	emptyBackground,
@@ -647,7 +648,7 @@ function BackgroundCard({
 
 		try {
 			await call.post(API.updateMyProfile, {
-				profession: draft.profession,
+				professions: draft.professions,
 				other_profession: draft.other_profession,
 				background: backgroundPayload(draft),
 				// Only these two keys: the server leaves every other personal
@@ -695,7 +696,7 @@ function BackgroundCard({
 				</div>
 			) : (
 				<>
-					{lines.length === 0 && !held.profession && !heldLinks.linkedin && !heldLinks.github ? (
+					{lines.length === 0 && !held.professions.length && !heldLinks.linkedin && !heldLinks.github ? (
 						// Not an `Empty`, which reads as something having gone wrong.
 						// Nobody was ever obliged to fill this in, so the absence is
 						// an invitation rather than a gap.
@@ -705,8 +706,8 @@ function BackgroundCard({
 					) : (
 						<dl className="mt-5 space-y-4 border-t border-card-line pt-5">
 							<Line
-								label="Profession"
-								value={held.profession === "Other" ? held.other_profession || "Other" : held.profession}
+								label={held.professions.length > 1 ? "Professions" : "Profession"}
+								value={professionLabels(held).join(", ") || null}
 							/>
 							{heldLinks.linkedin && <Line label="LinkedIn profile" value={heldLinks.linkedin} />}
 							{heldLinks.github && <Line label="GitHub profile" value={heldLinks.github} />}
@@ -718,7 +719,7 @@ function BackgroundCard({
 
 					<div className="mt-5 border-t border-card-line pt-4">
 						<Button variant="quiet" onClick={start}>
-							{lines.length === 0 && !held.profession && !heldLinks.linkedin && !heldLinks.github ? "Add details" : "Update details"}
+							{lines.length === 0 && !held.professions.length && !heldLinks.linkedin && !heldLinks.github ? "Add details" : "Update details"}
 						</Button>
 						<p className="mt-2.5 text-[11.5px] leading-relaxed text-slate-faint">
 							Your branch will verify qualifications when required.

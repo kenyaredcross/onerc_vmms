@@ -240,11 +240,16 @@ def answers_of_profile(profile: str | None) -> dict:
 		if keys and frappe.get_meta("Disability").has_field("disability_name")
 		else {}
 	)
-	profession = value("vmms_profession")
+	from vmmsx.registration.services import professions
+
+	chosen = professions.labels(
+		[row.profession for row in (value(professions.FIELD) or []) if row.get("profession")],
+		value(professions.OTHER_FIELD),
+	)
 	return {
 		"citizenship_status": value("citizenship_status"),
 		"disability_status": value("vmms_disability_status"),
 		"disability_needs": value("vmms_disability_needs"),
 		"disabilities": [labels.get(key) or key for key in keys],
-		"profession": value("vmms_other_profession") if profession == "Other" else profession,
+		"profession": ", ".join(chosen) or None,
 	}

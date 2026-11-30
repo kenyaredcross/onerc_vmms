@@ -31,7 +31,7 @@ PROFILE_DOCTYPE = "Red Profile"
 #: corrected in. Residence fields are folded into the residence item.
 LEGACY_FIELDS = (
 	("access_to_internet", "vmms_access_to_internet", "Say whether you have internet access", "other"),
-	("profession", "vmms_profession", "Add your profession", "background"),
+	("profession", "vmms_professions", "Add your profession", "background"),
 )
 LEGACY_RESIDENCE_FIELDS = ("vmms_residence_county", "vmms_residence_sub_county", "vmms_residence_ward")
 

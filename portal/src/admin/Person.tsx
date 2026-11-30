@@ -12,7 +12,7 @@ import { PersonHero, RegisterLinks } from "../ui/PersonHero";
 import { RegistrationDetailsSummary } from "../ui/RegistrationDetails";
 import { MoveVolunteer } from "./MoveVolunteer";
 import { RecordPayment, owesAFee } from "./RecordPayment";
-import { SurgeCard } from "./Surge";
+import { SurgeCard, firstRosterProfession } from "./Surge";
 import {
 	Button,
 	Card,
@@ -546,7 +546,7 @@ function VolunteerPage({ name }: { name: string }) {
 				entries={dossier.surge ?? []}
 				canAct={dossier.can_act}
 				volunteerActive={person.status === "Active"}
-				suggestedProfession={person.profession}
+				suggestedProfession={firstRosterProfession(person.professions)}
 				onChanged={onChanged}
 			/><ServiceCertificateReviews volunteer={name} /><Card className="mb-5">
 				<SectionTitle>Certifications</SectionTitle>

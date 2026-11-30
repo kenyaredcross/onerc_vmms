@@ -47,6 +47,10 @@ const STANDING: Record<SurgeStanding, { label: string; tone: string }> = {
 	stood_down: { label: "Stood down", tone: "bg-surface text-slate-strong" },
 };
 
+/** The profession to start a roster entry on: the person's first that is a real roster profession. */
+export const firstRosterProfession = (professions: string[] | null | undefined): string =>
+	(professions ?? []).find((name) => name !== "Other") ?? "";
+
 export function SurgeStandingBadge({ standing }: { standing: SurgeStanding }) {
 	const shown = STANDING[standing];
 
@@ -280,7 +284,7 @@ function ProfessionChip({
 /** Find an active volunteer in the register, then record their licence. */
 function AddFromRegister({ onAdded }: { onAdded: () => void }) {
 	const [term, setTerm] = useState("");
-	const [chosen, setChosen] = useState<{ volunteer: string; full_name: string | null; profession?: string | null } | null>(
+	const [chosen, setChosen] = useState<{ volunteer: string; full_name: string | null; professions?: string[] } | null>(
 		null,
 	);
 	const asked = term.trim();
@@ -307,7 +311,7 @@ function AddFromRegister({ onAdded }: { onAdded: () => void }) {
 					</p>
 					<SurgeForm
 						volunteer={chosen.volunteer}
-						suggestedProfession={chosen.profession ?? ""}
+						suggestedProfession={firstRosterProfession(chosen.professions)}
 						onDone={onAdded}
 						onCancel={() => setChosen(null)}
 					/>
@@ -667,7 +671,7 @@ export function SurgeCard({
 				<div className="rounded-xl border border-card-line px-4 py-4">
 					<SurgeForm
 						volunteer={volunteer}
-						suggestedProfession={suggestedProfession && suggestedProfession !== "Other" ? suggestedProfession : ""}
+						suggestedProfession={suggestedProfession ?? ""}
 						onDone={() => {
 							setAdding(false);
 							onChanged();

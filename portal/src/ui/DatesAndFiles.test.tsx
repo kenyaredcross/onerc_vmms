@@ -67,7 +67,7 @@ describe("professional profiles", () => {
 		expect(screen.getByText("Professional profiles")).toBeTruthy();
 		expect(screen.getByLabelText("LinkedIn profile")).toBeTruthy();
 		expect(screen.getByPlaceholderText("https://github.com/username")).toBeTruthy();
-		expect(screen.getByLabelText("Profession")).toBeTruthy();
+		expect(screen.getByLabelText("Professions")).toBeTruthy();
 		expect(screen.getByText("Enter the full address, starting with https://")).toBeTruthy();
 		expect(profileLinkGaps({ linkedin: "linkedin.com/in/asha", github: "" }).map((gap) => gap.anchor)).toEqual(["bg-linkedin"]);
 	});

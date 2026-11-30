@@ -380,6 +380,7 @@ def profile_dto(volunteer, as_of=None) -> dict:
 	that was asked for, and one screen would carry two answers to one question.
 	"""
 	from vmmsx.volunteer.services import capabilities, certification, hr, identity
+	from vmmsx.registration.services import professions
 
 	person = identity.read(volunteer)
 
@@ -397,11 +398,9 @@ def profile_dto(volunteer, as_of=None) -> dict:
 		# What kind of work they do, and what they have already done. Read live
 		# off Red Profile like the rest of the identity above it, and stored
 		# nowhere — see `identity.background` for what is left out of it and why.
-		"profession": (
-			person.get("vmms_other_profession")
-			if person.get("vmms_profession") == "Other"
-			else person.get("vmms_profession")
-		),
+		# Everything they do — a person may hold up to five. `profession` is the
+		# line a screen shows ("Nurse, Driver"); `professions` the register names.
+		**professions.described(volunteer.red_profile),
 		"background": identity.background(volunteer.red_profile),
 		# The files behind it, opened through `download_evidence` against this
 		# volunteer. See `registration/services/attachments.py`.

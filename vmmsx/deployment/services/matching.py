@@ -450,7 +450,10 @@ def matching_names(
 
 	if wanted_professions:
 		values["professions"] = wanted_professions
-		where.append("person.vmms_profession in %(professions)s")
+		# Any of the person's professions, not only their first.
+		from vmmsx.registration.services import professions as professions_service
+
+		where.append(professions_service.sql_holds("person.name", "%(professions)s"))
 
 	for field, wanted in residence.items():
 		values[field] = wanted

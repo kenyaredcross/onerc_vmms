@@ -12,7 +12,7 @@ import type {
 	WorkExperienceRow,
 } from "../portal/types";
 import { Button, cx } from "./primitives";
-import { Field, FieldSet, PrivateUpload, RowHeading, TextArea, TextInput, VocabularySelect, Combo } from "./form";
+import { Field, FieldSet, MultiCombo, PrivateUpload, RowHeading, TextArea, TextInput, VocabularySelect } from "./form";
 
 /**
  * What somebody has already done: person facts, one component.
@@ -36,7 +36,8 @@ import { Field, FieldSet, PrivateUpload, RowHeading, TextArea, TextInput, Vocabu
 
 /** Person-owned background details, kept in one value by the editing screens. */
 export interface BackgroundValues {
-	profession: string;
+	/** Up to `MAX_PROFESSIONS`, in the order they were chosen. */
+	professions: string[];
 	other_profession: string;
 	education: EducationRow[];
 	training: TrainingRow[];
@@ -49,7 +50,7 @@ export interface BackgroundValues {
 
 /** Nothing said yet, which is how every one of these starts. */
 export const emptyBackground = (): BackgroundValues => ({
-	profession: "",
+	professions: [],
 	other_profession: "",
 	education: [],
 	training: [],
@@ -68,14 +69,16 @@ export const emptyBackground = (): BackgroundValues => ({
  * it — in which case the honest answer is "nothing recorded", not a crash on
  * somebody's profile page.
  */
-type HeldBackground = Partial<Omit<BackgroundValues, "profession" | "other_profession">> & {
+type HeldBackground = Partial<Omit<BackgroundValues, "professions" | "other_profession">> & {
+	professions?: string[] | null;
+	/** What a server from before the list answered with: one profession. */
 	profession?: string | null;
 	other_profession?: string | null;
 };
 
 export const backgroundFrom = (held: HeldBackground | null | undefined): BackgroundValues => ({
 	...emptyBackground(),
-	profession: held?.profession ?? "",
+	professions: held?.professions ?? (held?.profession ? [held.profession] : []),
 	other_profession: held?.other_profession ?? "",
 	education: held?.education ?? [],
 	training: held?.training ?? [],
@@ -105,14 +108,23 @@ export const backgroundPayload = (values: BackgroundValues) => ({
 
 /** Whether any of it has been filled in, which is what decides if a panel is drawn. */
 export const hasBackground = (values: BackgroundValues): boolean =>
-	Boolean(values.profession || values.other_profession) || backgroundLines(undefined, values).length > 0;
+	Boolean(values.professions.length || values.other_profession) || backgroundLines(undefined, values).length > 0;
 
 /** The register value that opens the applicant's own profession description. */
 export const OTHER_PROFESSION = "Other";
 
+/** How many professions one person may hold. The server refuses more. */
+export const MAX_PROFESSIONS = 5;
+
 /** A selected “Other” is only meaningful once the applicant says what it is. */
 export const backgroundIsCoherent = (values: BackgroundValues): boolean =>
-	values.profession !== OTHER_PROFESSION || Boolean(values.other_profession.trim());
+	!values.professions.includes(OTHER_PROFESSION) || Boolean(values.other_profession.trim());
+
+/** The professions as a person reads them: “Other” replaced by what they wrote. */
+export const professionLabels = (values: Pick<BackgroundValues, "professions" | "other_profession">): string[] =>
+	values.professions.map((name) =>
+		name === OTHER_PROFESSION && values.other_profession.trim() ? values.other_profession.trim() : name,
+	);
 
 /* ------------------------------------------------- what they have already done */
 
@@ -486,7 +498,7 @@ export function BackgroundFields({
 	requireEducation?: boolean;
 }) {
 	const {
-		profession,
+		professions: chosenProfessions,
 		other_profession: otherProfession,
 		education,
 		training,
@@ -497,11 +509,17 @@ export function BackgroundFields({
 		references,
 	} = value;
 
-	const onProfession = (next: string) =>
+	const atProfessionLimit = chosenProfessions.length >= MAX_PROFESSIONS;
+	const onProfession = (key: string) => {
+		const held = chosenProfessions.includes(key);
+		// A sixth pick does nothing; the line under the control says why.
+		if (!held && atProfessionLimit) return;
+		const next = held ? chosenProfessions.filter((entry) => entry !== key) : [...chosenProfessions, key];
 		onChange({
-			profession: next,
-			...(next === OTHER_PROFESSION ? {} : { other_profession: "" }),
+			professions: next,
+			...(next.includes(OTHER_PROFESSION) ? {} : { other_profession: "" }),
 		});
+	};
 	const onEducation = (rows: EducationRow[]) => onChange({ education: rows });
 	const onTraining = (rows: TrainingRow[]) => onChange({ training: rows });
 	const onCertifications = (rows: DeclaredCertificationRow[]) => onChange({ certifications: rows });
@@ -556,20 +574,23 @@ export function BackgroundFields({
 						</>
 					)}
 
-					<Field
-						label="Profession"
-						htmlFor="bg-profession"
-					>
-						<Combo
+					<div className="sm:col-span-2">
+						<MultiCombo
 							id="bg-profession"
-							value={profession}
-							onChange={onProfession}
-							options={professions.map((option) => option.key)}
+							label="Professions"
+							options={professions}
+							selected={chosenProfessions}
+							onToggle={onProfession}
 							placeholder="Search professions"
 						/>
-					</Field>
+						<p className="mt-2 text-[12px] leading-relaxed text-muted">
+							{atProfessionLimit
+								? `You have chosen ${MAX_PROFESSIONS}. Remove one to choose another.`
+								: `Choose up to ${MAX_PROFESSIONS}.`}
+						</p>
+					</div>
 
-					{profession === OTHER_PROFESSION && (
+					{chosenProfessions.includes(OTHER_PROFESSION) && (
 						<Field label="Other profession" required htmlFor="bg-other-profession">
 							<TextInput
 								id="bg-other-profession"

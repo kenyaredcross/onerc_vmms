@@ -43,6 +43,7 @@ from frappe import _
 from frappe.utils import cstr, getdate
 
 from vmmsx.registration.services import declarations, evidence, intake, parity, questions
+from vmmsx.registration.services import professions as professions_service
 
 PROFILE_DOCTYPE = "Red Profile"
 APPLICATION_DOCTYPE = "VMMS Volunteer Application"
@@ -85,7 +86,9 @@ DISABILITY_DOCTYPE = "Disability"
 # **Every one of them optional, and no completion rule reads any of them.** A
 # volunteer application is not a job application: the whole block can be left
 # empty and the registration is as valid as one that fills it in.
-PROFESSION_FIELD = "vmms_profession"
+# Professions are a list now — up to five — and live in
+# `registration/services/professions.py`. The single `vmms_profession` is
+# retired (hidden, kept, read by nothing); only "Other"'s wording is a scalar.
 OTHER_PROFESSION_FIELD = "vmms_other_profession"
 
 # The six tables, keyed by the name a caller sends and the browser reads back.
@@ -178,11 +181,9 @@ SELF_EDITABLE_FIELDS = (
 	# records why it sits on core's spine rather than on the volunteer record.
 	DISABILITY_FIELD,
 	DISABILITY_NEEDS_FIELD,
-	# What kind of work somebody does. A person fact like the rest of this list
-	# and correctable by them for the same reason. The six background *tables*
-	# beside it are not here — a table is not a scalar and `_write_profile`
-	# handles them the way it handles identity documents.
-	PROFESSION_FIELD,
+	# What somebody calls their work when "Other" is one of their professions.
+	# The professions themselves are a table, written by `_write_profile` the
+	# way it writes identity documents.
 	OTHER_PROFESSION_FIELD,
 	# A photograph is a fact about the person, like the six above it, and it goes
 	# on the card they carry. What a *branch* decided — serving branch, status,
@@ -442,17 +443,13 @@ def _background(profile: str) -> dict:
 	the disability Select exists to preserve and this block has no use for.
 	"""
 	meta = frappe.get_meta(PROFILE_DOCTYPE)
-
-	if not meta.has_field(PROFESSION_FIELD):
-		return {"profession": None, "other_profession": None, **{key: [] for key in BACKGROUND_TABLES}}
-
-	fields = [PROFESSION_FIELD]
-	if meta.has_field(OTHER_PROFESSION_FIELD):
-		fields.append(OTHER_PROFESSION_FIELD)
-	values = frappe.db.get_value(PROFILE_DOCTYPE, profile, fields, as_dict=True)
 	background = {
-		"profession": values.get(PROFESSION_FIELD),
-		"other_profession": values.get(OTHER_PROFESSION_FIELD),
+		"professions": professions_service.of_profile(profile),
+		"other_profession": (
+			frappe.db.get_value(PROFILE_DOCTYPE, profile, OTHER_PROFESSION_FIELD)
+			if meta.has_field(OTHER_PROFESSION_FIELD)
+			else None
+		),
 	}
 
 	for key, (field, allowed, _files) in BACKGROUND_TABLES.items():
@@ -723,6 +720,7 @@ def update_my_profile(
 	disability_status: str | None = None,
 	disability_needs: str | None = None,
 	disabilities: list | None = None,
+	professions: list | None = None,
 	profession: str | None = None,
 	other_profession: str | None = None,
 	background: dict | None = None,
@@ -792,7 +790,6 @@ def update_my_profile(
 		"residence_address": residence_address,
 		DISABILITY_FIELD: disability_status,
 		DISABILITY_NEEDS_FIELD: disability_needs,
-		PROFESSION_FIELD: profession,
 		OTHER_PROFESSION_FIELD: other_profession,
 	}
 
@@ -803,6 +800,7 @@ def update_my_profile(
 		id_number=id_number,
 		identifications=identifications,
 		disabilities=disabilities,
+		professions=_professions_supplied(professions, profession),
 		background=background,
 		personal_details=personal_details,
 	)
@@ -818,6 +816,7 @@ def _write_profile(
 	id_number: str | None = None,
 	identifications: list | None = None,
 	disabilities: list | None = None,
+	professions: list | None = None,
 	background: dict | None = None,
 	personal_details: dict | None = None,
 ) -> None:
@@ -893,6 +892,12 @@ def _write_profile(
 	# document would raise on a site that has not run the vocabulary patch.
 	disabilities_supplied = disabilities is not None and meta.has_field(DISABILITIES_FIELD)
 
+	# The same three answers: None leaves the list alone, [] empties it, a list
+	# replaces it. Checked against the register and the limit before anything
+	# is written, so a refusal leaves the profile as it was.
+	profession_rows = professions_service.rows(professions) if professions is not None else None
+	professions_supplied = profession_rows is not None and professions_service.installed()
+
 	# A JSON body arrives parsed; a form-encoded one arrives as a string. Both
 	# are ordinary ways to call a whitelisted method, so neither is an error —
 	# the same rule `rows_from` applies one level down.
@@ -911,7 +916,14 @@ def _write_profile(
 	}
 
 	actor = frappe.session.user
-	if changes or identification_supplied or disabilities_supplied or tables or personal_details is not None:
+	if (
+		changes
+		or identification_supplied
+		or disabilities_supplied
+		or professions_supplied
+		or tables
+		or personal_details is not None
+	):
 		# Elevated, and narrowly. A volunteer or member holds no write permission
 		# on Red Profile and should not — it is core's spine and it carries every
 		# person the society knows. What is written here is one row, resolved from
@@ -935,6 +947,9 @@ def _write_profile(
 			if disabilities_supplied:
 				document.set(DISABILITIES_FIELD, _disability_rows(disabilities))
 
+			if professions_supplied:
+				document.set(professions_service.FIELD, profession_rows)
+
 			for key, rows in tables.items():
 				field, _allowed, files = BACKGROUND_TABLES[key]
 				document.set(field, _background_rows(document, rows, files))
@@ -943,6 +958,22 @@ def _write_profile(
 			document.save()
 
 		frappe.clear_document_cache(PROFILE_DOCTYPE, profile)
+
+
+def _professions_supplied(professions, profession: str | None):
+	"""The list a caller sent, or its one-item form from a browser still sending `profession`.
+
+	A portal bundle cached from before the list existed sends the single answer;
+	read as a one-row list it means what it always meant. `professions` wins when
+	both arrive. None means neither was sent, and the list is left alone.
+	"""
+	if professions is not None:
+		return professions
+
+	if profession is not None:
+		return [profession] if str(profession).strip() else []
+
+	return None
 
 
 def _disability_rows(supplied) -> list[dict]:
@@ -1961,6 +1992,7 @@ def save_my_volunteer_draft(
 	disability_status: str | None = None,
 	disability_needs: str | None = None,
 	disabilities: list | None = None,
+	professions: list | None = None,
 	profession: str | None = None,
 	other_profession: str | None = None,
 	background: dict | None = None,
@@ -2036,13 +2068,13 @@ def save_my_volunteer_draft(
 			"residence_address": residence_address,
 			DISABILITY_FIELD: disability_status,
 			DISABILITY_NEEDS_FIELD: disability_needs,
-			PROFESSION_FIELD: profession,
-			OTHER_PROFESSION_FIELD: other_profession,
+				OTHER_PROFESSION_FIELD: other_profession,
 		},
 		id_type=id_type,
 		id_number=id_number,
 		identifications=identifications,
 		disabilities=disabilities,
+		professions=_professions_supplied(professions, profession),
 		background=background,
 		personal_details=personal_details,
 	)
@@ -2233,6 +2265,7 @@ def register_as_volunteer(
 	disability_status: str | None = None,
 	disability_needs: str | None = None,
 	disabilities: list | None = None,
+	professions: list | None = None,
 	profession: str | None = None,
 	other_profession: str | None = None,
 	background: dict | None = None,
@@ -2329,13 +2362,13 @@ def register_as_volunteer(
 			"residence_address": residence_address,
 			DISABILITY_FIELD: disability_status,
 			DISABILITY_NEEDS_FIELD: disability_needs,
-			PROFESSION_FIELD: profession,
-			OTHER_PROFESSION_FIELD: other_profession,
+				OTHER_PROFESSION_FIELD: other_profession,
 		},
 		id_type=id_type,
 		id_number=id_number,
 		identifications=identifications,
 		disabilities=disabilities,
+		professions=_professions_supplied(professions, profession),
 		background=background,
 		personal_details=personal_details,
 	)

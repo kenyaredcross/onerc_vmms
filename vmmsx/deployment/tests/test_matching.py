@@ -551,7 +551,9 @@ class TestEveryFilterRunsBeforeThePage(MatchingTestCase):
 				frappe.get_doc({"doctype": "Profession", "__newname": profession}).insert(
 					ignore_permissions=True
 				)
-			frappe.db.set_value("Red Profile", volunteer.red_profile, "vmms_profession", profession)
+			profile = frappe.get_doc("Red Profile", volunteer.red_profile)
+			profile.set("vmms_professions", [{"profession": profession}])
+			profile.save(ignore_permissions=True)
 
 		result = self.search(
 			self.national_user, terms.name, self.society_a["branch"], professions=["MATCHTEST Nurse"]
@@ -559,6 +561,26 @@ class TestEveryFilterRunsBeforeThePage(MatchingTestCase):
 
 		self.assertIn(nurse.name, self.candidate_names(result))
 		self.assertNotIn(driver.name, self.candidate_names(result))
+
+	def test_a_profession_filter_matches_any_profession_held(self):
+		terms = fixtures.make_terms_requiring()
+		both = self.volunteer_at(self.society_a["branch"], "NurseDriver")
+
+		for profession in ("MATCHTEST Nurse", "MATCHTEST Driver"):
+			if not frappe.db.exists("Profession", profession):
+				frappe.get_doc({"doctype": "Profession", "__newname": profession}).insert(
+					ignore_permissions=True
+				)
+
+		profile = frappe.get_doc("Red Profile", both.red_profile)
+		profile.set("vmms_professions", [{"profession": "MATCHTEST Nurse"}, {"profession": "MATCHTEST Driver"}])
+		profile.save(ignore_permissions=True)
+
+		result = self.search(
+			self.national_user, terms.name, self.society_a["branch"], professions=["MATCHTEST Driver"]
+		)
+
+		self.assertIn(both.name, self.candidate_names(result))
 
 	def test_select_all_is_the_same_answer_as_the_count(self):
 		terms = fixtures.make_terms_requiring()
