@@ -65,7 +65,10 @@ def build(membership) -> dict:
 			"name": membership.name,
 			"type": frappe.db.get_value("VMMS Membership Type", membership.membership_type, "membership_type_name")
 			or membership.membership_type,
-			"branch": frappe.db.get_value("Geo Node", membership.geo_node, "geo_node_name") or membership.geo_node,
+			# Where the membership is held, by the place's own name. Keyed
+			# `place` rather than after a level: which level a membership sits
+			# at is the society's configuration, not this receipt's.
+			"place": frappe.db.get_value("Geo Node", membership.geo_node, "geo_node_name") or membership.geo_node,
 			"valid_from": valid_from,
 			"valid_to": valid_to,
 		},

@@ -215,8 +215,15 @@ class TestAnnouncementFanOut(AnnouncementFixture):
 			{"doctype": "VMMS Member", "red_profile": profile, "status": "Active"}
 		).insert(ignore_permissions=True)
 
-		membership_type = frappe.get_all("VMMS Membership Type", limit=1, pluck="name")
-		self.assertTrue(membership_type, "this test needs a membership type to be meaningful")
+		# Made here rather than borrowed from the site: a clean test site has no
+		# membership type at all, and a test that depends on one existing is a
+		# test that only passes somewhere it was already set up.
+		from vmmsx.member.services import approval
+		from vmmsx.member.tests import fixtures as member_fixtures
+
+		membership_type = [
+			member_fixtures.make_type(f"{PREFIX.lower()}-both", approval.MODE_ROUTED, fee=0).name
+		]
 
 		frappe.get_doc(
 			{

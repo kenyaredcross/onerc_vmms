@@ -291,6 +291,11 @@ def my_applications() -> dict:
 	if not volunteer:
 		return {"volunteer": None, "applications": []}
 
+	# HRMS is optional. Without it there is no applicant register to read, and
+	# nobody can have applied — the same graceful absence `browse` keeps.
+	if not seam.is_available():
+		return {"volunteer": volunteer, "applications": []}
+
 	names = frappe.get_all(
 		APPLICANT_DOCTYPE,
 		filters={"vmms_volunteer": volunteer},

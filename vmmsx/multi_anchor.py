@@ -122,3 +122,105 @@ def has_permission(doc=None, ptype: str | None = None, user: str | None = None, 
 		return any(doc.get(field) in nodes for field in entry["read_fields"])
 
 	return doc.get(entry["write_field"]) in nodes
+
+
+# --- anchored through another record -----------------------------------------
+#
+# The second shape core's one-field scoping cannot say: a record with **no
+# place of its own**, whose place is wherever its anchored records are. A member
+# is not at a place — their memberships are — so a member record is in a
+# coordinator's scope when one of that person's memberships is, and in no
+# scope at all through any other route:
+#
+#     vmmsx_anchored_through_doctypes = [
+#         {"doctype": "VMMS Member", "through": "VMMS Membership", "link_field": "member"},
+#     ]
+#
+# - **read** (and report, print, export, email, share): the caller may read at
+#   least one `through` record pointing at it, by core's own rule for that
+#   doctype — its scope role, its regional reading role, its national one;
+# - **write, delete, submit, cancel**: the caller may act on at least one;
+# - **create** is not this layer's question. A new record has no anchored record
+#   yet, and the first one it gets is scoped on its own when it is written.
+#
+# Built entirely from core's verdicts (`enforcement.is_in_scope` and
+# `enforcement.get_permission_query_conditions` for the `through` doctype), so
+# "may read a membership" means here exactly what it means on the membership.
+# An unrestricted user, and a national reader for a read, are answered by core
+# before any record is looked at — which is what keeps a member with no
+# memberships at all visible to them and to nobody else.
+
+THROUGH_HOOK = "vmmsx_anchored_through_doctypes"
+
+
+def through_registration(doctype: str | None) -> dict | None:
+	for entry in frappe.get_hooks(THROUGH_HOOK) or []:
+		if entry.get("doctype") == doctype:
+			return entry
+
+	return None
+
+
+def through_query_conditions(user: str | None = None, doctype: str | None = None, **kwargs) -> str:
+	from onerc_core.access.services import enforcement
+
+	entry = through_registration(doctype)
+
+	if not entry:
+		return ""
+
+	through = entry["through"]
+	inner = enforcement.get_permission_query_conditions(user, doctype=through)
+
+	if not inner:
+		return ""
+
+	if inner == enforcement.DENY_ALL:
+		return enforcement.DENY_ALL
+
+	return (
+		f"exists (select 1 from `tab{through}`"
+		f" where `tab{through}`.`{entry['link_field']}` = `tab{doctype}`.`name` and ({inner}))"
+	)
+
+
+def through_has_permission(doc=None, ptype: str | None = None, user: str | None = None, **kwargs) -> bool:
+	from onerc_core.access.services import enforcement, registry
+
+	if doc is None:
+		return True
+
+	doctype = doc.get("doctype") if not isinstance(doc, str) else kwargs.get("doctype")
+	entry = through_registration(doctype)
+
+	if not entry or ptype == "create":
+		return True
+
+	name = doc if isinstance(doc, str) else doc.get("name")
+
+	if not name or not frappe.db.exists(doctype, name):
+		return True
+
+	through = entry["through"]
+	asked = "read" if ptype in READ_TYPES else ptype
+
+	# Unrestricted, or a national reader asking to read: core says yes before
+	# any place is consulted, and a record with no anchored records yet is still
+	# theirs to see.
+	if enforcement.is_in_scope(through, None, user, ptype=asked):
+		return True
+
+	field = registry.geo_node_field(through)
+	nodes = set(
+		frappe.get_all(
+			through,
+			filters={entry["link_field"]: name},
+			pluck=field,
+			# The question is where this person's records are, asked so that
+			# the answer can be checked against the caller's scope one by one;
+			# what the caller may see is decided by `is_in_scope` below.
+			ignore_permissions=True,
+		)
+	)
+
+	return any(enforcement.is_in_scope(through, node, user, ptype=asked) for node in nodes if node)

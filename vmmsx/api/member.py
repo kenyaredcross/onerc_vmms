@@ -576,10 +576,11 @@ def get_dossier(name: str, as_of: str | None = None) -> dict:
 	overwrite a field of another's.
 
 	Permission is the ordinary read check on the member, through
-	`_readable_member` — Frappe's roles, plus the holder's own bypass. The
-	memberships block applies core's geo scoping on top of that, because
-	`VMMS Membership` is scopeable and `VMMS Member` is not; see
-	`dossier._visible_memberships`, which is where that floor is.
+	`_readable_member` — Frappe's roles, the member's scope through their
+	memberships, plus the holder's own bypass. The memberships block applies
+	core's geo scoping on top of that, so a person held in two places shows each
+	reader only their own; see `dossier._visible_memberships`, which is where
+	that floor is.
 	"""
 	from vmmsx.api import person
 	from vmmsx.member.services import dossier
@@ -876,10 +877,15 @@ def _readable_member(name: str):
 	clerk who typed it, so gating on `owner` would give the clerk a self-service
 	view of everybody they ever enrolled and give the member nothing.
 
-	**`VMMS Member` is deliberately not geo-scopeable**, and this is the one
-	place that matters. It holds no Geo Node and could not: a person is not at a
-	place, their membership is. So the geo floor is applied where the geo lives
-	— on the memberships, inside the dossier — rather than pretended at here.
+	**`VMMS Member` holds no Geo Node and could not**: a person is not at a
+	place, their membership is. So it is scoped *through* its memberships
+	(`vmmsx_anchored_through_doctypes` in `hooks.py`, `vmmsx/multi_anchor.py`):
+	`check_permission("read")` below admits a coordinator only when they may read
+	one of this person's memberships, so another county's member — name, phone,
+	date of birth — is refused here rather than handed over with an empty
+	memberships block. The dossier still filters the memberships themselves,
+	because a person held in two places is readable by both and each sees only
+	their own.
 	"""
 	from vmmsx.member.services import identity
 

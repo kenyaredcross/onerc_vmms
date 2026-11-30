@@ -195,6 +195,9 @@ class TestMemberDrafts(RegistrationTestCase):
 			"geo_node": self.branch(),
 			"first_name": "Amina",
 			"last_name": "Otieno",
+			# Required at submit wherever the society sets an age range, which
+			# Kenya always does (`registration/services/parity.py::options`).
+			"date_of_birth": fixtures.DEFAULT_DATE_OF_BIRTH,
 		}
 		values.update(changes)
 

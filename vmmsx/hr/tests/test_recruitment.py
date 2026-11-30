@@ -51,6 +51,7 @@ class RecruitmentTestCase(IntegrationTestCase):
 					"company_name": COMPANY,
 					"abbr": "RCTS",
 					"default_currency": "TZS",
+					"country": "Tanzania",
 				}
 			).insert(ignore_permissions=True)
 

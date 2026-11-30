@@ -556,8 +556,9 @@ def _society_setup() -> dict:
 # shortcut grid lists them — the geo tree first (everything else scopes to
 # it), the society's own settings right after, then every *type*/*category*
 # doctype the operational records go on to pick from. `action` is "Create
-# Entry" except for the two Singles — National Society Settings and VMMS
-# WhatsApp Settings — where there is nothing to create, only a form to fill in.
+# Entry" except for the three Singles — National Society Settings, VMMS
+# WhatsApp Settings and VMMS Service Certificate Settings — where there is
+# nothing to create, only a form to fill in.
 # That is "Update Settings" in Frappe's own onboarding vocabulary and carries
 # `is_single` alongside it.
 SETUP_STEPS = (
@@ -622,6 +623,11 @@ SETUP_STEPS = (
 	),
 	("VMMS Template Category", "Create Entry", "How message templates are grouped."),
 	("VMMS Template", "Create Entry", "The wording sent for each notification this app fires."),
+	(
+		"VMMS Service Certificate Settings",
+		"Update Settings",
+		"How a certificate of service looks: its title, logo, layout and the fields it shows.",
+	),
 	("VMMS Application Question", "Create Entry", "The questions asked on the volunteer application form."),
 	(
 		"VMMS Declaration",

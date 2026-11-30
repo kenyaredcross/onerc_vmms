@@ -701,11 +701,11 @@ def record_attendance(
 
 	# The volunteer's own record of the hours, written from the figure just
 	# verified. It is one statement reaching two places, not two claims: see
-	# `timelog.from_verified_attendance`, which also withdraws the log when the
+	# `timelog.from_verified_hours`, which also withdraws the log when the
 	# outcome says they were not there.
 	from vmmsx.volunteer.services import timelog
 
-	timelog.from_verified_attendance(assignment_doc)
+	timelog.from_verified_hours(assignment_doc)
 
 	_note_in_feed(
 		assignment_doc,

@@ -61,7 +61,9 @@ interface FinanceSummary {
 	from_date: string;
 	to_date: string;
 	basis: string;
+	/** Each half is read only where the person may read its register. */
 	income: {
+		shown: boolean;
 		totals: MoneyTotal[];
 		count: number;
 		by_type: Array<{
@@ -82,6 +84,7 @@ interface FinanceSummary {
 		}>;
 	};
 	expenses: {
+		shown: boolean;
 		totals: MoneyTotal[];
 		count: number;
 		by_state: Array<{ state: string; count: number; amount: number; currency: string }>;
@@ -165,6 +168,7 @@ export default function Finance() {
 	const currency = income?.currency ?? expenses?.currency ?? null;
 	const net = data.net.find((entry) => entry.currency === currency) ?? data.net[0] ?? null;
 	const multiCurrency = data.income.totals.length + data.expenses.totals.length > 2;
+	const both = data.income.shown && data.expenses.shown;
 
 	return (
 		<>
@@ -185,66 +189,76 @@ export default function Finance() {
 			/>
 
 			<MetricGrid>
-				<Metric
-					label="Membership income"
-					icon={Icon.receipt}
-					value={<Money amount={income?.amount ?? 0} currency={income?.currency} size="lg" />}
-					note={`${data.income.count} ${data.income.count === 1 ? "payment" : "payments"} recorded`}
-				/>
-				<Metric
-					label="Stipends paid out"
-					icon={Icon.coins}
-					value={<Money amount={expenses?.amount ?? 0} currency={expenses?.currency} size="lg" />}
-					note={`${data.expenses.count} ${data.expenses.count === 1 ? "payment form" : "payment forms"}`}
-				/>
-				<Metric
-					label="Net"
-					icon={Icon.trend}
-					value={<Money amount={net?.net ?? 0} currency={currency} size="lg" />}
-					note={net && net.net < 0 ? "Paid out more than came in" : "Came in more than was paid out"}
-					tone={net && net.net < 0 ? "negative" : "positive"}
-				/>
-				<Metric
-					label="Memberships sold"
-					icon={Icon.card}
-					value={<span className="tabular">{data.income.count}</span>}
-					note="Paid through this system"
-					to="/admin/registry/members"
-				/>
+				{data.income.shown && (
+						<Metric
+							label="Membership income"
+							icon={Icon.receipt}
+							value={<Money amount={income?.amount ?? 0} currency={income?.currency} size="lg" />}
+							note={`${data.income.count} ${data.income.count === 1 ? "payment" : "payments"} recorded`}
+						/>
+				)}
+				{data.expenses.shown && (
+						<Metric
+							label="Stipends paid out"
+							icon={Icon.coins}
+							value={<Money amount={expenses?.amount ?? 0} currency={expenses?.currency} size="lg" />}
+							note={`${data.expenses.count} ${data.expenses.count === 1 ? "payment form" : "payment forms"}`}
+						/>
+				)}
+				{both && (
+						<Metric
+							label="Net"
+							icon={Icon.trend}
+							value={<Money amount={net?.net ?? 0} currency={currency} size="lg" />}
+							note={net && net.net < 0 ? "Paid out more than came in" : "Came in more than was paid out"}
+							tone={net && net.net < 0 ? "negative" : "positive"}
+						/>
+				)}
+				{data.income.shown && (
+						<Metric
+							label="Memberships sold"
+							icon={Icon.card}
+							value={<span className="tabular">{data.income.count}</span>}
+							note="Paid through this system"
+							to="/admin/registry/members"
+						/>
+				)}
 			</MetricGrid>
 
-			<Card className="mb-4">
-				<div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-					<h2 className="text-[13.5px] font-semibold text-ink">Month by month</h2>
-					{multiCurrency && (
-						<span className="text-[11.5px] font-medium text-warning">
-							Charted in {currency} only — other currencies are listed below
-						</span>
-					)}
-				</div>
+			{both && (
+				<Card className="mb-4">
+					<div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+						<h2 className="text-[13.5px] font-semibold text-ink">Month by month</h2>
+						{multiCurrency && (
+							<span className="text-[11.5px] font-medium text-warning">
+								Charted in {currency} only — other currencies are listed below
+							</span>
+						)}
+					</div>
 
-				<PairedColumnChart
-					currency={currency}
-					labels={{ a: "In", b: "Out" }}
-					months={data.months.map((month) => ({
-						label: monthLabel(month.month),
-						title: monthTitle(month.month),
-						a: month.income.find((entry) => entry.currency === currency)?.amount ?? 0,
-						b: month.expenses.find((entry) => entry.currency === currency)?.amount ?? 0,
-					}))}
-				/>
-			</Card>
+					<PairedColumnChart
+						currency={currency}
+						labels={{ a: "In", b: "Out" }}
+						months={data.months.map((month) => ({
+							label: monthLabel(month.month),
+							title: monthTitle(month.month),
+							a: month.income.find((entry) => entry.currency === currency)?.amount ?? 0,
+							b: month.expenses.find((entry) => entry.currency === currency)?.amount ?? 0,
+						}))}
+					/>
+				</Card>
+			)}
 
 			<div className="mb-4 grid gap-4 lg:grid-cols-2">
-				<IncomeByType rows={data.income.by_type} />
-				<ExpensesByState rows={data.expenses.by_state} />
+				{data.income.shown && <IncomeByType rows={data.income.by_type} />}
+				{data.expenses.shown && <ExpensesByState rows={data.expenses.by_state} />}
 			</div>
 
-			{multiCurrency && <CurrencyBreakdown net={data.net} />}
+			{both && multiCurrency && <CurrencyBreakdown net={data.net} />}
 
 			<div className="mb-5 grid gap-4 lg:grid-cols-2">
-				<RecentIncome rows={data.income.recent} />
-				<RecentExpenses rows={data.expenses.recent} />
+				{data.income.shown && <RecentIncome rows={data.income.recent} />}
+				{data.expenses.shown && <RecentExpenses rows={data.expenses.recent} />}
 			</div>
 
 			{/* The two limits, said once, at the foot where a reader who has
@@ -252,15 +266,19 @@ export default function Finance() {
 			    a statement about what the numbers on it are, without which somebody
 			    would take a derived figure for a receipt. */}
 			<div className="space-y-1.5">
-				<Caveat>
-					Income is counted at each membership type&rsquo;s published fee. The society records that a
-					membership was paid for, not the amount taken, so a fee changed since a payment changes
-					what this reports for it.
-				</Caveat>
-				<Caveat>
-					Expenditure is volunteer stipend payments. No other cost is recorded in this system, so a
-					small figure here means little was paid in stipends rather than that little was spent.
-				</Caveat>
+				{data.income.shown && (
+					<Caveat>
+						Income is counted at each membership type&rsquo;s published fee. The society records that a
+						membership was paid for, not the amount taken, so a fee changed since a payment changes
+						what this reports for it.
+					</Caveat>
+				)}
+				{data.expenses.shown && (
+					<Caveat>
+						Expenditure is volunteer stipend payments. No other cost is recorded in this system, so a
+						small figure here means little was paid in stipends rather than that little was spent.
+					</Caveat>
+				)}
 			</div>
 		</>
 	);

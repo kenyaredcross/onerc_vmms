@@ -204,6 +204,11 @@ class TestCreatingAnAccountEndsSomewhere(IntegrationTestCase):
 
 	def setUp(self):
 		super().setUp()
+		# The sign-up half is drawn only where the society allows sign-up, so it
+		# is switched on here rather than assumed of whatever site runs this.
+		previous = frappe.db.get_single_value("Website Settings", "disable_signup")
+		frappe.db.set_single_value("Website Settings", "disable_signup", 0)
+		self.addCleanup(frappe.db.set_single_value, "Website Settings", "disable_signup", previous)
 		self.addCleanup(frappe.set_user, "Administrator")
 		frappe.set_user("Guest")
 

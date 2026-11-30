@@ -16,7 +16,7 @@ record that changes what the server will accept:
 
 **Nobody types their own hours.** A deployment log is written by this module from
 the figure a coordinator verified when they recorded the deployment's attendance
-— see `from_verified_attendance()` — so the hours on a volunteer's record are a
+— see `from_verified_hours()` — so the hours on a volunteer's record are a
 statement somebody made about work they saw, and there is no second claim for it
 to disagree with. A general log is still an ordinary record a society's staff
 file; what has gone is the volunteer entering a number for themselves.
@@ -261,7 +261,7 @@ _VALIDATE = {
 # log is.
 
 
-def from_verified_attendance(assignment_doc) -> dict | None:
+def from_verified_hours(assignment_doc) -> dict | None:
 	"""Write, correct or withdraw the log standing behind a verified figure.
 
 	**One log per assignment, rewritten rather than repeated.** The log points
@@ -318,7 +318,7 @@ def from_verified_attendance(assignment_doc) -> dict | None:
 	# says where its figure came from; once it exists, whatever a person has
 	# since written in that box is theirs.
 	if not log.notes:
-		log.notes = _("Recorded from the attendance your coordinator verified for this deployment.")
+		log.notes = _("Recorded from the hours your coordinator verified for this deployment.")
 
 	log.save(ignore_permissions=True)
 

@@ -148,6 +148,8 @@ class TestTheClusterIsBuilt(IntegrationTestCase):
 				"VMMS Approval Workflow",
 				"VMMS Template Category",
 				"VMMS Template",
+				# How a certificate of service looks: title, logo, layout, fields.
+				"VMMS Service Certificate Settings",
 				"VMMS Application Question",
 				# The policies an applicant agrees to, and the versions of them.
 				# Configuration a society's legal officer owns — and unreachable

@@ -249,5 +249,5 @@ class TestTheEndpoint(IntegrationTestCase):
 
 		answer = endpoint.sections()
 
-		self.assertEqual(set(answer), {"available", "sections", "desk"})
+		self.assertEqual(set(answer), {"available", "sections", "desk", "creates"})
 		self.assertIsInstance(answer["available"], bool)

@@ -2726,7 +2726,8 @@ export interface MembershipReceipt {
 	membership: {
 		name: string;
 		type: string;
-		branch: string;
+		/** Where the membership is held, by name — "Nairobi". */
+		place: string;
 		valid_from: string | null;
 		valid_to: string | null;
 	};

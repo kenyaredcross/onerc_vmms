@@ -187,6 +187,7 @@ class TestCorrectingYourOwnProfile(RegistrationTestCase):
 				disability_status="Prefer not to say",
 				declarations_accepted=fixtures.required_declarations(),
 				emergency_contacts=fixtures.emergency_contact(),
+				background={"education": fixtures.education()},
 			)
 
 		profile = self.profile_of(user)
@@ -205,6 +206,7 @@ class TestCorrectingYourOwnProfile(RegistrationTestCase):
 			registration_api.register_as_member(
 				membership_type=fixtures.TYPE_ROUTED,
 				geo_node=self.branch(),
+				date_of_birth=fixtures.DEFAULT_DATE_OF_BIRTH,
 				profile_photo="/files/portrait.png",
 			)
 

@@ -13,5 +13,10 @@ export default defineConfig({
 		setupFiles: ["./src/test/setup.ts"],
 		include: ["src/**/*.test.{ts,tsx}"],
 		css: false,
+		// The wizard suites drive whole forms through jsdom, and under a full
+		// parallel run a single test can pass 5s while every file runs at once —
+		// failing on load, not on behaviour, and passing alone. 20s is headroom
+		// for that, not a tolerance for slow code: a hung test still fails.
+		testTimeout: 20000,
 	},
 });

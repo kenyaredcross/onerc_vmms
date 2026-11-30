@@ -80,8 +80,19 @@ def summary(from_date: str | None = None, to_date: str | None = None) -> dict:
 	"""
 	start, end = _window(from_date, to_date)
 
-	income = _income(start, end)
-	expenses = _expenses(start, end)
+	# The console offers this screen to whoever may read *either* register
+	# (`staff/services/console.py`), so each half is read only where its reader
+	# may: a Head of Region who reads memberships but not stipend forms gets the
+	# income and an expenses half marked not shown, rather than a refusal of the
+	# whole screen. Somebody who may read neither is refused, as before.
+	shows_income = bool(frappe.has_permission(MEMBERSHIP_DOCTYPE, "read"))
+	shows_expenses = bool(frappe.has_permission(PAYMENT_DOCTYPE, "read"))
+
+	if not shows_income and not shows_expenses:
+		raise frappe.PermissionError
+
+	income = {**_income(start, end), "shown": True} if shows_income else _not_shown("by_type")
+	expenses = {**_expenses(start, end), "shown": True} if shows_expenses else _not_shown("by_state")
 
 	return {
 		"from_date": str(start),
@@ -90,12 +101,18 @@ def summary(from_date: str | None = None, to_date: str | None = None) -> dict:
 		"income": income,
 		"expenses": expenses,
 		# Income minus expenditure, per currency, computed here so the screen
-		# never subtracts two figures that are in different money.
-		"net": _net(income["totals"], expenses["totals"]),
+		# never subtracts two figures that are in different money. Empty when
+		# either half is not shown: income less nothing is not a net figure.
+		"net": _net(income["totals"], expenses["totals"]) if shows_income and shows_expenses else [],
 		# The month-by-month series both sides share, so one chart can carry
 		# them and the two bars for a month are always the same month.
 		"months": _months(start, end, income["by_month"], expenses["by_month"]),
 	}
+
+
+def _not_shown(breakdown: str) -> dict:
+	"""One half of the screen for a reader who may not read its register."""
+	return {"totals": [], "count": 0, "by_month": {}, breakdown: [], "recent": [], "shown": False}
 
 
 # --- income ------------------------------------------------------------------

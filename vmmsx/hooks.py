@@ -245,12 +245,36 @@ vmmsx_multi_anchor_doctypes = [
 	},
 ]
 
+# How the registration form shows a payment method, by the payments app's
+# driver class: its logo, and whether paying means a prompt on the payer's phone
+# (so the form asks for the number and waits for the PIN). Declared here, as
+# configuration, so the member module names no gateway — all money goes through
+# onerc_payments. Read by `member/services/methods.py`. A driver not listed is
+# shown by its label alone.
+vmmsx_payment_driver_presentation = [
+	{
+		"driver_class": "onerc_payments.gateways.mpesa_daraja.MpesaDarajaGateway",
+		"logo": "/assets/vmmsx/images/payments/mpesa.png",
+		"by_phone": True,
+	},
+]
+
+# Records with no place of their own, in scope wherever their anchored records
+# are. A member is not at a place — their memberships are — so a coordinator
+# reads a member when they may read one of that person's memberships, and
+# writes the member's notes when they may act on one. See `vmmsx/multi_anchor.py`.
+vmmsx_anchored_through_doctypes = [
+	{"doctype": "VMMS Member", "through": "VMMS Membership", "link_field": "member"},
+]
+
 permission_query_conditions = {
 	"VMMS Branch Transfer": "vmmsx.multi_anchor.get_permission_query_conditions",
+	"VMMS Member": "vmmsx.multi_anchor.through_query_conditions",
 }
 
 has_permission = {
 	"VMMS Branch Transfer": "vmmsx.multi_anchor.has_permission",
+	"VMMS Member": "vmmsx.multi_anchor.through_has_permission",
 }
 
 # Document Events

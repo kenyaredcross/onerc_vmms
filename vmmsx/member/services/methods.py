@@ -60,23 +60,23 @@ MANUAL = "Manual"
 #: What the manual method is called on the form somebody joining actually reads,
 #: used when seeding the society's row. A default and not a rule: the label is a
 #: field on that row, so a society that says it differently overwrites this once
-#: and keeps it. Deliberately does not name a branch — which office is the
-#: applicant's own answer, and the form that knows it composes that sentence.
-MANUAL_LABEL = "Pay at a branch office"
+#: and keeps it. Deliberately names no office and no level of the society's
+#: tree — which office is the applicant's own answer, and the form that knows it
+#: composes that sentence ("Pay in person, Nairobi").
+MANUAL_LABEL = "Pay in person"
 
 # How an applicant recognises a way of paying, keyed on the payments app's
 # driver rather than on a gateway's name: a society names its gateway records
 # what it likes, and the driver is what actually collects the money. A driver
-# not listed here is shown by its label alone.
+# not declared is shown by its label alone.
 #
+# The table is configuration, declared in `hooks.py` under this name, so this
+# module names no driver — the payment seam stays the payments app's:
+#
+# `logo`: the picture shown beside the method.
 # `by_phone`: the driver sends a prompt to the payer's phone, so the form asks
 # for that number and the screen after submitting waits for the PIN.
-_DRIVERS = {
-	"onerc_payments.gateways.mpesa_daraja.MpesaDarajaGateway": {
-		"logo": "/assets/vmmsx/images/payments/mpesa.png",
-		"by_phone": True,
-	},
-}
+PRESENTATION_HOOK = "vmmsx_payment_driver_presentation"
 
 
 def is_available() -> bool:
@@ -268,7 +268,11 @@ def _live_gateways() -> list[dict]:
 
 
 def _presentation(driver_class: str | None) -> dict:
-	known = _DRIVERS.get((driver_class or "").strip(), {})
+	path = (driver_class or "").strip()
+	known = next(
+		(entry for entry in frappe.get_hooks(PRESENTATION_HOOK) or [] if entry.get("driver_class") == path),
+		{},
+	)
 
 	return {"logo": known.get("logo"), "by_phone": bool(known.get("by_phone"))}
 

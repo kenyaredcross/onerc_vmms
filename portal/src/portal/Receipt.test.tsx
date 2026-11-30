@@ -15,7 +15,7 @@ const PAID: MembershipReceipt = {
 	membership: {
 		name: "VM-MSH-2026-00045",
 		type: "Ordinary member",
-		branch: "Nairobi",
+		place: "Nairobi",
 		valid_from: "2026-11-08",
 		valid_to: "2027-11-07",
 	},

@@ -98,7 +98,7 @@ export function ReceiptSheet({ receipt }: { receipt: MembershipReceipt }) {
 						<Line label="Name" value={member.name} strong />
 						<Line label="Membership" value={membership.type} strong />
 						<Line label="Member number" value={member.member_number} mono />
-						<Line label="Branch" value={membership.branch} />
+						<Line label="Branch" value={membership.place} />
 						<Line label="Membership ID" value={membership.name} mono />
 						<Line
 							label="Valid"

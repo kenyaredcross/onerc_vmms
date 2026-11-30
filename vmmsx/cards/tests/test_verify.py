@@ -49,9 +49,19 @@ class CardTestCase(IntegrationTestCase):
 	def setUpClass(cls):
 		super().setUpClass()
 
-		node = frappe.get_all("Geo Node", limit=1, pluck="name")
-		cls.node = node[0] if node else None
+		# A volunteer must be anchored to a Geo Node, so the tree is made here
+		# rather than borrowed from the site: a clean test site has none.
+		from onerc_core.geo.tests import fixtures as geo_fixtures
+
+		tag = frappe.generate_hash(length=6)
+		level = geo_fixtures.make_level(f"CARDTEST-{tag}", f"Card Test Level {tag}", 1, is_lowest=True)
+		cls.node = geo_fixtures.make_node(f"Card Test Branch {tag}", level)
 		cls.volunteer = cls._volunteer("Active")
+
+	@classmethod
+	def tearDownClass(cls):
+		frappe.db.rollback()
+		super().tearDownClass()
 
 	@classmethod
 	def _volunteer(cls, status):

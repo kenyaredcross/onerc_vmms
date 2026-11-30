@@ -195,9 +195,15 @@ class TestAnOpenApplicationOnlyBlocksItsOwnKind(RegistrationTestCase):
 		user = fixtures.website_account("open.same.membership")
 
 		with fixtures.acting_as(user):
-			registration_api.register_as_member(membership_type=fixtures.TYPE_ROUTED, geo_node=self.branch())
+			registration_api.register_as_member(
+				membership_type=fixtures.TYPE_ROUTED,
+				geo_node=self.branch(),
+				date_of_birth=fixtures.DEFAULT_DATE_OF_BIRTH,
+			)
 
 			with self.assertRaises(frappe.ValidationError):
 				registration_api.register_as_member(
-					membership_type=fixtures.TYPE_ROUTED, geo_node=self.branch()
+					membership_type=fixtures.TYPE_ROUTED,
+					geo_node=self.branch(),
+					date_of_birth=fixtures.DEFAULT_DATE_OF_BIRTH,
 				)

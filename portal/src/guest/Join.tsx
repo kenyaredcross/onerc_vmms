@@ -1016,7 +1016,7 @@ function JoinBody() {
 	 * How the review page names the way this person is going to pay.
 	 *
 	 * The society's label, with the chosen office appended where the method is
-	 * one paid at an office: "Pay at a branch office" answers the wrong half of
+	 * one paid at an office: "Pay in person" alone answers the wrong half of
 	 * the question on a page whose whole job is letting somebody check what they
 	 * are about to send. Null where nothing is chosen or no fee is due, which is
 	 * what keeps the row off the review entirely.
