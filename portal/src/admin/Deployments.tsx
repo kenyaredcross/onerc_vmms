@@ -620,24 +620,20 @@ function SelectedDeployment({ row }: { row: DeploymentSite | null }) {
 
 			<div className="mt-3 flex flex-wrap gap-2">
 				{site.has_point && (
-					<a
-						href={googleMapsUrl(`${site.latitude},${site.longitude}`)}
-						target="_blank"
-						rel="noreferrer"
-						className="rounded-full border border-card-line px-3 py-1.5 text-[11.5px] font-semibold text-slate-strong transition hover:border-blue hover:text-blue-press"
-					>
-						Open map ↗
-					</a>
+					<ButtonLink to={googleMapsUrl(`${site.latitude},${site.longitude}`)} variant="quiet" newTab>
+						<Icon.map size={16} />
+						Open map
+					</ButtonLink>
 				)}
 				{site.has_point && (
-					<a
-						href={googleMapsUrl(`${site.latitude},${site.longitude}`, 'directions')}
-						target="_blank"
-						rel="noreferrer"
-						className="rounded-full border border-card-line px-3 py-1.5 text-[11.5px] font-semibold text-slate-strong transition hover:border-blue hover:text-blue-press"
+					<ButtonLink
+						to={googleMapsUrl(`${site.latitude},${site.longitude}`, 'directions')}
+						variant="quiet"
+						newTab
 					>
-						Directions ↗
-					</a>
+						<Icon.directions size={16} />
+						Directions
+					</ButtonLink>
 				)}
 			</div>
 
@@ -1868,41 +1864,39 @@ function PlacePin({
 	const current = pinOf(point);
 
 	return (
-		<div className="rounded-xl border border-card-line px-3.5 py-3">
-			<div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-				<div className="min-w-0">
-					<p className="text-[12.5px] font-semibold text-ink">{label}</p>
-					<p className="mt-0.5 text-[11.5px] text-muted">
-						{point.has_point
-							? `${point.latitude}, ${point.longitude}${point.located_on ? " · from the address" : " · set by hand"}`
-							: point.address || point.name
-								? "Not on the map yet"
-								: "No address to place"}
-					</p>
-				</div>
+		<div className="rounded-xl border border-card-line px-4 py-3.5">
+			{/* Which of the two places this is, small, so the place's own name can lead. */}
+			<p className="text-[10px] font-bold uppercase tracking-wider text-slate-faint">{label}</p>
+			<p className="mt-1 text-[14px] font-semibold text-ink">{point.name || label}</p>
+			<p className="mt-0.5 text-[12.5px] text-muted">
+				{point.address || "No address given"}
+				{!point.has_point && " · not on the map yet"}
+			</p>
 
-				<div className="flex flex-wrap items-center gap-2">
-					{point.has_point && (
-						<a
-							href={googleMapsUrl(`${point.latitude},${point.longitude}`)}
-							target="_blank"
-							rel="noreferrer"
-							className="text-[11.5px] font-semibold text-blue hover:text-blue-hover"
-						>
-							Open ↗
-						</a>
-					)}
-					<Button
-						variant="quiet"
-						disabled={busy !== null || !point.address}
-						onClick={() => void find()}
+			<div className="mt-3 flex flex-wrap items-center gap-2">
+				{point.has_point && (
+					<ButtonLink
+						to={googleMapsUrl(`${point.latitude},${point.longitude}`)}
+						variant="navy"
+						newTab
 					>
-						{busy === "find" ? "Looking…" : "Find from the address"}
-					</Button>
-					<Button variant="quiet" onClick={() => setOpen((was) => !was)}>
-						{open ? "Close" : point.has_point ? "Move the pin" : "Set the pin"}
-					</Button>
-				</div>
+						<Icon.map size={16} />
+						Open
+					</ButtonLink>
+				)}
+				<Button
+					variant="quiet"
+					busy={busy === "find"}
+					disabled={busy !== null || !point.address}
+					onClick={() => void find()}
+				>
+					{busy !== "find" && <Icon.search size={16} />}
+					{busy === "find" ? "Looking…" : "Find from the address"}
+				</Button>
+				<Button variant="quiet" onClick={() => setOpen((was) => !was)}>
+					{open ? <Icon.cross size={16} /> : <Icon.pin size={16} />}
+					{open ? "Close" : point.has_point ? "Move the pin" : "Set the pin"}
+				</Button>
 			</div>
 
 			{open && (

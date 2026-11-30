@@ -4,6 +4,7 @@ import "leaflet/dist/leaflet.css";
 
 import { cx } from "./kit";
 import { googleMapsUrl } from "../../lib/maps";
+import { Icon } from "../../ui/icons";
 
 export type MapJourney = {
 	start: { latitude: number; longitude: number; label: string };
@@ -143,7 +144,7 @@ export function OsmMap({
 				rel="noreferrer"
 				className={interactive ? "absolute right-2 top-2 z-[700]" : "absolute inset-0 z-[650] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px]"}
 			>
-				<span className={`${interactive ? '' : 'absolute right-2 top-2'} rounded-lg border border-card-line bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-slate-strong shadow-sm transition hover:text-ink`}>Open in Google Maps ↗</span>
+				<span className={`${interactive ? '' : 'absolute right-2 top-2'} inline-flex items-center gap-1.5 rounded-lg border border-card-line bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-slate-strong shadow-sm transition hover:text-ink`}><Icon.map size={13} />Open in Google Maps</span>
 			</a>
 		</div>
 	);

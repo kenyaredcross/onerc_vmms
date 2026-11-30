@@ -646,9 +646,10 @@ function Overview({ task }: { task: TaskDetail }) {
 								href={place.directions}
 								target="_blank"
 								rel="noreferrer"
-								className="mt-2 inline-block text-[12px] font-semibold text-blue hover:text-blue-hover"
+								className="mt-2 inline-flex items-center gap-1.5 text-[12px] font-semibold text-blue hover:text-blue-hover"
 							>
-								Open turn-by-turn directions ↗
+								<Icon.directions size={14} />
+								Open turn-by-turn directions
 							</a>
 						)}
 					</div>

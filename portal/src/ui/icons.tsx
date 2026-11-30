@@ -55,6 +55,10 @@ export const Icon = {
 	chevron: (p: IconProps) => <Glyph {...p} d="m6 9 6 6 6-6" />,
 	folder: (p: IconProps) => <Glyph {...p} d="M3 7a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" />,
 	search: (p: IconProps) => <Glyph {...p} d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14Zm5-2 5 5" />,
+	/** A folded map. Opening a place in a maps app. */
+	map: (p: IconProps) => <Glyph {...p} d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Zm0 0v14m6-12v14" />,
+	/** A navigation arrow. Directions to a place, in a maps app. */
+	directions: (p: IconProps) => <Glyph {...p} d="M3 11 21 3l-8 18-2-8-8-2Z" />,
 	pin: (p: IconProps) => <Glyph {...p} d="M12 21s7-6.3 7-11a7 7 0 1 0-14 0c0 4.7 7 11 7 11Zm0-8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z" />,
 	tag: (p: IconProps) => <Glyph {...p} d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9-9-9Zm4.5-5.5v.01" />,
 	/** Beside a field somebody may read and not write. The only one is the email. */

@@ -50,7 +50,7 @@ export function DeploymentDestination({ where, fallback, area, status = '', mapO
    </div>
    {where?.local_contact.name && <div className="deployment-destination-contact"><Icon.user size={15} /><span><small>Local contact</small><strong>{where.local_contact.name}</strong>{where.local_contact.phone && <a href={`tel:${where.local_contact.phone}`}>{where.local_contact.phone}</a>}</span></div>}
    {where?.travel_notes && <div className="deployment-travel-note"><strong>Before you travel</strong><p>{where.travel_notes}</p></div>}
-   {directions && <a className="deployment-directions" href={directions} target="_blank" rel="noreferrer"><Icon.external size={14} />Get directions</a>}
+   {directions && <a className="deployment-directions" href={directions} target="_blank" rel="noreferrer"><Icon.directions size={14} />Get directions</a>}
   </div>
   <div className="deployment-destination-map">
    {hasPoint ? <>

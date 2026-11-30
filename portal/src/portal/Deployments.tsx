@@ -652,9 +652,10 @@ export function DeploymentRequest() {
 									href={googleMapsUrl(`${location.latitude},${location.longitude}`, 'directions')}
 									target="_blank"
 									rel="noreferrer"
-									className="mt-2 inline-block text-[11.5px] font-bold text-blue hover:text-blue-hover"
+									className="mt-2 inline-flex items-center gap-1.5 text-[11.5px] font-bold text-blue hover:text-blue-hover"
 								>
-									Open turn-by-turn directions ↗
+									<Icon.directions size={14} />
+									Open turn-by-turn directions
 								</a>
 							</div>
 						</Card>

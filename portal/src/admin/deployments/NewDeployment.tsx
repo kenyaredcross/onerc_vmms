@@ -13,6 +13,7 @@ import type {
 } from "../../portal/types";
 import { GeoSelects, selectedNode } from "../../ui/GeoSelects";
 import { Button, ButtonLink, Card, ErrorNote, PageHeading, SectionTitle, Spinner, cx } from "../../ui/primitives";
+import { Icon } from "../../ui/icons";
 import { useCanCreate } from "../creates";
 import { INPUT, Labelled } from "../Projects";
 import {
@@ -943,20 +944,17 @@ function PinCard({
 				<div className="flex flex-wrap items-center gap-2">
 					{value && (
 						<>
-							<a
-								href={googleMapsUrl(`${value.latitude},${value.longitude}`)}
-								target="_blank"
-								rel="noreferrer"
-								className="text-[11.5px] font-semibold text-blue hover:text-blue-hover"
-							>
-								Open ↗
-							</a>
+							<ButtonLink to={googleMapsUrl(`${value.latitude},${value.longitude}`)} variant="navy" newTab>
+								<Icon.map size={16} />
+								Open
+							</ButtonLink>
 							<Button variant="quiet" onClick={() => onChange(null)}>
 								Remove
 							</Button>
 						</>
 					)}
 					<Button variant="quiet" label={open ? `Close the map for ${label}` : value ? `Move the pin for ${label}` : `Add a pin for ${label}`} onClick={() => setOpen((was) => !was)}>
+						{open ? <Icon.cross size={16} /> : <Icon.pin size={16} />}
 						{open ? "Close" : value ? "Move the pin" : "Add a pin"}
 					</Button>
 				</div>

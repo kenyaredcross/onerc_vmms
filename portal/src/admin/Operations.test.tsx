@@ -316,7 +316,7 @@ describe("the operations overview", () => {
 		expect(screen.getByText("Tana River Branch Office")).toBeTruthy();
 		expect(screen.getByText("Jane Njeri")).toBeTruthy();
 		expect(screen.getByText("Ferry crossing closes at dusk.")).toBeTruthy();
-		expect(screen.getByRole("link", { name: "Directions ↗" })).toBeTruthy();
+		expect(screen.getByRole("link", { name: "Directions" })).toBeTruthy();
 	});
 
 	it("selects a deployment from the keyboard-operable list, not only from the canvas", async () => {

@@ -1357,7 +1357,7 @@ function Attend({ row }: { row: EventCard & { venue_address: string } }) {
 						rel="noreferrer"
 						className="inline-flex items-center gap-2 rounded-full border border-card-line bg-white px-4 py-2.5 text-[12.5px] font-bold text-slate-strong transition hover:border-blue hover:text-ink"
 					>
-						<Icon.pin size={15} />
+						<Icon.map size={15} />
 						<EditableText k="portal.events.attend.directions" fallback="Find the venue" />
 					</a>
 				)}

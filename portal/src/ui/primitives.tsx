@@ -870,13 +870,24 @@ export function ButtonLink({
 	variant = "primary",
 	className,
 	children,
+	newTab = false,
 }: {
 	to: string;
 	variant?: keyof typeof BUTTONS;
 	className?: string;
 	children: ReactNode;
+	/** An outside destination — a maps link — opened beside the app rather than in place of it. */
+	newTab?: boolean;
 }) {
 	const cls = cx(BUTTON_BASE, BUTTONS[variant], className);
+
+	if (newTab) {
+		return (
+			<a href={to} target="_blank" rel="noreferrer" className={cls}>
+				{children}
+			</a>
+		);
+	}
 
 	// An external or site-level destination is a real navigation; a route inside
 	// the SPA is not. Getting this wrong means a full page reload on every

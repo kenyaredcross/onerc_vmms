@@ -500,7 +500,7 @@ function LocationCard({
 					rel="noreferrer"
 					className="mt-4 inline-flex items-center gap-1.5 text-[13px] font-semibold text-action hover:underline"
 				>
-					<Icon.pin size={15} /> Get directions
+					<Icon.directions size={15} /> Get directions
 				</a>
 			)}
 
