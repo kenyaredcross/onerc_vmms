@@ -41,7 +41,7 @@ export function DisabilityPanel() {
 			value: row.count,
 			to: `${REGISTER}?disability_category=${encodeURIComponent(row.category)}`,
 		})),
-		...(figures.unspecified > 0 ? [{ label: "Kind not given", value: figures.unspecified }] : []),
+		...(figures.unspecified > 0 ? [{ label: "Type not given", value: figures.unspecified }] : []),
 	];
 
 	return (
@@ -49,7 +49,7 @@ export function DisabilityPanel() {
 			<div className="overview-panel-heading">
 				<div>
 					<h3 id="disability-heading">Persons with disabilities</h3>
-					<p>Active volunteers in your area who said they have a disability.</p>
+					<p>Active volunteers who reported a disability</p>
 				</div>
 				<span className="overview-summary-icon">
 					<Icon.heart size={18} />
@@ -66,20 +66,20 @@ export function DisabilityPanel() {
 			<div className="overview-deployment-details">
 				<div>
 					<div className="overview-subheading">
-						<h4>What volunteers answered</h4>
+						<h4>Answers</h4>
 						<span>{answered} answered</span>
 					</div>
 					<Bars rows={answers} total={figures.active} label="Disability question answers" />
 				</div>
 				<div>
 					<div className="overview-subheading">
-						<h4>Kinds of disability</h4>
-						<span>A person can have more than one</span>
+						<h4>Disability type</h4>
+						<span>Some people have more than one</span>
 					</div>
 					{kinds.length ? (
-						<Bars rows={kinds} total={figures.yes} label="Kinds of disability" />
+						<Bars rows={kinds} total={figures.yes} label="Disability type" />
 					) : (
-						<p className="overview-empty">No disabilities recorded in this area.</p>
+						<p className="overview-empty">None recorded.</p>
 					)}
 				</div>
 			</div>

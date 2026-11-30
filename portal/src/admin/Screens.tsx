@@ -46,10 +46,10 @@ export function Overview() {
 		<>
 			<PageHeading
 				title={<EditableText k="admin.nav.overview" fallback="Overview" />}
-				lead="A live view of the people, growth and activity across the areas you manage."
+				lead="Volunteers, members and deployments in your area."
 			/>
 
-            {registers.isLoading && <Spinner label="Loading overview…" />}
+            {registers.isLoading && <Spinner label="Loading…" />}
             {registers.error && <ErrorNote>{errorMessage(registers.error)}</ErrorNote>}
             {registers.data && <><RegistrationOverview
                 volunteers={registers.data?.message?.volunteers ?? []}
@@ -64,24 +64,21 @@ export function Overview() {
             </>}
             <div className="overview-review-note">
                 <Icon.inbox size={17} />
-                <span><strong>{waiting.length} applications</strong> waiting on you · {overdue} overdue for a decision</span>
+                <span><strong>{waiting.length} applications</strong> to review · {overdue} overdue</span>
                 <SectionLink to="/admin/queue">Review applications</SectionLink>
             </div>
 
-			{analytics.isLoading && <Spinner label="Building your regional picture…" />}
+			{analytics.isLoading && <Spinner label="Loading…" />}
 			{analytics.error && <ErrorNote>{errorMessage(analytics.error)}</ErrorNote>}
 
 			{summary && (
 				<div className="space-y-7">
 					<section>
-						<SectionLabel>People across your area</SectionLabel>
+						<SectionLabel>People by area</SectionLabel>
 						<div className="grid gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(280px,1fr)]">
 							<Card>
 								<div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-									<div>
-										<SectionTitle>Geographic coverage</SectionTitle>
-										<p className="text-[12.5px] text-muted">One level below your current management scope</p>
-									</div>
+									<SectionTitle>Geographic coverage</SectionTitle>
 									<div className="flex gap-4 text-[11px] font-semibold text-muted">
 										{/* The same two hexes `GeoBars` draws with. A legend that
 										    names a colour the bars are not is worse than none. */}
@@ -106,7 +103,7 @@ export function Overview() {
 					</section>
 
 					<section>
-						<SectionLabel>Needs attention</SectionLabel>
+						<SectionLabel>Tasks</SectionLabel>
 						<Card className="grid gap-5 sm:grid-cols-3">
 							<Attention value={summary.tasks.open} label="Open tasks" />
 							<Attention value={summary.tasks.awaiting_sign_off} label="Awaiting sign-off" />
@@ -132,7 +129,7 @@ function GeoBars({ rows }: { rows: OverviewSummary["coverage"] }) {
 	// assembled from several permission-scoped reads can legitimately come back
 	// without the key at all, and this component was crashing the whole console
 	// front page on `.length` when it did.
-	if (!rows?.length) return <p className="py-10 text-center text-[12.5px] text-muted">No areas below this scope to compare.</p>;
+	if (!rows?.length) return <p className="py-10 text-center text-[12.5px] text-muted">No smaller areas to show.</p>;
 	const max = Math.max(...rows.flatMap((row) => [row.volunteers, row.members]), 1);
 	return (
 		<div className="space-y-4">

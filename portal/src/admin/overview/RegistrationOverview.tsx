@@ -56,7 +56,7 @@ export function RegistrationOverview({
 					value={volunteers.length.toLocaleString()}
 					icon={<Icon.people size={19} />}
 					badge={`+${count("volunteers")} joined`}
-					note={`New registrations in the last ${period} months`}
+					note={`Last ${period} months`}
 					to="/admin/registry/volunteers"
 				/>
 				<Metric
@@ -64,7 +64,7 @@ export function RegistrationOverview({
 					value={members.length.toLocaleString()}
 					icon={<Icon.card size={19} />}
 					badge={`+${count("members")} joined`}
-					note={`New memberships in the last ${period} months`}
+					note={`Last ${period} months`}
 					to="/admin/registry/members"
 				/>
 				<Metric
@@ -72,13 +72,13 @@ export function RegistrationOverview({
 					value={total(points).toLocaleString()}
 					icon={<Icon.user size={19} />}
 					badge={`${period} months`}
-					note="Volunteer and membership registrations"
+					note="Volunteers and members"
 				/>
 				<Metric
-					label="Monthly registration growth"
+					label="Monthly growth"
 					value={growth === null ? "—" : `${growth > 0 ? "+" : ""}${growth.toFixed(1)}%`}
 					icon={<Icon.trend size={19} />}
-					badge={growth === null ? "No baseline" : growth < 0 ? "↓ Month on month" : "↑ Month on month"}
+					badge={growth === null ? "Not enough data" : growth < 0 ? "↓ On last month" : "↑ On last month"}
 					negative={growth !== null && growth < 0}
 					note={`${dateLabel(trend.at(-2)!.month + "-01")}: ${latest} · ${dateLabel(trend.at(-3)!.month + "-01")}: ${previous}`}
 				/>
@@ -86,8 +86,8 @@ export function RegistrationOverview({
 			<section className="overview-panel overview-activity" aria-labelledby="registrations-heading">
 				<div className="overview-panel-heading">
 					<div>
-						<h3 id="registrations-heading">Member &amp; volunteer activity</h3>
-						<p>Member and volunteer activity for the last {period} months</p>
+						<h3 id="registrations-heading">Registrations</h3>
+						<p>New volunteers and members, last {period} months</p>
 					</div>
 					<div className="overview-controls">
 						<select
@@ -116,10 +116,9 @@ export function RegistrationOverview({
 				<RegistrationChart points={points} kind={kind} />
 				<div className="overview-chart-footer">
 					<span>
-						{dateLabel(points[0].month + "-01")} – {dateLabel(asOf)}{" "}
-						<span className="overview-partial">· Recorded registrations</span>
+						{dateLabel(points[0].month + "-01")} – {dateLabel(asOf)}
 					</span>
-					<span>Members and volunteers may overlap.</span>
+					<span>A person can be both a volunteer and a member.</span>
 				</div>
 			</section>
 		</div>

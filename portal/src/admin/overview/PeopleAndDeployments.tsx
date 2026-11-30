@@ -47,10 +47,10 @@ export function PeopleAndDeployments({
 	return (
 		<div className="registration-overview overview-snapshot">
 			<div className="overview-gender-grid">
-				<GenderPanel kind="members" title="Member gender breakdown" values={memberGenders} />
+				<GenderPanel kind="members" title="Members by gender" values={memberGenders} />
 				<GenderPanel
 					kind="volunteers"
-					title="Volunteer gender breakdown"
+					title="Volunteers by gender"
 					values={volunteers.map((row) => row.gender)}
 				/>
 			</div>
@@ -59,7 +59,7 @@ export function PeopleAndDeployments({
 				<div className="overview-panel-heading">
 					<div>
 						<h3 id="deployment-snapshot-heading">Deployment overview</h3>
-						<p>A snapshot of field operations across your managed areas.</p>
+						<p>Deployments in your scope</p>
 					</div>
 					<Link className="overview-control" to="/admin/deployments">
 						View operations <Icon.arrow size={14} />
@@ -103,7 +103,7 @@ export function PeopleAndDeployments({
 							</div>
 							<div>
 								<div className="overview-subheading">
-									<h4>Active in the field</h4>
+									<h4>Active deployments</h4>
 									<Link to="/admin/deployments/ongoing">
 										View all <Icon.arrow size={13} />
 									</Link>
@@ -131,7 +131,7 @@ export function PeopleAndDeployments({
 										))}
 									</ul>
 								) : (
-									<p className="overview-empty">No active deployments at the moment.</p>
+									<p className="overview-empty">No active deployments.</p>
 								)}
 								<p className="overview-deployment-footnote">
 									Volunteer count includes each person once across active deployments.
