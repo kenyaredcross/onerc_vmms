@@ -106,4 +106,22 @@ describe("the portal header", () => {
 		fireEvent.click(screen.getByRole("button", { name: /amina hassan/i }));
 		expect(screen.getByRole("menuitem", { name: /manager console/i })).toBeTruthy();
 	});
+
+	it("draws a row served by another app as a full-page link out of the portal", () => {
+		const items = [...ITEMS];
+		items.splice(4, 0, {
+			to: "elections",
+			href: "/elections",
+			labelKey: "portal.nav.elections",
+			fallback: "Elections",
+			icon: Icon.ballot,
+		});
+		render({ items });
+		const nav = screen.getByRole("navigation", { name: "Portal" });
+		const links = within(nav).getAllByRole("link");
+		const index = links.findIndex((link) => /elections/i.test(link.textContent ?? ""));
+
+		expect(links[index].getAttribute("href")).toBe("/elections");
+		expect(links[index - 1].textContent).toMatch(/deployments/i);
+	});
 });

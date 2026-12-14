@@ -90,12 +90,22 @@ export default function PortalLayout() {
 
 	const openTasks = tasks.data?.message?.tasks.length ?? 0;
 
-	const companionItems: PortalCompanion[] = (companions.data?.message?.apps ?? []).map((row) => ({
-		app: row.app,
-		href: row.href,
-		labelKey: row.label_key,
-		fallback: row.fallback,
-	}));
+	const companionApps = companions.data?.message?.apps ?? [];
+
+	// Elections, when the society runs onerc_elections, sits under Deployments
+	// rather than under "Also available": it is something asked of a volunteer,
+	// like a deployment, not a neighbouring tool. The server only returns it
+	// when the app is installed on this site and open to this person.
+	const elections = companionApps.find((row) => row.app === "onerc_elections");
+
+	const companionItems: PortalCompanion[] = companionApps
+		.filter((row) => row !== elections)
+		.map((row) => ({
+			app: row.app,
+			href: row.href,
+			labelKey: row.label_key,
+			fallback: row.fallback,
+		}));
 	const waitingInvites = invitations.data?.message?.waiting.length ?? 0;
 
 	const items: PortalNavItem[] = [
@@ -109,6 +119,17 @@ export default function PortalLayout() {
 			icon: Icon.truck,
 			badge: waitingInvites,
 		},
+		...(elections
+			? [
+					{
+						to: "elections",
+						href: elections.href,
+						labelKey: elections.label_key,
+						fallback: elections.fallback,
+						icon: Icon.ballot,
+					},
+				]
+			: []),
 		{ to: "/membership", labelKey: "portal.nav.membership", fallback: "Memberships", icon: Icon.card, ...RECORD },
 		{ to: "/hours", labelKey: "portal.nav.hours", fallback: "Service hours", icon: Icon.clock, ...RECORD },
 		{ to: "/assets", labelKey: "portal.nav.assets", fallback: "My equipment", icon: Icon.tag, ...RECORD },

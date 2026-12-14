@@ -46,6 +46,8 @@ export const Icon = {
 	pencil: (p: IconProps) => <Glyph {...p} d="M4 20h4L19 9l-4-4L4 16v4Z" />,
 	back: (p: IconProps) => <Glyph {...p} d="M15 5l-7 7 7 7" />,
 	check: (p: IconProps) => <Glyph {...p} d="m5 13 4 4L19 7" />,
+	// A ballot box: the slip going into the slot.
+	ballot: (p: IconProps) => <Glyph {...p} d="M4 13h16v7a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-7Zm3 0V4h10v9m-7-5 1.5 1.5L14 7" />,
 	cross: (p: IconProps) => <Glyph {...p} d="M6 6l12 12M18 6 6 18" />,
 	menu: (p: IconProps) => <Glyph {...p} d="M4 7h16M4 12h16M4 17h16" />,
 	bell: (p: IconProps) => <Glyph {...p} d="M18 9a6 6 0 1 0-12 0c0 5-2 6-2 6h16s-2-1-2-6Zm-4.3 10a2 2 0 0 1-3.4 0" />,
@@ -127,6 +129,7 @@ export function companionIcon(app: string) {
 	if (app === "lms") return Icon.graduation;
 	if (app === "raven") return Icon.chat;
 	if (app === "helpdesk") return Icon.lifebuoy;
+	if (app === "onerc_elections") return Icon.ballot;
 
 	return Icon.external;
 }

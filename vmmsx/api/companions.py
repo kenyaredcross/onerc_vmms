@@ -44,6 +44,17 @@ COMPANIONS = (
 	{"app": "lms", "label_key": "portal.nav.learning", "fallback": "Learning"},
 	{"app": "raven", "label_key": "portal.nav.raven", "fallback": "Raven"},
 	{"app": "helpdesk", "label_key": "portal.nav.helpdesk", "fallback": "Helpdesk"},
+	# Elections is a society's own app rather than one of Frappe's, and it may
+	# not declare itself on the apps screen at all — so it carries the route it
+	# is known to be mounted at, used only when the app declares none. The
+	# portal draws this one under Deployments rather than under "Also
+	# available": it is something asked of a volunteer, not a neighbouring tool.
+	{
+		"app": "onerc_elections",
+		"label_key": "portal.nav.elections",
+		"fallback": "Elections",
+		"route": "/elections",
+	},
 )
 
 
@@ -99,9 +110,10 @@ def available() -> dict:
 		if app not in installed:
 			continue
 
-		entry = declared.get(app)
+		entry = declared.get(app) or {}
+		route = entry.get("route") or companion.get("route")
 
-		if not entry or not entry.get("route") or not _permitted(entry):
+		if not route or not _permitted(entry):
 			continue
 
 		tabs.append(
@@ -109,7 +121,7 @@ def available() -> dict:
 				"app": app,
 				"label_key": companion["label_key"],
 				"fallback": entry.get("title") or companion["fallback"],
-				"href": entry["route"],
+				"href": route,
 			}
 		)
 

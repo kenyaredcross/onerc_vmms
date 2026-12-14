@@ -54,6 +54,12 @@ export interface PortalNavItem {
 	group?: string;
 	groupFallback?: string;
 	badge?: number;
+	/**
+	 * An address outside the portal, for a row that belongs among these
+	 * destinations but is served by another app (Elections). Drawn as a plain
+	 * link so the browser leaves the SPA; `to` stays as the row's key.
+	 */
+	href?: string;
 }
 
 /**
@@ -155,41 +161,55 @@ export function PortalShell({
 								<EditableText k={item.group as string} fallback={item.groupFallback ?? ""} />
 							</div>
 						)}
-						<NavLink
-							to={item.to}
-							end={item.to === "/dashboard"}
-							className={({ isActive }) =>
-								cx(
-									"group flex min-h-[36px] items-center gap-3 rounded-[9px] px-2.5 py-2 text-[13.5px] transition-colors",
-									isActive
-										? "bg-white/[0.12] font-semibold text-white"
-										: "font-medium text-white/80 hover:bg-white/[0.06] hover:text-white",
-								)
-							}
-						>
-							{({ isActive }) => (
-								<>
-									<span
-										className={cx(
-											"flex-none transition-colors",
-											isActive ? "text-white" : "text-white/65 group-hover:text-white",
-										)}
-									>
-										<item.icon size={17} />
-									</span>
-									<EditableText
-										k={item.labelKey}
-										fallback={item.fallback}
-										className="flex-1 truncate"
-									/>
-									{item.badge !== undefined && item.badge > 0 && (
-										<span className="grid h-[18px] min-w-[18px] flex-none place-items-center rounded-full bg-white px-1 text-[11px] font-bold leading-none text-blue-press">
-											{item.badge > 9 ? "9+" : item.badge}
+						{item.href ? (
+							<a
+								href={item.href}
+								className="group flex min-h-[36px] items-center gap-3 rounded-[9px] px-2.5 py-2 text-[13.5px] font-medium text-white/80 transition-colors hover:bg-white/[0.06] hover:text-white"
+							>
+								<span className="flex-none text-white/65 transition-colors group-hover:text-white">
+									<item.icon size={17} />
+								</span>
+								<EditableText k={item.labelKey} fallback={item.fallback} className="flex-1 truncate" />
+								{/* Same arrow as the companion rows: this one leaves the portal. */}
+								<Icon.external size={13} className="flex-none text-white/40" />
+							</a>
+						) : (
+							<NavLink
+								to={item.to}
+								end={item.to === "/dashboard"}
+								className={({ isActive }) =>
+									cx(
+										"group flex min-h-[36px] items-center gap-3 rounded-[9px] px-2.5 py-2 text-[13.5px] transition-colors",
+										isActive
+											? "bg-white/[0.12] font-semibold text-white"
+											: "font-medium text-white/80 hover:bg-white/[0.06] hover:text-white",
+									)
+								}
+							>
+								{({ isActive }) => (
+									<>
+										<span
+											className={cx(
+												"flex-none transition-colors",
+												isActive ? "text-white" : "text-white/65 group-hover:text-white",
+											)}
+										>
+											<item.icon size={17} />
 										</span>
-									)}
-								</>
-							)}
-						</NavLink>
+										<EditableText
+											k={item.labelKey}
+											fallback={item.fallback}
+											className="flex-1 truncate"
+										/>
+										{item.badge !== undefined && item.badge > 0 && (
+											<span className="grid h-[18px] min-w-[18px] flex-none place-items-center rounded-full bg-white px-1 text-[11px] font-bold leading-none text-blue-press">
+												{item.badge > 9 ? "9+" : item.badge}
+											</span>
+										)}
+									</>
+								)}
+							</NavLink>
+						)}
 					</div>
 				);
 			})}
