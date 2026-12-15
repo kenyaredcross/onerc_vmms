@@ -146,6 +146,41 @@ class TestMembershipPaymentEntry(unittest.TestCase):
 		self.assertEqual(self.generated_accounts, [])
 
 
+class TestPaymentRequestValidation(unittest.TestCase):
+	def validate(self, invoice, phone_number="254712345678"):
+		request = object.__new__(VMMSPaymentRequest)
+		request.__dict__.update(
+			reference_doctype="Sales Invoice",
+			reference_name="INV-1",
+			company="Kenya Red Cross Society",
+			phone_number=phone_number,
+		)
+		module = VMMSPaymentRequest.__module__
+		with (
+			patch(f"{module}.get_vmms_invoice", return_value=invoice),
+			patch(f"{module}.PaymentRequest.validate") as standard,
+		):
+			request.validate()
+		standard.assert_called_once_with()
+		return request
+
+	def test_branch_company_replaces_site_default(self):
+		request = self.validate(frappe._dict(company="Nairobi", membership="MEM-1"))
+		self.assertEqual(request.company, "Nairobi")
+		self.assertEqual(request.phone_number, "0712345678")
+
+	def test_other_invoices_are_untouched(self):
+		request = self.validate(None)
+		self.assertEqual(request.company, "Kenya Red Cross Society")
+		self.assertEqual(request.phone_number, "254712345678")
+
+	def test_phone_formats(self):
+		for given in ("254712345678", "+254712345678", "+254 712 345 678"):
+			self.assertEqual(payments.normalize_phone_number(given), "0712345678")
+		self.assertEqual(payments.normalize_phone_number("0712345678"), "0712345678")
+		self.assertIsNone(payments.normalize_phone_number(None))
+
+
 class TestMembershipCallback(unittest.TestCase):
 	def test_ambiguous_dry_run_input_cannot_enable_posting(self):
 		for value in (True, "true", "True", "", None, "unexpected"):

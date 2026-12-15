@@ -23,6 +23,10 @@ Automatic M-Pesa processing fails at the accounting stage because the payment re
   initiation. The Payment Entry receiving account
   must belong to the invoice company, match its currency, and be an enabled
   ledger account. VMMS falls back to the company's account under Mode of Payment.
+- Payment Requests for VMMS invoices always take the invoice's company. ERPNext
+  15.124 and later reject a request whose company differs from its invoice.
+- Retrying payment after an unpaid M-Pesa prompt sends a new prompt for the same
+  Payment Request, because a request linked to a submitted prompt cannot be cancelled.
 - The existing STK callback URL is routed through a VMMS whitelisted-method hook.
   Other invoices and unsuccessful callbacks are delegated to the provider app.
 - A successful VMMS callback must match the initiated amount and contain a

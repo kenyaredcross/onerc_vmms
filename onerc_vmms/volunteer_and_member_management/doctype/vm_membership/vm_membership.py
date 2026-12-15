@@ -20,6 +20,7 @@ from frappe.utils import (
 	today,
 )
 
+from ...services.membership_payments import normalize_phone_number
 from ...utils.utils import log_throw_error
 from ..vm_member.vm_member import create_member
 
@@ -467,7 +468,7 @@ def make_payment_request(membership, member, plan, phone_number=None):
 		payment_gateway = gateway_account.payment_gateway
 		payment_gateway_account = gateway_account.name
 
-		for stale_request in frappe.get_all(
+		stale_requests = frappe.get_all(
 			"Payment Request",
 			filters={
 				"reference_doctype": "Sales Invoice",
@@ -476,17 +477,38 @@ def make_payment_request(membership, member, plan, phone_number=None):
 				"outstanding_amount": [">", 0],
 			},
 			pluck="name",
-		):
-			if frappe.db.exists("DocType", "Mpesa Express Request") and frappe.db.exists(
+		)
+		prompted_requests = []
+		if stale_requests and frappe.db.exists("DocType", "Mpesa Express Request"):
+			prompts = frappe.get_all(
 				"Mpesa Express Request",
-				{"reference_doctype": "Payment Request", "reference_name": stale_request, "result_code": "0"},
-			):
+				filters={
+					"reference_doctype": "Payment Request",
+					"reference_name": ["in", stale_requests],
+					"docstatus": 1,
+				},
+				fields=["reference_name", "result_code"],
+			)
+			if any(prompt.result_code == "0" for prompt in prompts):
 				frappe.throw(
 					_(
 						"Payment is already confirmed. Accounting recovery is pending; please do not pay again."
 					)
 				)
-			frappe.get_doc("Payment Request", stale_request).cancel()
+			prompted_requests = [prompt.reference_name for prompt in prompts]
+
+		for stale_request in stale_requests:
+			if stale_request not in prompted_requests:
+				frappe.get_doc("Payment Request", stale_request).cancel()
+
+		if prompted_requests:
+			# Frappe refuses to cancel a request linked to a submitted M-Pesa prompt. Send a
+			# new prompt for the same request, so a late payment on either one is still matched.
+			payment_request = frappe.get_doc("Payment Request", prompted_requests[0])
+			if phone_number:
+				payment_request.db_set("phone_number", normalize_phone_number(phone_number))
+			payment_request.request_phone_payment()
+			return payment_request, invoice
 
 		payment_request = frappe.get_doc(
 			{
@@ -498,6 +520,7 @@ def make_payment_request(membership, member, plan, phone_number=None):
 				"party": member.customer,
 				"reference_doctype": "Sales Invoice",
 				"reference_name": invoice.name,
+				"company": invoice.company,
 				"mode_of_payment": mop,
 				"payment_gateway": payment_gateway,
 				"payment_gateway_account": payment_gateway_account,

@@ -21,7 +21,7 @@ class TestMembershipPaymentRouting(unittest.TestCase):
 		self.membership = SimpleNamespace(name="MEM-1", company="Bomet", currency="KES", amount=500)
 		self.member = SimpleNamespace(name="MEMBER-1", customer="CUSTOMER-1", email_id="test@example.com")
 		self.plan = SimpleNamespace(name="Annual")
-		self.invoice = SimpleNamespace(name="INV-1", outstanding_amount=500)
+		self.invoice = SimpleNamespace(name="INV-1", outstanding_amount=500, company="Bomet")
 		self.request = MagicMock()
 		self.stale_request = MagicMock()
 		self.branch_gateway = {
@@ -144,10 +144,37 @@ class TestMembershipPaymentRouting(unittest.TestCase):
 			vm_membership.make_payment_request(self.membership, self.member, self.plan)
 		self.assertEqual(self.created, [])
 
+	def set_stale_request(self, *prompts):
+		self.fake_frappe.db.exists.return_value = "Mpesa Express Request"
+		self.fake_frappe.get_all.side_effect = lambda doctype, **kwargs: (
+			["OLD-PR"] if doctype == "Payment Request" else list(prompts)
+		)
+
+	def test_request_uses_the_invoice_company(self):
+		vm_membership.make_payment_request(self.membership, self.member, self.plan)
+		self.assertEqual(self.created[0]["company"], "Bomet")
+
 	def test_confirmed_request_is_not_cancelled_when_member_retries(self):
-		self.fake_frappe.get_all.return_value = ["OLD-PR"]
-		self.fake_frappe.db.exists.side_effect = ["Mpesa Express Request", "CONFIRMED-EXPRESS"]
+		self.set_stale_request(frappe._dict(reference_name="OLD-PR", result_code="0"))
 		with self.assertRaises(frappe.ValidationError):
 			vm_membership.make_payment_request(self.membership, self.member, self.plan)
 		self.stale_request.cancel.assert_not_called()
+		self.stale_request.request_phone_payment.assert_not_called()
 		self.assertEqual(self.created, [])
+
+	def test_retry_after_failed_prompt_reuses_the_linked_request(self):
+		self.set_stale_request(frappe._dict(reference_name="OLD-PR", result_code="1032"))
+		request, _invoice = vm_membership.make_payment_request(
+			self.membership, self.member, self.plan, "+254712345678"
+		)
+		self.assertIs(request, self.stale_request)
+		self.stale_request.cancel.assert_not_called()
+		self.stale_request.db_set.assert_called_once_with("phone_number", "0712345678")
+		self.stale_request.request_phone_payment.assert_called_once_with()
+		self.assertEqual(self.created, [])
+
+	def test_stale_request_without_prompt_is_replaced(self):
+		self.set_stale_request()
+		vm_membership.make_payment_request(self.membership, self.member, self.plan)
+		self.stale_request.cancel.assert_called_once_with()
+		self.assertEqual(len(self.created), 1)

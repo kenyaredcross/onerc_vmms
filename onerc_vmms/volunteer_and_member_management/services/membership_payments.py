@@ -28,6 +28,14 @@ def get_vmms_invoice(payment_request):
 	return invoice if invoice.get("membership") or invoice.get("event_booking") else None
 
 
+def normalize_phone_number(phone_number):
+	"""Return 07XXXXXXXX; the M-Pesa connector prepends 254 without removing an existing one."""
+	digits = "".join(char for char in str(phone_number or "") if char.isdigit())
+	if len(digits) == 12 and digits.startswith("254"):
+		return "0" + digits[3:]
+	return phone_number
+
+
 def get_receiving_account(current_account, mode_of_payment, company, currency):
 	fields = ["company", "account_currency", "disabled", "is_group"]
 	account = current_account

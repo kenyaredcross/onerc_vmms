@@ -6,11 +6,21 @@ from ...services.membership_payments import (
 	get_existing_payment,
 	get_receiving_account,
 	get_vmms_invoice,
+	normalize_phone_number,
 	validate_existing_payment,
 )
 
 
 class VMMSPaymentRequest(PaymentRequest):
+	def validate(self):
+		invoice = get_vmms_invoice(self) if self.reference_name else None
+		if invoice:
+			# ERPNext 15.124+ rejects requests whose company differs from the invoice.
+			# Without this the site's default company is used for every branch.
+			self.company = invoice.company
+			self.phone_number = normalize_phone_number(self.get("phone_number"))
+		super().validate()
+
 	def create_payment_entry(self, submit=True):
 		invoice = get_vmms_invoice(self)
 		if not invoice:
