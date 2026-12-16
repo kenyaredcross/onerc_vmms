@@ -38,7 +38,7 @@ class VMMSPaymentRequest(PaymentRequest):
 			self.outstanding_amount = outstanding
 		original_account = self.payment_account
 		self.payment_account = get_receiving_account(
-			original_account, self.mode_of_payment, invoice.company, self.currency
+			original_account, self.mode_of_payment, invoice.company, self.currency, create_missing=True
 		)
 		try:
 			return super().create_payment_entry(submit=submit)

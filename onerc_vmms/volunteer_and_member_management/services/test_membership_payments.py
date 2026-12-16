@@ -105,8 +105,10 @@ class TestMembershipPaymentEntry(unittest.TestCase):
 			return original_lookup(doctype, *args, **kwargs)
 
 		self.fake.db.get_value.side_effect = lookup
-		with self.assertRaises(frappe.ValidationError):
-			self.request.create_payment_entry()
+		with patch.object(payments, "create_receiving_account") as create:
+			with self.assertRaises(frappe.ValidationError):
+				self.request.create_payment_entry()
+		create.assert_called_once_with("Mpesa", "Bomet", "KES")
 		self.assertEqual(self.generated_accounts, [])
 
 	def test_retry_returns_existing_payment_without_posting_again(self):
@@ -144,6 +146,85 @@ class TestMembershipPaymentEntry(unittest.TestCase):
 		with self.assertRaises(frappe.ValidationError):
 			self.request.create_payment_entry()
 		self.assertEqual(self.generated_accounts, [])
+
+
+class TestReceivingAccountCreation(unittest.TestCase):
+	def setUp(self):
+		self.fake = MagicMock()
+		self.fake.throw.side_effect = reject
+		self.fake.db.get_value.side_effect = self.lookup
+		self.fake.get_doc.side_effect = self.get_doc
+		self.mode = MagicMock(accounts=[frappe._dict(company="Bomet", default_account="Mpesa-KRCS - BMT")])
+		self.mode.append.side_effect = lambda field, row: self.mode.accounts.append(frappe._dict(row))
+		self.is_group = 0
+		self.existing = None
+		self.parent = "Bank Accounts - K"
+		self.inserted = []
+		for name, value in (("frappe", self.fake), ("_", lambda message: message)):
+			p = patch.object(payments, name, value)
+			p.start()
+			self.addCleanup(p.stop)
+
+	def lookup(self, doctype, filters, fields="name", **kwargs):
+		if doctype == "Company":
+			return self.is_group
+		if doctype == "Mode of Payment Account":
+			rows = [row.default_account for row in self.mode.accounts if row.company == filters["company"]]
+			return rows[0] if rows else None
+		if filters == "HQ":
+			return frappe._dict(company="HQ", account_currency="KES", disabled=0, is_group=0)
+		if isinstance(filters, str):
+			if fields == "account_name":
+				return "Bank Accounts"
+			return frappe._dict(company="Kirinyaga", account_currency="KES", disabled=0, is_group=0)
+		if "name" in filters:
+			return frappe._dict(account_name="Mpesa-KRCS", parent_account="Bank Accounts - BMT")
+		return self.parent if filters.get("is_group") else self.existing
+
+	def get_doc(self, doctype, *args, **kwargs):
+		if doctype == "Mode of Payment":
+			return self.mode
+		self.inserted.append(doctype)
+		document = MagicMock()
+		document.name = "Mpesa-KRCS - K"
+		document.insert.return_value = document
+		return document
+
+	def resolve(self, company="Kirinyaga", create_missing=True):
+		return payments.get_receiving_account("HQ", "Mpesa-KRCS", company, "KES", create_missing)
+
+	def test_missing_account_copies_the_working_companies(self):
+		self.assertEqual(self.resolve(), "Mpesa-KRCS - K")
+		self.assertEqual(self.inserted[0]["account_name"], "Mpesa-KRCS")
+		self.assertEqual(self.inserted[0]["parent_account"], "Bank Accounts - K")
+		self.assertEqual(self.mode.accounts[-1].company, "Kirinyaga")
+		self.mode.save.assert_called_once_with(ignore_permissions=True)
+		self.assertEqual(self.resolve(), "Mpesa-KRCS - K")
+		self.assertEqual(len(self.inserted), 1)
+
+	def test_existing_unlinked_account_is_linked_not_duplicated(self):
+		self.existing = "Mpesa-KRCS - LKP"
+		self.assertEqual(self.resolve(), "Mpesa-KRCS - LKP")
+		self.assertEqual(self.inserted, [])
+
+	def test_empty_mapping_row_is_filled_not_repeated(self):
+		self.mode.accounts.append(frappe._dict(company="Kirinyaga", default_account=None))
+		self.assertEqual(self.resolve(), "Mpesa-KRCS - K")
+		self.assertEqual(len(self.mode.accounts), 2)
+
+	def test_inspection_never_creates_an_account(self):
+		with self.assertRaises(frappe.ValidationError):
+			self.resolve(create_missing=False)
+		self.assertEqual(self.inserted, [])
+		self.mode.save.assert_not_called()
+
+	def test_unsafe_setups_are_left_for_finance(self):
+		for attribute, value in (("is_group", 1), ("parent", None)):
+			with self.subTest(attribute=attribute), patch.object(self, attribute, value):
+				with self.assertRaises(frappe.ValidationError):
+					self.resolve()
+		self.assertEqual(self.inserted, [])
+		self.mode.save.assert_not_called()
 
 
 class TestPaymentRequestValidation(unittest.TestCase):

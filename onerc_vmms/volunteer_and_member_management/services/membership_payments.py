@@ -36,14 +36,84 @@ def normalize_phone_number(phone_number):
 	return phone_number
 
 
-def get_receiving_account(current_account, mode_of_payment, company, currency):
+def create_receiving_account(mode_of_payment, company, currency):
+	"""Give a company the receiving account other companies already use for this mode of payment.
+
+	Does nothing when there is no safe pattern to copy; get_receiving_account then reports it.
+	"""
+	mode = frappe.get_doc("Mode of Payment", mode_of_payment, for_update=True)
+	row = next((row for row in mode.accounts if row.company == company), None)
+	if (row and row.default_account) or frappe.db.get_value("Company", company, "is_group"):
+		return
+
+	template = frappe.db.get_value(
+		"Account",
+		{
+			"name": ["in", [row.default_account for row in mode.accounts if row.default_account]],
+			"account_type": "Bank",
+			"account_currency": currency,
+			"is_group": 0,
+			"disabled": 0,
+		},
+		["account_name", "parent_account"],
+		as_dict=True,
+	)
+	if not template:
+		return
+
+	account = frappe.db.get_value(
+		"Account", {"company": company, "account_name": template.account_name}, "name"
+	)
+	if not account:
+		parent = frappe.db.get_value(
+			"Account",
+			{
+				"company": company,
+				"account_name": frappe.db.get_value("Account", template.parent_account, "account_name"),
+				"account_type": "Bank",
+				"is_group": 1,
+				"disabled": 0,
+			},
+			"name",
+		)
+		if not parent:
+			return
+		account_doc = frappe.get_doc(
+			{
+				"doctype": "Account",
+				"account_name": template.account_name,
+				"company": company,
+				"parent_account": parent,
+				"account_type": "Bank",
+				"account_currency": currency,
+				"is_group": 0,
+			}
+		).insert(ignore_permissions=True)
+		account_doc.add_comment(
+			"Comment",
+			_("Created automatically by VMMS to post a confirmed {0} payment. Please review.").format(
+				mode_of_payment
+			),
+		)
+		account = account_doc.name
+
+	if row:
+		row.default_account = account
+	else:
+		mode.append("accounts", {"company": company, "default_account": account})
+	mode.save(ignore_permissions=True)
+
+
+def get_receiving_account(current_account, mode_of_payment, company, currency, create_missing=False):
 	fields = ["company", "account_currency", "disabled", "is_group"]
 	account = current_account
 	details = frappe.db.get_value("Account", account, fields, as_dict=True) if account else None
 	if not details or details.company != company:
-		account = frappe.db.get_value(
-			"Mode of Payment Account", {"parent": mode_of_payment, "company": company}, "default_account"
-		)
+		mapping = {"parent": mode_of_payment, "company": company}
+		account = frappe.db.get_value("Mode of Payment Account", mapping, "default_account")
+		if not account and create_missing:
+			create_receiving_account(mode_of_payment, company, currency)
+			account = frappe.db.get_value("Mode of Payment Account", mapping, "default_account")
 		details = frappe.db.get_value("Account", account, fields, as_dict=True) if account else None
 	if (
 		not details

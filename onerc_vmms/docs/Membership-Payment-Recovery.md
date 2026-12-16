@@ -27,6 +27,11 @@ Automatic M-Pesa processing fails at the accounting stage because the payment re
   15.124 and later reject a request whose company differs from its invoice.
 - Retrying payment after an unpaid M-Pesa prompt sends a new prompt for the same
   Payment Request, because a request linked to a submitted prompt cannot be cancelled.
+- When a confirmed payment is posted for a company with no receiving account in the
+  Mode of Payment, VMMS copies the setup of the companies that have one: it creates
+  (or reuses) the same-named bank account and links it. New accounts carry a comment
+  asking Finance to review them. Inspection, group companies, and charts without the
+  matching parent account never trigger this; those cases stay pending.
 - The existing STK callback URL is routed through a VMMS whitelisted-method hook.
   Other invoices and unsuccessful callbacks are delegated to the provider app.
 - A successful VMMS callback must match the initiated amount and contain a
@@ -80,7 +85,7 @@ bench restart
 Migration registers the scheduler job; restarted web and worker processes load
 the controller and callback overrides. The site scheduler must be running.
 Configure each company's receiving ledger account in Mode of Payment, including
-the mode selected in VM Settings. A separate branch paybill is not required.
+the mode selected in VM Settings. At least one must exist for VMMS to copy. A separate branch paybill is not required.
 
 Every 15 minutes the VMMS job checks up to 20 pending membership and event requests, prioritizing the
 least recently modified. It checks requests created in the last day plus older
@@ -150,7 +155,8 @@ creating another settlement:
 - The receipt already has an active C2B register record. Reconcile that record
   before posting another accounting entry; VMMS does not cancel provider records.
 - The amount or currency differs from the outstanding request.
-- The company's receiving account is missing or invalid.
+- The company's receiving account is invalid, or missing and cannot be created from
+  the pattern other companies use.
 - An older draft invoice fails standard submission validation, such as due date
   validation. Invoice dates and accounting validation are not bypassed.
 
