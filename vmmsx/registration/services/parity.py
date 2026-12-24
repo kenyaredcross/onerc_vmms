@@ -301,7 +301,8 @@ def assert_ready(application) -> None:
 	if policy["collect_legacy_details"]:
 		fields = ["phone", "gender", "vmms_access_to_internet", "vmms_professions"]
 		if document.get("residency_type") == "Local":
-			fields.extend(("vmms_residence_county", "vmms_residence_sub_county", "vmms_residence_ward"))
+			# Ward is asked for but optional: many applicants do not know theirs.
+			fields.extend(("vmms_residence_county", "vmms_residence_sub_county"))
 		_required_profile(document, fields)
 	missing = missing_required_documents(
 		document.get("vmms_supporting_documents") or [], policy["supporting_document_types"]

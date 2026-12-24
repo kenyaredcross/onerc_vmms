@@ -33,7 +33,8 @@ LEGACY_FIELDS = (
 	("access_to_internet", "vmms_access_to_internet", "Say whether you have internet access", "other"),
 	("profession", "vmms_professions", "Add your profession", "background"),
 )
-LEGACY_RESIDENCE_FIELDS = ("vmms_residence_county", "vmms_residence_sub_county", "vmms_residence_ward")
+# Ward is optional, so a profile without one still counts its residence as done.
+LEGACY_RESIDENCE_FIELDS = ("vmms_residence_county", "vmms_residence_sub_county")
 
 
 def of_volunteer(volunteer) -> dict:

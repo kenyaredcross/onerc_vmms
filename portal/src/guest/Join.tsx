@@ -1274,7 +1274,6 @@ function JoinBody() {
 			if (residency === LOCAL && (collectLegacy || requiresMemberIdentity)) {
 				need(Boolean(personalDetails.county?.trim()), "residence-county", "Enter your county of residence");
 				need(Boolean(personalDetails.sub_county?.trim()), "residence-sub_county", "Enter your sub-county of residence");
-				if (path === "volunteer" && collectLegacy) need(Boolean(personalDetails.ward?.trim()), "residence-ward", "Enter your ward of residence");
 			}
 			if (residency === ABROAD) {
 				need(Boolean(residenceCountry && residenceAddress.trim()), "join-residence-country", "Enter your country and address of residence");
