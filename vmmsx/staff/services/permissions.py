@@ -130,7 +130,15 @@ def role_grants(resolve: bool = True) -> list[tuple[str | None, dict]]:
 			# scoping like every other row here — `hooks.py` registers `Project` on
 			# `vmms_geo_node` — so it widens who may open the programmes in their own
 			# branch and nothing beyond it.
-			{"Project": FULL, "VMMS Deployment": FULL, "VMMS Terms of Reference": TERMS},
+			#
+			# The assignment is what asking somebody creates: without it a coordinator
+			# could set up a deployment and invite nobody to it.
+			{
+				"Project": FULL,
+				"VMMS Deployment": FULL,
+				"VMMS Deployment Assignment": FULL,
+				"VMMS Terms of Reference": TERMS,
+			},
 		),
 		(
 			holder(deployment_society.REQUEST_SCOPE_ROLE_FIELD),

@@ -132,6 +132,15 @@ class TestASharedRoleAcrossTwoSettingsKeepsBothGrants(IntegrationTestCase):
 		self.assertIn("VMMS Deployment Request", result[self.role])
 		self.assertIn("VMMS Terms of Reference", result[self.role])
 
+		# Asking somebody to join a deployment creates an assignment, so a role
+		# that may set one up must be able to do that too.
+		row = frappe.get_all(
+			"Custom DocPerm",
+			filters={"parent": "VMMS Deployment Assignment", "role": self.role},
+			fields=["read", "write", "create", "delete"],
+		)[0]
+		self.assertEqual((row["read"], row["write"], row["create"], row["delete"]), (1, 1, 1, 0))
+
 
 class TestTheDeploymentCoordinatorMaySubmitTerms(IntegrationTestCase):
 	"""A draft terms of reference its author cannot submit is a mission nobody can
