@@ -198,6 +198,15 @@ jinja = {"methods": ["vmmsx.notifications.services.branding.lockup"]}
 # content surfaces, the society seed. See `vmmsx/install.py`, which runs them.
 after_install = "vmmsx.install.after_install"
 
+# HRMS on MariaDB 12: quoted copies of the two HRMS functions vmmsx relies on
+# (TO_DATE is reserved there). HRMS is third party, so the fix lives here. See
+# vmmsx/compat/hrms_mariadb.py. Applied in every process before HRMS code runs.
+_HRMS_MARIADB_FIX = "vmmsx.compat.hrms_mariadb.apply"
+before_request = [_HRMS_MARIADB_FIX]
+before_job = [_HRMS_MARIADB_FIX]
+before_migrate = [_HRMS_MARIADB_FIX]
+before_app_install = [_HRMS_MARIADB_FIX]
+
 # Uninstallation
 # ------------
 
@@ -331,6 +340,15 @@ doc_events = {
 			"vmmsx.registration.services.dates.validate_profile",
 			"vmmsx.registration.services.professions.validate_profile",
 		],
+	},
+	# The mobile app's push nudge. Both places a person is told something get a
+	# listener; see `notifications/services/push.py` for why this is not a third
+	# source of notifications.
+	"Notification Log": {
+		"after_insert": "vmmsx.notifications.services.push.on_notification_log",
+	},
+	"VMMS Notification": {
+		"after_insert": "vmmsx.notifications.services.push.on_vmms_notification",
 	},
 	"Geo Assignment": {
 		"on_update": "vmmsx.approvals.services.repair.on_authority_changed",
