@@ -218,6 +218,137 @@ class TestConfirmedRegistrations(EventFixtures):
 			events_api.registrations(event)
 
 
+class TestCoordinatorsRunTheirOwnEvents(EventFixtures):
+	"""A coordinator manages the events in their own area and no others."""
+
+	def setUp(self):
+		super().setUp()
+		from onerc_core.geo.tests import fixtures as geo_fixtures
+		from onerc_core.society.services import config
+
+		from vmmsx.member.tests import fixtures as member_fixtures
+
+		self.role = f"{PREFIX} Coordinator"
+
+		if not frappe.db.exists("Role", self.role):
+			frappe.get_doc({"doctype": "Role", "role_name": self.role}).insert()
+
+		frappe.db.set_single_value(config.SETTINGS_DOCTYPE, "vmms_deployment_scope_role", self.role)
+		frappe.clear_document_cache(config.SETTINGS_DOCTYPE, config.SETTINGS_DOCTYPE)
+		self.coordinator = member_fixtures.make_user("event_coordinator", [self.role])
+		self.stranger = member_fixtures.make_user("event_stranger", [])
+		frappe.get_doc(
+			{"doctype": "Geo Assignment", "user": self.coordinator, "role": self.role, "geo_node": self.branch, "is_active": 1}
+		).insert(ignore_permissions=True)
+
+	def form(self, **overrides) -> dict:
+		return {
+			"title": f"{PREFIX} Coordinator event",
+			"category": self.category,
+			"host": self.host.name,
+			"start_date": add_days(today(), 3),
+			"start_time": "09:00",
+			"end_time": "12:00",
+			"free_event": 1,
+			"is_published": 1,
+			**overrides,
+		}
+
+	def registered(self, event: str) -> str:
+		ticket = frappe.get_doc(
+			{
+				"doctype": "Event Ticket",
+				"event": event,
+				"ticket_type": frappe.db.get_value("Event Ticket Type", {"event": event}, "name"),
+				"first_name": "Amina",
+				"attendee_email": "amina@example.org",
+			}
+		).insert(ignore_permissions=True)
+		ticket.submit()
+
+		return ticket.name
+
+	def test_they_create_in_their_own_area_only(self):
+		frappe.set_user(self.coordinator)
+		self.assertTrue(events_api.management_options()["can_create"])
+		self.assertFalse(events_api.management_options()["manages_all"])
+
+		created = events_api.create_event(**self.form(geo_node=self.branch))
+		self.assertTrue(created["is_published"])
+
+		with self.assertRaises(frappe.PermissionError):
+			events_api.create_event(**self.form(geo_node=self.elsewhere))
+		with self.assertRaises(frappe.PermissionError):
+			events_api.create_event(**self.form(geo_node=self.region))
+		with self.assertRaises(frappe.MandatoryError):
+			events_api.create_event(**self.form())
+
+	def test_they_cannot_charge_for_one(self):
+		frappe.set_user(self.coordinator)
+		with self.assertRaises(frappe.ValidationError):
+			events_api.create_event(**self.form(geo_node=self.branch, free_event=0, is_published=0))
+
+	def test_they_see_and_edit_only_their_own(self):
+		own = self.make_event("Own", geo_node=self.branch, free_event=1)
+		other = self.make_event("Other", geo_node=self.elsewhere, free_event=1)
+		unplaced = self.make_event("Unplaced", free_event=1)
+
+		frappe.set_user(self.coordinator)
+		managed = {row["name"] for row in events_api.managed_events()["events"]}
+		self.assertIn(own, managed)
+		self.assertFalse({other, unplaced} & managed)
+		self.assertEqual(events_api.managed_event(own)["start_time"], "09:00")
+
+		events_api.update_event(own, **self.form(title=f"{PREFIX} Renamed", is_published=0))
+		saved = frappe.db.get_value(geo.EVENT_DOCTYPE, own, ["title", "is_published", "geo_node"], as_dict=True)
+		self.assertEqual((saved.title, saved.is_published, saved.geo_node), (f"{PREFIX} Renamed", 0, self.branch))
+
+		for event in (other, unplaced):
+			for refused in (
+				lambda event=event: events_api.managed_event(event),
+				lambda event=event: events_api.update_event(event, **self.form()),
+				lambda event=event: events_api.registrations(event),
+				lambda event=event: events_api.attendees(event),
+			):
+				with self.assertRaises(frappe.PermissionError):
+					refused()
+
+	def test_they_check_people_in_to_their_own(self):
+		own = self.make_event("Door", geo_node=self.branch, free_event=1)
+		other = self.make_event("Other door", geo_node=self.elsewhere, free_event=1)
+		ticket, elsewhere = self.registered(own), self.registered(other)
+
+		frappe.set_user(self.coordinator)
+		self.assertFalse(events_api.registrations(own)["registrations"][0]["checked_in"])
+		events_api.check_in(own, ticket)
+		self.assertEqual(frappe.session.user, self.coordinator)
+		self.assertTrue(events_api.registrations(own)["registrations"][0]["checked_in"])
+		self.assertEqual(frappe.db.get_value(events.CHECK_IN_DOCTYPE, {"ticket": ticket}, "owner"), self.coordinator)
+
+		with self.assertRaises(frappe.PermissionError):
+			events_api.check_in(other, elsewhere)
+		# Naming their own event does not open somebody else's ticket.
+		with self.assertRaises(frappe.DoesNotExistError):
+			events_api.check_in(own, elsewhere)
+
+	def test_somebody_with_no_area_manages_nothing(self):
+		own = self.make_event("Not theirs", geo_node=self.branch, free_event=1)
+
+		for user in (self.stranger, "Guest"):
+			frappe.set_user(user)
+			self.assertFalse(events.management_options()["can_create"])
+			self.assertEqual(events.managed_events(), [])
+			self.assertFalse(events.can_manage(own))
+			with self.assertRaises(frappe.PermissionError):
+				events.create_event(self.form(geo_node=self.branch))
+
+	def test_they_gain_no_permission_on_buzz_itself(self):
+		own = self.make_event("Still closed", geo_node=self.branch, free_event=1)
+		frappe.set_user(self.coordinator)
+		self.assertFalse(frappe.has_permission(geo.EVENT_DOCTYPE, ptype="write", doc=own))
+		self.assertFalse(frappe.has_permission(geo.EVENT_DOCTYPE, ptype="create"))
+
+
 class TestBuzzEventListing(EventFixtures):
 	# --- what appears -------------------------------------------------------
 

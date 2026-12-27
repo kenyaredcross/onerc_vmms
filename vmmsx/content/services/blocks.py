@@ -166,10 +166,11 @@ def install_defaults() -> dict:
 		"retired": retire(default_content.RETIRED),
 		"relinked": relink(default_content.DEAD_LINKS),
 		"relabelled": relabel(default_content.RELABELLED),
+		"repointed": repoint(default_content.REPOINTED),
 	}
 
 
-def relabel(replacements: dict[str, tuple[str, str]]) -> list[str]:
+def relabel(replacements: dict[str, tuple[str | tuple[str, ...], str]]) -> list[str]:
 	"""Update wording this app shipped, where the society has not changed it.
 
 	The same narrow exception `relink` is, and narrower: it rewrites a block's
@@ -177,6 +178,9 @@ def relabel(replacements: dict[str, tuple[str, str]]) -> list[str]:
 	that has renamed a button keeps its own name for it. What it is for is a
 	label that stopped being true — a button reading "Get tickets" that no longer
 	takes anybody anywhere near a ticket.
+
+	The old wording may be several: a line reworded twice is found on a site that
+	still holds the first version as well as on one that took the second.
 	"""
 	changed = []
 
@@ -188,10 +192,32 @@ def relabel(replacements: dict[str, tuple[str, str]]) -> list[str]:
 
 		block = frappe.get_doc(BLOCK_DOCTYPE, name)
 
-		if (block.text_value or "").strip() != was:
+		if (block.text_value or "").strip() not in ((was,) if isinstance(was, str) else was):
 			continue
 
 		block.text_value = now
+		block.save(ignore_permissions=True)
+		changed.append(key)
+
+	return changed
+
+
+def repoint(moves: dict[str, tuple[str, str]]) -> list[str]:
+	"""Move one shipped link, where the society has not pointed it elsewhere.
+
+	`relink` repairs a dead address wherever it appears. This is for a link whose
+	old address still works for every other slot holding it.
+	"""
+	changed = []
+
+	for key, (was, now) in moves.items():
+		name = frappe.db.get_value(BLOCK_DOCTYPE, {"content_key": key, "link_href": was}, "name")
+
+		if not name:
+			continue
+
+		block = frappe.get_doc(BLOCK_DOCTYPE, name)
+		block.link_href = now
 		block.save(ignore_permissions=True)
 		changed.append(key)
 

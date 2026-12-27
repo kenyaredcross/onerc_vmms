@@ -47,11 +47,11 @@ import frappe
 from vmmsx.buzz.services import events as seam
 from vmmsx.events.services import attendance
 
-#: How many events the public teaser shows. Three, because the landing page's
-#: events band is a row of three and always has been. It is a constant rather
+#: How many events the public teaser shows. Six, because the landing page draws
+#: them three to a row and two rows say what a society does without scrolling. It is a constant rather
 #: than an argument on purpose: a guest-readable endpoint with nothing to pass
 #: it has no input to validate and no limit to talk somebody's way past.
-TEASER_ROWS = 3
+TEASER_ROWS = 6
 
 
 @frappe.whitelist()
@@ -61,9 +61,21 @@ def management_options() -> dict:
 
 
 @frappe.whitelist()
-def managed_events(limit: int = 60) -> dict:
-	"""The manager's Buzz records, including unpublished drafts."""
+def managed_events(limit: int = 300) -> dict:
+	"""The events the caller manages, including drafts and finished ones."""
 	return {"events": seam.managed_events(limit=limit)}
+
+
+@frappe.whitelist()
+def managed_event(event: str) -> dict:
+	"""One event as its form edits it. Refused outside the caller's area."""
+	return seam.managed_event(event)
+
+
+@frappe.whitelist(methods=["POST"])
+def check_in(event: str, ticket: str) -> dict:
+	"""Record that somebody registered for the caller's event has arrived."""
+	return seam.check_in(event, ticket)
 
 
 @frappe.whitelist(methods=["POST"])
@@ -89,8 +101,39 @@ def create_event(
 	registration_url: str | None = None,
 	registrations_close_at: str | None = None,
 ) -> dict:
-	"""Create the same Buzz Event Desk creates, with Buzz permissions and validation."""
+	"""Create the same Buzz Event Desk creates, with Buzz's validation.
+
+	Buzz's own event managers may place one anywhere; a coordinator only in their
+	own area.
+	"""
 	return seam.create_event(locals())
+
+
+@frappe.whitelist(methods=["POST"])
+def update_event(
+	event: str,
+	title: str,
+	category: str,
+	host: str,
+	start_date: str,
+	start_time: str,
+	end_time: str,
+	end_date: str | None = None,
+	medium: str = "In Person",
+	venue: str | None = None,
+	short_description: str | None = None,
+	about: str | None = None,
+	time_zone: str | None = None,
+	banner_image: str | None = None,
+	card_image: str | None = None,
+	free_event: int = 0,
+	is_published: int = 0,
+	external_registration_page: int = 0,
+	registration_url: str | None = None,
+	registrations_close_at: str | None = None,
+) -> dict:
+	"""Save changes to an event the caller manages, publishing or withdrawing it included."""
+	return seam.update_event(event, locals())
 
 
 @frappe.whitelist(allow_guest=True)
@@ -107,7 +150,7 @@ def teaser() -> dict:
 	to the world.
 
 	**It is a teaser, not the calendar, and the difference is the whole point.**
-	Three rows, no search, no filters, no date window and no way to page. A
+	Six rows, no search, no filters, no date window and no way to page. A
 	visitor sees what is on soon; the society's full calendar, and saying you
 	mean to be there, are for people who have joined — that is `upcoming()` and
 	`attend()`, and both still refuse a guest. The landing page says so in as
@@ -164,9 +207,14 @@ def upcoming(
 	}
 
 
-@frappe.whitelist()
+@frappe.whitelist(allow_guest=True)
 def detail(event: str) -> dict | None:
 	"""One published event in full, for the screen a card opens.
+
+	**Guest-readable**, so somebody can read about an event before deciding to
+	have an account. It is the page Buzz already serves at `/b/<route>` to
+	anybody, and nothing more: how many people said they are coming is the
+	society's own planning figure and is left out for a visitor.
 
 	**The card and this answer the same question at two depths, and the boundary
 	is identical**: `is_published`, which is Buzz's own decision. Naming a
@@ -189,6 +237,9 @@ def detail(event: str) -> dict | None:
 	# How many people have told the society they mean to be there. Ours, not
 	# Buzz's — see `attendance.counts` for why the two are different numbers and
 	# why this one is the one a branch plans around.
+	if frappe.session.user == "Guest":
+		return found
+
 	return {**found, "going": attendance.count(event)}
 
 
@@ -200,14 +251,15 @@ def attendees(event: str, limit: int = 200) -> dict:
 	with a permission check.** Everything else here is either public listing data
 	or the caller's own answer derived from their session. This one hands back a
 	roster, so it asks the framework the plain question — may this person read
-	the attendance register — and refuses otherwise. No self-service role holds
+	the attendance register, or do they manage this event — and refuses
+	otherwise. No self-service role holds
 	that permission and none should: somebody who ticked "I will be there" told
 	their branch, not the whole site.
 
 	The number is served beside the roster rather than counted from it, so a
 	screen showing "20 going" above a list capped at `limit` says something true.
 	"""
-	if not frappe.has_permission(attendance.ATTENDANCE_DOCTYPE, "read"):
+	if not (frappe.has_permission(attendance.ATTENDANCE_DOCTYPE, "read") or seam.can_manage(event)):
 		frappe.throw(
 			frappe._("You are not allowed to see who is attending."), frappe.PermissionError
 		)

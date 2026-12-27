@@ -1,18 +1,21 @@
-import type { ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { useEffect } from "react";
+import { Link, useLocation } from "react-router-dom";
 import { useFrappeGetCall } from "frappe-react-sdk";
 
 import { ContentProvider, useContent } from "../content/ContentProvider";
 import { EditableImage, EditableLink, EditableText, useHasContent } from "../content/Editable";
 import { EditToolbar } from "../content/EditToolbar";
 import { API } from "../lib/api";
-import { dateTile, formatClock } from "../lib/format";
+import { formatClock, formatDate } from "../lib/format";
 import { BrandLockup } from "../ui/brand";
 import { Icon } from "../ui/icons";
-import { ErrorNote, Spinner } from "../ui/primitives";
+import { CountyMap, MAP_NAVY, type CountyShapes } from "../ui/CountyMap";
+import { ErrorNote, Spinner, cx } from "../ui/primitives";
 import { useSession } from "../lib/session";
 import { JoinLink } from "../ui/JoinLink";
-import type { EventCard } from "../portal/types";
+import type { EventCard, PricedType } from "../portal/types";
+import { EventPicture } from "../ui/EventPicture";
+import { PlanCards } from "../ui/PlanCards";
 import { LanguageSwitcher } from "../i18n/LanguageSwitcher";
 
 /**
@@ -27,8 +30,10 @@ import { LanguageSwitcher } from "../i18n/LanguageSwitcher";
  * logo.
  *
  * What lives here is the composition: a focused editorial hero, live proof,
- * two prominent participation paths, two supporting paths, compact feature
- * stories, public events and one closing invitation. Photography is contained
+ * the ways to take part, the events coming up, the memberships and what they
+ * cost, how volunteering works and one closing invitation. **Events and
+ * memberships come before anything asks for an account**, because they are what
+ * somebody is deciding about. Photography is contained
  * rather than used as a full-width backdrop, so words never depend on a society
  * uploading an image with a convenient empty third. The same structure stacks
  * without horizontal movement from a small phone through desktop.
@@ -70,8 +75,9 @@ function LandingBody() {
 				<Hero />
 				<StatStrip />
 				<CardRow />
-				<FeatureGrid />
 				<EventsTeaser />
+				<Memberships />
+				<VolunteeringBand />
 				<ClosingPanel />
 			</main>
 			<Footer />
@@ -179,13 +185,13 @@ function Hero() {
 					/>
 					<div className="mt-8 flex flex-wrap items-center gap-3">
 						<HeroPrimary />
-						<JoinLink
-							to="/join?path=member"
+						<a
+							href="#membership"
 							className="inline-flex min-h-[52px] items-center gap-2 whitespace-nowrap border border-white/65 px-6 text-[14px] font-bold text-white transition hover:bg-white/10"
 						>
-							<EditableText k="landing.hero.cta_secondary" fallback="Explore membership" />
+							<EditableText k="landing.hero.cta_secondary" fallback="See memberships" />
 							<Icon.arrow size={15} />
-						</JoinLink>
+						</a>
 					</div>
 				</div>
 
@@ -237,7 +243,6 @@ function CardRow() {
 function ParticipationCard({ index, featured = false }: { index: number; featured?: boolean }) {
 	return (
 		<article
-			id={index === 2 ? "membership" : undefined}
 			className={
 				featured
 					? "group overflow-hidden rounded-2xl bg-white border border-card-line shadow-[0_1px_2px_rgba(30,50,73,0.025)] transition hover:shadow-[0_2px_10px_rgba(30,50,73,0.07)]"
@@ -280,117 +285,117 @@ function ParticipationCard({ index, featured = false }: { index: number; feature
 	);
 }
 
-/* --------------------------------------------------------- feature stories */
+/* ------------------------------------------------------------- membership */
 
-function FeatureGrid() {
+/**
+ * What the society offers a member, and what each one costs, before anybody is
+ * asked for an account.
+ *
+ * The cards are the ones the membership tab and the registration form draw, from
+ * the same fees, so the price here is the price there. Each button carries the
+ * type through sign-up, and the form opens with it already chosen.
+ *
+ * The heading stays when there is nothing to list, because the navigation links
+ * here.
+ */
+function Memberships() {
+	const answer = useFrappeGetCall<{ message: { types: PricedType[] } }>(
+		API.publicMembershipTypes,
+		undefined,
+		"landing:memberships",
+	);
+	const types = answer.data?.message?.types ?? [];
+
 	return (
-		<section className="bg-white py-14 sm:py-20">
-			<div className="mx-auto grid max-w-shell gap-5 px-4 sm:px-6 lg:grid-cols-2">
-				<StoryCard
-					imageKey="landing.band1.image"
-					eyebrowKey="landing.band1.eyebrow"
-					headingKey="landing.band1.heading"
-					bodyKey="landing.band1.body"
-					objectPosition="center 40%"
-					dark
-					actions={
-						<EditableLink
-							k="landing.band1.cta"
-							chevron
-							className="relative inline-flex rounded-full bg-white px-5 py-3 text-[13px] font-bold text-ink transition hover:bg-blue-soft"
+		<section id="membership" className="scroll-mt-6 bg-surface py-14 sm:py-20">
+			<div className="mx-auto max-w-shell px-4 sm:px-6">
+				<div className="mb-9 grid items-center gap-7 lg:grid-cols-2">
+					<div>
+						<EditableText
+							k="landing.band2.eyebrow"
+							as="div"
+							className="relative text-[10.5px] font-semibold uppercase tracking-eyebrow text-blue"
 						/>
-					}
-				/>
-				<StoryCard
-					imageKey="landing.band2.image"
-					eyebrowKey="landing.band2.eyebrow"
-					headingKey="landing.band2.heading"
-					bodyKey="landing.band2.body"
-					objectPosition="center 55%"
-					actions={
-						<>
+						<EditableText
+							k="landing.band2.heading"
+							as="h2"
+							className="relative mt-3 text-[30px] font-semibold leading-tight tracking-[-.03em] text-ink sm:text-[38px]"
+						/>
+						<EditableText
+							k="landing.band2.body"
+							as="p"
+							className="relative mt-3 max-w-[48ch] text-pretty text-[14px] leading-[1.7] text-muted"
+						/>
+					</div>
+					<EditableImage
+						k="landing.band2.image"
+						className="h-[200px] w-full overflow-hidden rounded-2xl sm:h-[240px]"
+						objectPosition="center 55%"
+						showCredit
+					/>
+				</div>
+
+				{!answer.error && (
+					<PlanCards
+						types={types}
+						loading={answer.isLoading}
+						columns={4}
+						empty="Contact your branch to become a member."
+						action={(plan) => (
 							<JoinLink
-								to="/join?path=member"
-								className="movement-primary rounded-full bg-action px-5 py-3 text-[13px] font-bold text-white transition hover:bg-action-hover"
+								to={`/join?path=member&type=${encodeURIComponent(plan.membership_type)}`}
+								className="movement-primary flex w-full items-center justify-center rounded-lg bg-action px-4 py-2.5 text-[12.5px] font-bold text-white transition hover:bg-action-hover"
 							>
-								<EditableText k="landing.band2.cta_primary" />
+								<EditableText k="landing.band2.cta_primary" fallback="Join" />
+								<span className="sr-only">: {plan.membership_type_name}</span>
 							</JoinLink>
-							<EditableLink
-								k="landing.band2.cta_secondary"
-								chevron
-								className="relative inline-flex rounded-full border border-card-line px-5 py-3 text-[13px] font-bold text-ink transition hover:border-blue-line hover:bg-blue-soft"
-							/>
-						</>
-					}
-				/>
+						)}
+					/>
+				)}
 			</div>
 		</section>
 	);
 }
 
-function StoryCard({
-	imageKey,
-	eyebrowKey,
-	headingKey,
-	bodyKey,
-	objectPosition,
-	actions,
-	dark = false,
-}: {
-	imageKey: string;
-	eyebrowKey: string;
-	headingKey: string;
-	bodyKey: string;
-	objectPosition: string;
-	actions: ReactNode;
-	dark?: boolean;
-}) {
+/* ------------------------------------------------------------ volunteering */
+
+function VolunteeringBand() {
 	return (
-		<article
-			className={
-				dark
-					? "group overflow-hidden rounded-2xl bg-rail text-white border border-card-line shadow-[0_1px_2px_rgba(30,50,73,0.025)]"
-					: "group overflow-hidden rounded-2xl border border-card-line bg-white border border-card-line shadow-[0_1px_2px_rgba(30,50,73,0.025)]"
-			}
-		>
-			<EditableImage
-				k={imageKey}
-				className="h-[210px] w-full overflow-hidden sm:h-[300px]"
-				imgClassName="transition duration-500 group-hover:scale-[1.02]"
-				objectPosition={objectPosition}
-				showCredit
-			/>
-			<div className="flex min-h-[270px] flex-col p-6 sm:min-h-[310px] sm:p-9">
-				<EditableText
-					k={eyebrowKey}
-					as="div"
-					className={
-						dark
-							? "relative text-[10.5px] font-semibold uppercase tracking-eyebrow text-white/55"
-							: "relative text-[10.5px] font-semibold uppercase tracking-eyebrow text-blue"
-					}
-				/>
-				<EditableText
-					k={headingKey}
-					as="h2"
-					className={
-						dark
-							? "relative mt-3 max-w-[18ch] text-[29px] font-semibold leading-[1.08] tracking-[-.03em] text-white sm:text-[36px]"
-							: "relative mt-3 max-w-[18ch] text-[29px] font-semibold leading-[1.08] tracking-[-.03em] text-ink sm:text-[36px]"
-					}
-				/>
-				<EditableText
-					k={bodyKey}
-					as="p"
-					className={
-						dark
-							? "relative mt-4 flex-1 text-pretty text-[13.5px] leading-[1.75] text-white/65"
-							: "relative mt-4 flex-1 text-pretty text-[13.5px] leading-[1.75] text-muted"
-					}
-				/>
-				<div className="mt-7 flex flex-wrap items-center gap-3">{actions}</div>
+		<section className="bg-white pt-14 sm:pt-20">
+			<div className="mx-auto max-w-shell px-4 sm:px-6">
+				<article className="grid overflow-hidden rounded-2xl border border-card-line bg-surface lg:grid-cols-2">
+					<EditableImage
+						k="landing.band1.image"
+						className="h-[220px] w-full overflow-hidden sm:h-[300px] lg:h-full"
+						objectPosition="center 40%"
+						showCredit
+						creditSide="left"
+					/>
+					<div className="p-6 sm:p-10">
+						<EditableText
+							k="landing.band1.eyebrow"
+							as="div"
+							className="relative text-[10.5px] font-semibold uppercase tracking-eyebrow text-blue"
+						/>
+						<EditableText
+							k="landing.band1.heading"
+							as="h2"
+							className="relative mt-3 text-[28px] font-semibold leading-tight tracking-[-.03em] text-ink sm:text-[34px]"
+						/>
+						<EditableText
+							k="landing.band1.body"
+							as="p"
+							className="relative mt-4 text-pretty text-[14px] leading-[1.75] text-muted"
+						/>
+						<EditableLink
+							k="landing.band1.cta"
+							chevron
+							className="movement-primary relative mt-7 inline-flex rounded-full bg-action px-5 py-3 text-[13px] font-bold text-white transition hover:bg-action-hover"
+						/>
+					</div>
+				</article>
 			</div>
-		</article>
+		</section>
 	);
 }
 
@@ -413,6 +418,17 @@ function StoryCard({
  *
  * The other three are unchanged: a society fills in as many as it has numbers
  * for, and an unfilled one is dropped rather than rendered as a gap.
+ *
+ * **A society's whole strength and its register are two different numbers.**
+ * Most volunteers were there before this site, so a society may state its total
+ * in `landing.stat1.total`; that leads, and the live count goes beneath it as
+ * how many are registered here. With no total stated the live count leads.
+ *
+ * The volunteer count reads as a sentence, "3,100+ volunteers across all 47
+ * counties", beside the society's own counties. The second half is a block that
+ * ships empty, because only the society knows whether it is everywhere. The map
+ * is the locations page's, drawn here as a picture and nothing to press; a
+ * society with no boundary file has the sentence alone.
  */
 function StatStrip() {
 	const has = useHasContent();
@@ -423,68 +439,111 @@ function StatStrip() {
 		undefined,
 		"landing:figures",
 	);
+	const map = useFrappeGetCall<{ message: CountyShapes }>(API.countyMap, undefined, "locations:county_map");
 	const volunteers = figures.data?.message?.volunteers ?? "";
+	const shapes = map.data?.message?.has_file ? map.data.message : null;
 
-	// The strip waits for the count rather than drawing three figures and then
-	// growing a fourth: at four columns that is the whole row re-laying itself
-	// under somebody's eyes a moment after the page settles.
-	if (figures.isLoading) return null;
+	// Waits for both rather than drawing the sentence in the middle of the page
+	// and then moving it aside for the map.
+	if (figures.isLoading || map.isLoading) return null;
 
 	// A society with nobody on the register yet shows no volunteer figure rather
 	// than a nought on its own front page — the same rule an unfilled statistic
-	// follows. While editing it is drawn regardless, or the caption beside it
-	// could never be reworded.
-	const shown: Array<{ key: string; live?: string; labelKey: string }> = [];
+	// follows. While editing it is drawn regardless, or the words beside it could
+	// never be changed.
+	// Drawn empty while editing, or nobody could ever fill it in.
+	const total = has("landing.stat1.total") || editing;
+	const counted = total || !!volunteers;
+	const registered = total && !!volunteers;
+	const others = [2, 3, 4].filter((index) => has(`landing.stat${index}.value`));
 
-	if (volunteers || editing) {
-		shown.push({ key: "stat1", live: volunteers || "Not available", labelKey: "landing.stat1.label" });
-	}
+	if (!counted && others.length === 0) return null;
 
-	for (const index of [2, 3, 4]) {
-		if (has(`landing.stat${index}.value`)) {
-			shown.push({ key: `stat${index}`, labelKey: `landing.stat${index}.label` });
-		}
-	}
-
-	if (shown.length === 0) return null;
+	const drawn = counted ? shapes : null;
 
 	return (
-		<section className="bg-white px-4 py-8 sm:px-6 sm:py-10">
-			<div className="mx-auto grid max-w-shell grid-cols-2 overflow-hidden rounded-2xl bg-white py-7 text-center border border-card-line shadow-[0_1px_2px_rgba(30,50,73,0.025)] lg:grid-cols-4 lg:py-9">
-				{shown.map((entry) => (
-					<div
-						key={entry.key}
-						// Hairlines between the figures rather than around them, so
-						// the strip reads as one row of four and not as four cards.
-						// Whichever figure ends a row carries none, and that is a
-						// different one at two columns than at four.
-						//
-						// The `:not(:last-child)` is load-bearing. Without it the
-						// four-column rule re-drew the border on the second of
-						// every pair, which at four columns is also the last
-						// figure on the page, and it won on source order rather
-						// than on meaning: it left one rule hanging off the right
-						// of the strip with nothing after it.
-						className="border-r border-card-line px-3 py-4 last:border-r-0 [&:nth-child(2n)]:border-r-0 lg:py-0 lg:[&:nth-child(2n):not(:last-child)]:border-r"
-					>
-						{entry.live === undefined ? (
-							<EditableText
-								k={`landing.${entry.key}.value`}
-								as="div"
-								className="relative text-[30px] font-semibold leading-none tracking-[-.04em] text-red-ink sm:text-[38px]"
+		<section className="bg-white px-6 py-12 sm:px-10 lg:py-16">
+			<div
+				className={cx(
+					"mx-auto grid max-w-shell items-center gap-10",
+					drawn ? "md:grid-cols-[minmax(0,1fr)_minmax(0,340px)] lg:gap-20" : "text-center",
+				)}
+			>
+				<div>
+					{counted && (
+						<>
+							<p className="text-ink">
+								<span className="block text-[68px] font-semibold leading-none tracking-[-.05em] text-red-ink sm:text-[96px] lg:text-[120px]">
+									{total ? (
+										<EditableText k="landing.stat1.total" as="span" className="relative" />
+									) : (
+										volunteers
+									)}
+								</span>
+								<span className="mt-4 block text-balance text-[26px] font-semibold leading-tight tracking-[-.03em] sm:text-[34px] lg:text-[40px]">
+									<EditableText k="landing.stat1.label" as="span" className="relative" />{" "}
+									{(has("landing.stat1.where") || editing) && (
+										<EditableText k="landing.stat1.where" as="span" className="relative" />
+									)}
+								</span>
+							</p>
+							<Link
+								to="/locations"
+								className="chev mt-7 inline-flex text-[14px] font-semibold text-ink underline-offset-4 hover:underline"
+							>
+								Find your branch
+							</Link>
+						</>
+					)}
+
+					{(registered || others.length > 0) && (
+						<dl
+							className={cx(
+								"flex flex-wrap gap-x-12 gap-y-6",
+								counted && "mt-10 border-t border-card-line pt-8",
+								!drawn && "justify-center",
+							)}
+						>
+							{registered && (
+								<div className="flex flex-col-reverse justify-end">
+									<dt className="mt-2 text-[14px] text-muted">
+										<EditableText k="landing.stat1.registered" as="span" className="relative" />
+									</dt>
+									<dd className="text-[32px] font-semibold leading-none tracking-[-.04em] text-ink">{volunteers}</dd>
+								</div>
+							)}
+							{others.map((index) => (
+								<div key={index} className="flex flex-col-reverse justify-end">
+									<dt className="mt-2 text-[14px] text-muted">
+										<EditableText k={`landing.stat${index}.label`} as="span" className="relative" />
+									</dt>
+									<dd className="text-[32px] font-semibold leading-none tracking-[-.04em] text-ink">
+										<EditableText k={`landing.stat${index}.value`} as="span" className="relative" />
+									</dd>
+								</div>
+							))}
+						</dl>
+					)}
+				</div>
+
+				{drawn && (
+					<div>
+						{/* The sentence says what the picture does, so it is not read out. */}
+						<div aria-hidden="true">
+							<CountyMap
+								shapes={drawn}
+								label=""
+								maxHeight={400}
+								fill={() => MAP_NAVY}
+								interactive={() => false}
+								onSelect={() => undefined}
+								describe={() => undefined}
+								readOut={() => null}
 							/>
-						) : (
-							<div className="text-[30px] font-semibold leading-none tracking-[-.04em] text-red-ink sm:text-[38px]">
-								{entry.live}
-							</div>
-						)}
-						<EditableText
-							k={entry.labelKey}
-							as="div"
-							className="relative mt-2 text-[9.5px] font-bold uppercase tracking-[.14em] text-muted sm:text-[10.5px]"
-						/>
+						</div>
+						{drawn.credit && <p className="mt-3 text-center text-[11px] text-slate-faint">{drawn.credit}</p>}
 					</div>
-				))}
+				)}
 			</div>
 		</section>
 	);
@@ -493,12 +552,12 @@ function StatStrip() {
 /* ------------------------------------------------------------------ events */
 
 /**
- * The public events teaser: the society's next three, as the society published
+ * The public events teaser: the society's next events, as it published
  * them.
  *
  * **It is a query now.** It was three rows an administrator typed, with a note
  * in this file saying that was honest because the app had no events. The app has
- * events: `api/events.py::teaser` returns the next three Buzz events with
+ * events: `api/events.py::teaser` returns the next few Buzz events with
  * `is_published` set, which is the same flag Buzz's own public pages read, so
  * nothing appears here that the society has not already published to the world.
  * A society that schedules something has it on its front page without opening
@@ -509,17 +568,17 @@ function StatStrip() {
  * always kept a hand-written teaser keeps it, and one that has not gets a band
  * that hides itself rather than a heading over an empty row.
  *
- * **Three, and then the way in.** A signed-out visitor sees what is open to
+ * **A few, and then the way in.** A signed-out visitor sees what is open to
  * everybody and then a line saying the rest of the calendar — and saying you
  * mean to be there — belongs to people who have joined. That is not a paywall
- * dressed up: `api/events.py` genuinely refuses a guest everything except these
- * three, and the portal's events screen is where the rest of it lives. The
+ * dressed up: `api/events.py` genuinely refuses a guest everything except
+ * these, and the portal's events screen is where the rest of it lives. The
  * "all events" link is the signed-in half of the same slot, so a visitor is
  * never offered a link to a page that would only bounce them to a login.
  */
 function EventsTeaser() {
 	const has = useHasContent();
-	const { editing } = useContent();
+	const { editing, get } = useContent();
 	const { isGuest } = useSession();
 
 	const live = useFrappeGetCall<{ message: { available: boolean; events: EventCard[] } }>(
@@ -529,7 +588,17 @@ function EventsTeaser() {
 	);
 
 	const events = live.data?.message?.events ?? [];
+	// The society's own "Join an event" photograph stands in for an event that has none.
+	const fallback = get("landing.card4.image")?.image ?? undefined;
 	const typed = [1, 2, 3].filter((index) => has(`landing.event${index}.date`));
+
+	// Coming back from an event lands on the row it was chosen from. The browser's
+	// own jump happens before the events have arrived, so it is made again here.
+	const { hash } = useLocation();
+	const drawn = events.length > 0;
+	useEffect(() => {
+		if (drawn && hash === "#events") document.getElementById("events")?.scrollIntoView();
+	}, [drawn, hash]);
 
 	// Nothing at all until the answer is in. Drawing the typed fallback first and
 	// swapping it for live rows a moment later would show a visitor two different
@@ -556,21 +625,21 @@ function EventsTeaser() {
 
 	if (events.length > 0) {
 		return (
-			<section id="events" className="bg-surface py-14 sm:py-20">
+			<section id="events" className="scroll-mt-6 bg-white py-14 sm:py-20">
 				<div className="mx-auto max-w-shell px-4 sm:px-6">
 					{heading}
 
-					<ul className="grid gap-5 md:grid-cols-3">
+					<ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
 						{events.map((row) => (
-							<LiveEvent key={row.event} row={row} />
+							<LiveEvent key={row.event} row={row} fallback={fallback} />
 						))}
 					</ul>
 
 					{(isGuest || editing) && (
 						<p className="mt-7 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-[12.5px] leading-relaxed text-muted">
 							<EditableText k="landing.events.more" as="span" className="relative" />
-							<JoinLink to="/join?path=volunteer" className="chev font-bold text-blue hover:underline">
-								<EditableText k="landing.events.join" fallback="Become a volunteer" />
+							<JoinLink to="/join" className="chev font-bold text-blue hover:underline">
+								<EditableText k="landing.events.join" fallback="Create an account" />
 							</JoinLink>
 						</p>
 					)}
@@ -639,42 +708,32 @@ function EventsTeaser() {
 }
 
 /**
- * One published event, in the tile the typed rows were designed as.
- *
- * The same card the row above draws, so a society that switches from typed rows
- * to real ones sees its page keep its shape. Only the words are different, and
- * only the label on the link is editable — the date, the title, the time and
- * the place are the event's own, and the destination is Buzz's public page for
- * it, because booking, tickets and check-in are Buzz's and this app does not
- * re-implement one of them.
- *
- * An event Buzz has not finished publishing has no route and therefore no
- * `href`, and the card renders without its link rather than with one to a 404.
+ * One published event. The picture, the title, the day and the place are the
+ * event's own; the card opens the same event page signed-in people see, and
+ * registering is from there.
  */
-function LiveEvent({ row }: { row: EventCard }) {
-	const { month, day } = dateTile(row.start_date);
-	const place = row.venue || row.medium;
-	const meta = [formatClock(row.start_time), place].filter(Boolean).join(" · ");
+function LiveEvent({ row, fallback }: { row: EventCard; fallback?: string }) {
+	const when = [
+		row.multi_day ? `${formatDate(row.start_date)} to ${formatDate(row.end_date)}` : formatDate(row.start_date),
+		formatClock(row.start_time),
+	].filter(Boolean).join(" · ");
+	const where = row.venue || row.medium;
 
 	return (
-		<li className="flex min-h-[185px] items-start gap-4 rounded-xl border border-card-line bg-white p-6 border border-card-line shadow-[0_1px_2px_rgba(30,50,73,0.025)]">
-			<div className="flex h-14 w-14 flex-none flex-col items-center justify-center rounded-lg bg-blue-soft text-center">
-				<span className="block text-[9.5px] font-semibold text-blue">{month}</span>
-				<span className="block text-[26px] font-semibold leading-none text-ink">
-					{day}
-				</span>
-			</div>
-			<div className="min-w-0 flex-1">
-				<div className="text-[15px] font-semibold leading-snug text-ink">{row.title}</div>
-				{meta && <div className="mt-1 text-[12px] text-slate-faint">{meta}</div>}
-				{row.href && (
-					<a
-						href={row.href}
-						className="chev mt-4 inline-block text-[12.5px] font-bold text-blue hover:underline"
-					>
-						<EditableText k="landing.events.action" fallback="Details" />
-					</a>
-				)}
+		<li className="group relative flex flex-col overflow-hidden rounded-2xl border border-card-line bg-white shadow-[0_1px_2px_rgba(30,50,73,0.025)] transition hover:shadow-[0_2px_10px_rgba(30,50,73,0.07)]">
+			<EventPicture row={row} fallback={fallback} className="h-[190px]" />
+			<div className="flex flex-1 flex-col p-5">
+				<h3 className="text-[16px] font-semibold leading-snug text-ink">{row.title}</h3>
+				{row.summary && <p className="mt-2 line-clamp-3 text-[13px] leading-relaxed text-muted">{row.summary}</p>}
+				<div className="mt-4 flex-1 space-y-1.5 text-[12.5px] text-muted">
+					<p className="flex items-start gap-2"><Icon.calendar size={14} className="mt-0.5 flex-none text-slate-faint" />{when}</p>
+					{where && <p className="flex items-start gap-2"><Icon.pin size={14} className="mt-0.5 flex-none text-slate-faint" />{where}</p>}
+				</div>
+				{/* The whole card is the link's hit area. */}
+					<Link to={`/events/${encodeURIComponent(row.event)}`} className="chev mt-5 inline-block self-start text-[13px] font-bold text-blue before:absolute before:inset-0 before:content-[''] hover:underline">
+						<EditableText k="landing.events.action" fallback="View event" />
+						<span className="sr-only">: {row.title}</span>
+					</Link>
 			</div>
 		</li>
 	);
@@ -709,7 +768,7 @@ function ClosingPanel() {
 						to="/join"
 						className="movement-primary inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full bg-action px-6 py-3.5 text-[14px] font-bold text-white transition hover:bg-action-hover"
 					>
-						<EditableText k="landing.cta.button" fallback="Join us today" />
+						<EditableText k="landing.cta.button" fallback="Create an account" />
 						<Icon.arrow size={16} />
 					</JoinLink>
 				</div>

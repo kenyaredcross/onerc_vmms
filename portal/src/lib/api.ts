@@ -185,6 +185,8 @@ export const API = {
 	postMembershipPayment: "vmmsx.api.member.post_membership_payment",
 	renewMembership: "vmmsx.api.member.renew_membership",
 	membershipTypes: "vmmsx.api.member.membership_types",
+	// The same types for somebody who has not signed in: the offer, and nothing else.
+	publicMembershipTypes: "vmmsx.api.member.public_membership_types",
 	memberGeoLevels: "vmmsx.api.member.geo_node_levels",
 	findMembers: "vmmsx.api.member.find_members",
 	// The member register's counterpart of `volunteerRegisterSummary`, and the
@@ -563,6 +565,9 @@ export const API = {
 	eventManagementOptions: "vmmsx.api.events.management_options",
 	managedEvents: "vmmsx.api.events.managed_events",
 	createEvent: "vmmsx.api.events.create_event",
+	managedEvent: "vmmsx.api.events.managed_event",
+	updateEvent: "vmmsx.api.events.update_event",
+	checkInToEvent: "vmmsx.api.events.check_in",
 	// Three events for the public landing page, and the only guest-readable call
 	// in this group. It is a teaser rather than the calendar — no search, no
 	// filters, no paging — and every row is already published by Buzz to the

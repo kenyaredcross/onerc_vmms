@@ -1,6 +1,7 @@
 import { Suspense, lazy, useEffect, type ReactNode } from "react";
-import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
 
+import { PublicPage } from "./ui/PublicPage";
 import { loginUrl, useSession } from "./lib/session";
 import { Spinner } from "./ui/primitives";
 
@@ -288,6 +289,21 @@ function RequireAuth({ children }: { children: ReactNode }) {
 	return <>{children}</>;
 }
 
+/** A page anybody may read: inside the portal for somebody signed in, on its own for a visitor. */
+function PublicOrPortal() {
+	const { isGuest, isLoading } = useSession();
+
+	if (isLoading) return <Spinner page label="Loading…" />;
+
+	return isGuest ? (
+		<PublicPage surface="chrome">
+			<Outlet />
+		</PublicPage>
+	) : (
+		<PortalLayout />
+	);
+}
+
 /**
  * What each route is called, for the "loading" line while its chunk arrives.
  *
@@ -361,6 +377,11 @@ export default function App() {
 				    involves has not signed in and is often reading in order to
 				    decide whether to. `/help` is the same body inside the portal. */}
 				<Route path="/faq" element={<Faq />} />
+				{/* One event, for a visitor and for somebody signed in: one address, so
+				    a link anybody shares opens for whoever follows it. */}
+				<Route element={<PublicOrPortal />}>
+					<Route path="/events/:name" element={<EventDetail />} />
+				</Route>
 				{/* Where a scanned card lands. Guest by design: the person checking a
 				    card at a gate has no account and never will. */}
 				{/* Both reach the same read. The QR encodes the second; the first is
@@ -397,7 +418,6 @@ export default function App() {
 				>
 					<Route path="/dashboard" element={<Dashboard />} />
 					<Route path="/events" element={<Events />} />
-					<Route path="/events/:name" element={<EventDetail />} />
 					<Route path="/calendar" element={<Calendar />} />
 					<Route path="/opportunities" element={<Opportunities />} />
 					<Route path="/opportunities/:name" element={<OpportunityDetail />} />

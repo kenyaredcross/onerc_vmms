@@ -201,6 +201,7 @@ def _rows_for(volunteer: str, statuses: tuple[str, ...]) -> list[dict]:
 			# actually needed and did not get.
 			fields=[
 				"name",
+				"title",
 				"status",
 				"start_date",
 				"end_date",
@@ -250,7 +251,9 @@ def _rows_for(volunteer: str, statuses: tuple[str, ...]) -> list[dict]:
 			{
 				"assignment": row["name"],
 				"deployment": deployment["name"],
-				"title": _tor_name(row["terms_of_reference"]),
+				# The deployment's own title, as the email and the deployment page
+				# say it: many deployments share one terms of reference.
+				"title": deployment["title"] or _tor_name(row["terms_of_reference"]),
 				"terms_of_reference": row["terms_of_reference"],
 				"deployment_status": deployment["status"],
 				# The volunteer's own dates, which may be narrower than the

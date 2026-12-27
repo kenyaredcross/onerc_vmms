@@ -1,3 +1,4 @@
+import { formatClock } from "../../lib/format";
 import { useContext, useEffect, useMemo, useState } from "react";
 import { FrappeContext, type FrappeConfig } from "frappe-react-sdk";
 
@@ -145,7 +146,7 @@ export function AvailabilityEditor({
 										</span>
 										{slot.start_time && slot.end_time && (
 											<span className="block text-[10.5px] font-normal text-muted">
-											{slot.start_time.slice(0, 5)} to {slot.end_time.slice(0, 5)}
+											{formatClock(slot.start_time)} to {formatClock(slot.end_time)}
 											</span>
 										)}
 									</th>

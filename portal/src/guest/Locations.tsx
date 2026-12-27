@@ -2,17 +2,15 @@ import { useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useFrappeGetCall } from "frappe-react-sdk";
 
-import { ContentProvider } from "../content/ContentProvider";
 import { EditableText } from "../content/Editable";
 import { API, errorMessage } from "../lib/api";
-import { BrandLockup } from "../ui/brand";
+import { PublicPage } from "../ui/PublicPage";
 import { CountyMap, MAP_NAVY, type CountyShapes } from "../ui/CountyMap";
 import { Icon } from "../ui/icons";
 import { JoinLink } from "../ui/JoinLink";
 import { Card, Empty, ErrorNote, PageHeading, Spinner, cx } from "../ui/primitives";
 import { useSession } from "../lib/session";
 import type { BranchLocation, Standing } from "../portal/types";
-import { LanguageSwitcher } from "../i18n/LanguageSwitcher";
 
 /**
  * Where the society can be found.
@@ -40,22 +38,9 @@ import { LanguageSwitcher } from "../i18n/LanguageSwitcher";
  */
 export default function Locations() {
 	return (
-		<ContentProvider surface="chrome,locations">
-			<div className="min-h-screen bg-canvas">
-				<header className="sticky top-0 z-30 border-b border-card-line bg-white/95 backdrop-blur">
-					<div className="mx-auto flex max-w-shell items-center justify-between gap-4 px-5 py-3">
-						<Link to="/">
-							<BrandLockup />
-						</Link>
-						<LanguageSwitcher />
-					</div>
-				</header>
-
-				<main className="mx-auto max-w-shell px-5 py-8">
-					<Directory />
-				</main>
-			</div>
-		</ContentProvider>
+		<PublicPage surface="chrome">
+			<Directory />
+		</PublicPage>
 	);
 }
 

@@ -5,7 +5,7 @@ import { FrappeContext, useFrappeGetCall, type FrappeConfig } from "frappe-react
 
 import { EditableText } from "../content/Editable";
 import { API, errorMessage } from "../lib/api";
-import { formatDate } from "../lib/format";
+import { formatClock, formatDate } from "../lib/format";
 import type { EventAttendee, EventCard } from "../portal/types";
 import type { GeoNode } from "../portal/types";
 import { GeoSelects, selectedNode } from "../ui/GeoSelects";
@@ -25,14 +25,15 @@ import {
 /**
  * The events console — what the society has published, and where it is run from.
  *
- * Every event here is a Buzz Event. People with Buzz create permission can
- * fill in its details here; Buzz validates and stores the document. Publishing
- * uses Buzz's own `is_published` flag. Registration, ticket types, coupons,
- * payment and check-in stay in Buzz. Booking links open Buzz's registration
- * form, and the roster below reads only confirmed tickets from Buzz.
+ * Every event here is a Buzz Event; Buzz validates and stores the document, and
+ * publishing uses its own `is_published` flag. A coordinator creates, edits and
+ * checks people in to the events in their own county; a Buzz event manager does
+ * so for every event, and also has Buzz's desk for ticket prices and payment.
+ * The server decides which events those are, and `managed` is its answer: the
+ * buttons are drawn only on events in that list.
  *
- * Registration names are available to Buzz event managers; the separate
- * VMMS attendance response remains a planning signal and is labelled as such.
+ * The separate VMMS attendance response remains a planning signal and is
+ * labelled as such.
  *
  * **Buzz absent is an ordinary state, not an error.** vmmsx does not declare
  * `buzz` in `required_apps`, so the seam answers `available: false` on a site
@@ -41,7 +42,8 @@ import {
 export default function AdminEvents() {
 	const [category, setCategory] = useState("");
 	const [creating, setCreating] = useState(false);
-	const [created, setCreated] = useState<string | null>(null);
+	const [editing, setEditing] = useState<string | null>(null);
+	const [saved, setSaved] = useState<string | null>(null);
 
 	const { data, error, isLoading, mutate } = useFrappeGetCall<{
 		message: { available: boolean; events: EventCard[] };
@@ -54,10 +56,10 @@ export default function AdminEvents() {
 		};
 	}>(API.eventFilters, undefined, "admin:event_filters");
 	const management = useFrappeGetCall<{
-		message: { available: boolean; can_create: boolean; categories: string[]; hosts: string[]; venues: string[] };
+		message: { available: boolean; can_create: boolean } & EventOptions;
 	}>(API.eventManagementOptions, undefined, "admin:event_management_options");
 	const managed = useFrappeGetCall<{
-		message: { events: Array<{ name: string; title: string; start_date: string; is_published: boolean }> };
+		message: { events: ManagedEvent[] };
 	}>(API.managedEvents, undefined, "admin:managed_events");
 
 	const answer = data?.message;
@@ -71,7 +73,25 @@ export default function AdminEvents() {
 	).length;
 
 	const categories = filters.data?.message?.categories ?? [];
-	const drafts = managed.data?.message?.events.filter((event) => !event.is_published) ?? [];
+	const options = management.data?.message;
+	const mine = managed.data?.message?.events ?? [];
+	const drafts = mine.filter((event) => !event.is_published);
+	const finished = mine.filter((event) => event.is_published && event.end_date < today);
+	const managedNames = new Set(mine.map((event) => event.name));
+
+	const edit = (name: string) => {
+		setSaved(null);
+		setCreating(false);
+		setEditing(name);
+		window.scrollTo({ top: 0 });
+	};
+	const done = (message: string) => {
+		setSaved(message);
+		setCreating(false);
+		setEditing(null);
+		void mutate();
+		void managed.mutate();
+	};
 
 	// Everybody who told the society they mean to be at one of these, summed from
 	// the rows already fetched rather than by a second query — so the figure and
@@ -82,24 +102,21 @@ export default function AdminEvents() {
 	return (
 		<>
 			<PageHeading title={<EditableText k="admin.nav.events" fallback="Events" />} />
-			{management.data?.message?.can_create && (
+			{options?.can_create && !editing && (
 				<div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-					<p className="text-[12.5px] text-muted">Create and publish events from this portal.</p>
-					<Button onClick={() => setCreating((open) => !open)}>{creating ? "Close form" : "New event"}</Button>
+					<p className="text-[12.5px] text-muted">{options.manages_all ? "Create and publish events." : "Create and manage events in your county."}</p>
+					<Button onClick={() => { setSaved(null); setCreating((open) => !open); }}>{creating ? "Close form" : "New event"}</Button>
 				</div>
 			)}
-			{created && <div className="mb-5 rounded-xl bg-success-soft px-4 py-3 text-[12.5px] text-success">Event {created} was created. <a href={`/app/buzz-event/${encodeURIComponent(created)}`} className="font-semibold underline">Open its Desk record</a></div>}
-			{creating && management.data?.message?.can_create && (
+			{saved && <div className="mb-5 rounded-xl bg-success-soft px-4 py-3 text-[12.5px] text-success">{saved}</div>}
+			{options?.can_create && creating && (
 				<div className="mb-6">
-					<EventForm
-						options={management.data.message}
-						onCreated={(name) => {
-							setCreated(name);
-							setCreating(false);
-							void mutate();
-							void managed.mutate();
-						}}
-					/>
+					<EventForm options={options} onSaved={() => done("Event created.")} />
+				</div>
+			)}
+			{options?.can_create && editing && (
+				<div className="mb-6">
+					<EditEvent key={editing} name={editing} options={options} onSaved={() => done("Event saved.")} onCancel={() => setEditing(null)} />
 				</div>
 			)}
 
@@ -112,27 +129,13 @@ export default function AdminEvents() {
 					events named on the public landing page are wording you can edit under Page content.
 				</Empty>
 			)}
-			{answer?.available && management.data?.message && !management.data.message.can_create && (
-				<p className="mb-5 text-[12.5px] text-muted">You can view events. Ask an administrator for permission to create events.</p>
+			{answer?.available && options && !options.can_create && (
+				<p className="mb-5 text-[12.5px] text-muted">You can view events. County Coordinators create them.</p>
 			)}
 
 			{answer?.available && (
 				<>
-				{drafts.length > 0 && (
-					<Card className="mb-5">
-						<SectionTitle>Unpublished events</SectionTitle>
-						<RecordCollection as="ul" className="mt-3 divide-y divide-card-line">
-							{drafts.map((event) => (
-								<li key={event.name}>
-									<a href={`/app/buzz-event/${encodeURIComponent(event.name)}`} className="flex flex-wrap items-center justify-between gap-3 py-3 text-[12.5px] hover:bg-canvas">
-										<span><strong className="text-ink">{event.title}</strong><span className="ml-2 text-muted">{formatDate(event.start_date)}</span></span>
-										<span className="font-semibold text-blue hover:underline">Finish in Desk →</span>
-									</a>
-								</li>
-							))}
-						</RecordCollection>
-					</Card>
-				)}
+				<ManagedList title="Unpublished events" events={drafts} onEdit={edit} />
 					<div className="mb-6 grid gap-4 sm:grid-cols-3">
 						<MetricCard value={events.length} label="Published and upcoming" />
 						<MetricCard value={runningNow} label="Running today" />
@@ -168,29 +171,32 @@ export default function AdminEvents() {
 					) : (
 						<RecordCollection as="div" className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
 							{events.map((event) => (
-								<EventTile key={event.event} event={event} />
+								<EventTile
+									key={event.event}
+									event={event}
+									managed={managedNames.has(event.event)}
+									desk={Boolean(options?.manages_all)}
+									onEdit={edit}
+								/>
 							))}
 						</RecordCollection>
 					)}
 				</>
 			)}
 
-			{/*
-			 * Not a `NotBuilt`, deliberately. That component says "nothing on this
-			 * page is real data", which would be a lie here: the listing above is
-				 * live. Booking and check-in stay in Buzz; this page reads its confirmed roster.
-			 */}
-			<div className="mt-8 rounded-2xl border border-card-line bg-white px-6 py-5">
-				<SectionTitle>Registration and check-in use Buzz</SectionTitle>
-				<p className="max-w-2xl text-[12.5px] leading-relaxed text-muted">
-					Attendees register on the Buzz booking page. Use Buzz Desk for tickets, payment and check-in.
-				</p>
-			</div>
+			{answer?.available && (
+				<div className="mt-8">
+					<ManagedList title="Past events" events={finished} onEdit={edit} roster />
+				</div>
+			)}
 		</>
 	);
 }
 
-type EventOptions = { categories: string[]; hosts: string[]; venues: string[] };
+type EventOptions = { manages_all: boolean; categories: string[]; hosts: string[]; venues: string[] };
+type ManagedEvent = {
+	name: string; title: string; start_date: string; end_date: string; place: string; is_published: boolean; route: string;
+};
 type EventValues = {
 	title: string; category: string; host: string; venue: string; medium: string;
 	start_date: string; end_date: string; start_time: string; end_time: string;
@@ -211,9 +217,57 @@ const EMPTY_EVENT: EventValues = {
 const INPUT = "mt-1 block w-full rounded-xl border border-card-line bg-white px-3 py-2.5 text-[13px] text-ink focus:border-blue focus:outline-none";
 const LABEL = "block text-[12px] font-semibold text-ink";
 
-function EventForm({ options, onCreated }: { options: EventOptions; onCreated: (name: string) => void }) {
+/** The caller's drafts, or their finished events, each with its own way back in. */
+function ManagedList({ title, events, onEdit, roster = false }: { title: string; events: ManagedEvent[]; onEdit: (name: string) => void; roster?: boolean }) {
+	if (events.length === 0) return null;
+
+	return (
+		<Card className="mb-5">
+			<SectionTitle>{title}</SectionTitle>
+			<RecordCollection as="ul" className="mt-3 divide-y divide-card-line">
+				{events.map((event) => (
+					<li key={event.name} className="py-3 text-[12.5px]">
+						<div className="flex flex-wrap items-center justify-between gap-3">
+							<span>
+								<strong className="text-ink">{event.title}</strong>
+								<span className="ml-2 text-muted">{[formatDate(event.start_date), event.place].filter(Boolean).join(" · ")}</span>
+							</span>
+							<Button variant="quiet" className="px-3 py-1.5 text-[12px]" onClick={() => onEdit(event.name)}>Edit</Button>
+						</div>
+						{roster && <Registrations event={event.name} />}
+					</li>
+				))}
+			</RecordCollection>
+		</Card>
+	);
+}
+
+/** The form over an event that exists, once its answers have arrived. */
+function EditEvent({ name, options, onSaved, onCancel }: { name: string; options: EventOptions; onSaved: () => void; onCancel: () => void }) {
+	const { data, error, isLoading } = useFrappeGetCall<{ message: EventValues & { name: string; place: string } }>(
+		API.managedEvent,
+		{ event: name },
+		`admin:managed_event:${name}`,
+		// Always the saved answers: a cached copy would put old wording back.
+		{ revalidateOnFocus: false, revalidateIfStale: true, dedupingInterval: 0 },
+	);
+
+	if (error) return <ErrorNote>{errorMessage(error)}</ErrorNote>;
+	if (isLoading || !data?.message) return <Spinner label="Loading…" />;
+
+	return <EventForm options={options} existing={data.message} onSaved={onSaved} onCancel={onCancel} />;
+}
+
+function EventForm({ options, existing, onSaved, onCancel }: {
+	options: EventOptions;
+	existing?: EventValues & { name: string; place: string };
+	onSaved: () => void;
+	onCancel?: () => void;
+}) {
 	const { call } = useContext(FrappeContext) as FrappeConfig;
-	const [values, setValues] = useState<EventValues>(EMPTY_EVENT);
+	const [values, setValues] = useState<EventValues>(
+		existing ?? { ...EMPTY_EVENT, host: options.hosts.length === 1 ? options.hosts[0] : "" },
+	);
 	const [chain, setChain] = useState<GeoNode[]>([]);
 	const [busy, setBusy] = useState(false);
 	const [failure, setFailure] = useState<string | null>(null);
@@ -225,20 +279,27 @@ function EventForm({ options, onCreated }: { options: EventOptions; onCreated: (
 	}));
 
 	const save = async () => {
+		if (!existing && !options.manages_all && !selectedNode(chain)) {
+			setFailure("Choose the county this event is in.");
+			return;
+		}
 		setBusy(true);
 		setFailure(null);
+		const { title, category, host, venue, medium, start_date, end_date, start_time, end_time, time_zone,
+			short_description, about, banner_image, card_image, registration_url } = values;
 		try {
-			const response = await call.post<{ message: { name: string } }>(API.createEvent, {
-				...values,
-				geo_node: selectedNode(chain)?.name ?? "",
+			await call.post(existing ? API.updateEvent : API.createEvent, {
+				...(existing ? { event: existing.name } : { geo_node: selectedNode(chain)?.name ?? "" }),
+				title, category, host, venue, medium, start_date, end_date, start_time, end_time, time_zone,
+				short_description, about, banner_image, card_image, registration_url,
 				is_published: values.is_published ? 1 : 0,
 				free_event: values.free_event ? 1 : 0,
 				external_registration_page: values.external_registration_page ? 1 : 0,
 				registrations_close_at: values.registrations_close_at.replace("T", " "),
 			});
-			onCreated(response.message.name);
+			onSaved();
 		} catch (problem) {
-			setFailure(errorMessage(problem, "The event could not be created."));
+			setFailure(errorMessage(problem, existing ? "The event could not be saved." : "The event could not be created."));
 		} finally {
 			setBusy(false);
 		}
@@ -248,8 +309,11 @@ function EventForm({ options, onCreated }: { options: EventOptions; onCreated: (
 		<Card>
 			<form onSubmit={(event) => { event.preventDefault(); void save(); }}>
 				<div className="flex flex-wrap items-start justify-between gap-3">
-				<div><SectionTitle>New event</SectionTitle><p className="mt-1 text-[12px] text-muted">Buzz creates a basic registration ticket with this event. Set up ticket prices in Buzz Desk before publishing a paid event.</p></div>
-					<a href="/app/buzz-event" className="text-[12px] font-semibold text-blue hover:underline">Open Buzz Desk →</a>
+					<div>
+						<SectionTitle>{existing ? "Edit event" : "New event"}</SectionTitle>
+						{existing?.place && <p className="mt-1 text-[12px] text-muted">{existing.place}</p>}
+					</div>
+					{options.manages_all && <a href={existing ? `/app/buzz-event/${encodeURIComponent(existing.name)}` : "/app/buzz-event"} className="text-[12px] font-semibold text-blue hover:underline">Open in Desk →</a>}
 				</div>
 
 				<div className="mt-5 grid gap-4 sm:grid-cols-2">
@@ -264,7 +328,7 @@ function EventForm({ options, onCreated }: { options: EventOptions; onCreated: (
 					<label className={LABEL}>End date<input className={INPUT} type="date" min={values.start_date || undefined} value={values.end_date} onChange={(e) => field("end_date", e.target.value)} /></label>
 					<label className={LABEL}>End time *<input className={INPUT} type="time" required value={values.end_time} onChange={(e) => field("end_time", e.target.value)} /></label>
 				</div>
-				<div className="mt-4"><GeoSelects scoped chain={chain} onChain={setChain} idPrefix="event-location" /></div>
+				{!existing && <div className="mt-4"><GeoSelects scoped chain={chain} onChain={setChain} idPrefix="event-location" /></div>}
 				<label className={`${LABEL} mt-4`}>Short description<textarea className={INPUT} rows={2} value={values.short_description} onChange={(e) => field("short_description", e.target.value)} /></label>
 				<label className={`${LABEL} mt-4`}>About<textarea className={INPUT} rows={5} value={values.about} onChange={(e) => field("about", e.target.value)} /></label>
 				<div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -275,20 +339,22 @@ function EventForm({ options, onCreated }: { options: EventOptions; onCreated: (
 				<div className="mt-5 flex flex-wrap gap-5 text-[12.5px] font-semibold text-ink">
 					<label><input className="mr-2" type="checkbox" checked={values.free_event} onChange={(e) => field("free_event", e.target.checked)} />Free event</label>
 					<label><input className="mr-2" type="checkbox" checked={values.external_registration_page} onChange={(e) => field("external_registration_page", e.target.checked)} />External registration page</label>
-					<label><input className="mr-2" type="checkbox" checked={values.is_published} disabled={!values.free_event && !values.external_registration_page} onChange={(e) => field("is_published", e.target.checked)} />Publish now</label>
+					<label><input className="mr-2" type="checkbox" checked={values.is_published} disabled={!values.free_event && !values.external_registration_page && !existing?.is_published} onChange={(e) => field("is_published", e.target.checked)} />{existing ? "Published" : "Publish now"}</label>
 				</div>
 				{values.external_registration_page && <label className={`${LABEL} mt-4`}>Registration URL *<input className={INPUT} type="url" required value={values.registration_url} onChange={(e) => field("registration_url", e.target.value)} /></label>}
-				{!values.free_event && !values.external_registration_page && <p className="mt-3 text-[12px] text-muted">Paid events start as drafts. Set ticket prices in Buzz Desk, then publish there.</p>}
-				{options.hosts.length === 0 && <p className="mt-4 text-[12px] text-muted">Create an Event Host in Buzz Desk before saving this event.</p>}
+				{!values.free_event && !values.external_registration_page && <p className="mt-3 text-[12px] text-muted">{options.manages_all ? "Paid events start as drafts. Set ticket prices in Desk, then publish there." : "Paid events are set up by an administrator."}</p>}
+				{options.hosts.length === 0 && <p className="mt-4 text-[12px] text-muted">An administrator needs to add an event host first.</p>}
 				{failure && <div className="mt-4"><ErrorNote>{failure}</ErrorNote></div>}
-				<div className="mt-5 flex items-center gap-3"><Button type="submit" busy={busy} disabled={options.categories.length === 0 || options.hosts.length === 0}>Create event</Button><span className="text-[11.5px] text-muted">Advanced schedule, tickets and payments can be set in Buzz Desk.</span></div>
+				<div className="mt-5 flex items-center gap-3"><Button type="submit" busy={busy} disabled={options.categories.length === 0 || options.hosts.length === 0}>{existing ? "Save event" : "Create event"}</Button>{onCancel && <Button type="button" variant="quiet" onClick={onCancel}>Cancel</Button>}</div>
 			</form>
 		</Card>
 	);
 }
 
-/** One published event, and the one thing this app does with it: send you to Buzz. */
-function EventTile({ event }: { event: EventCard }) {
+/** One published event. What can be done with it is offered only to whoever manages it. */
+function EventTile({ event, managed, desk, onEdit }: { event: EventCard; managed: boolean; desk: boolean; onEdit: (name: string) => void }) {
+	const external = Boolean(event.href && !event.href.startsWith("/b/register/"));
+
 	return (
 		<Card>
 			<div className="flex items-start justify-between gap-2">
@@ -299,7 +365,7 @@ function EventTile({ event }: { event: EventCard }) {
 			<p className="text-[12px] text-muted">
 				{event.start_date ? formatDate(event.start_date) : "No date"}
 				{event.multi_day && event.end_date ? ` → ${formatDate(event.end_date)}` : ""}
-				{event.start_time ? ` · ${event.start_time.slice(0, 5)}` : ""}
+				{event.start_time ? ` · ${formatClock(event.start_time)}` : ""}
 			</p>
 
 			{event.venue && <p className="mt-0.5 text-[12px] text-slate-faint">{event.venue}</p>}
@@ -308,11 +374,14 @@ function EventTile({ event }: { event: EventCard }) {
 				<p className="mt-2 line-clamp-3 text-[12.5px] text-muted">{event.summary}</p>
 			)}
 
-			<Registrations event={event} />
-			<Roster event={event} />
+			{managed && (external
+				? <p className="mt-3 text-[12px] text-muted">Registration is managed on the external site.</p>
+				: <Registrations event={event.event} />)}
+			{managed && <Roster event={event} />}
 
 			<div className="mt-3 flex flex-wrap items-center gap-3">
-				<ButtonLink to={`/app/buzz-event/${encodeURIComponent(event.event)}`}>Manage in Buzz Desk</ButtonLink>
+				{managed && <Button onClick={() => onEdit(event.event)}>Edit</Button>}
+				{desk && <ButtonLink to={`/app/buzz-event/${encodeURIComponent(event.event)}`}>Manage in Desk</ButtonLink>}
 				{event.href && <a href={event.href} className="text-[12px] font-semibold text-blue hover:underline">View registration page →</a>}
 			</div>
 		</Card>
@@ -320,23 +389,35 @@ function EventTile({ event }: { event: EventCard }) {
 }
 
 /** Confirmed Buzz tickets, paged so every registration remains reachable. */
-function Registrations({ event }: { event: EventCard }) {
+function Registrations({ event }: { event: string }) {
+	const { call } = useContext(FrappeContext) as FrappeConfig;
+	const [arriving, setArriving] = useState<string | null>(null);
+	const [failure, setFailure] = useState<string | null>(null);
 	const [open, setOpen] = useState(false);
 	const [start, setStart] = useState(0);
-	const external = Boolean(event.href && !event.href.startsWith("/b/register/"));
-	const { data, error, isLoading } = useFrappeGetCall<{
-		message: { total: number; registrations: Array<{ ticket: string; name: string; email: string }> };
+	const { data, error, isLoading, mutate } = useFrappeGetCall<{
+		message: { total: number; registrations: Array<{ ticket: string; name: string; email: string; checked_in: boolean }> };
 	}>(
 		API.eventRegistrations,
-		{ event: event.event, start, limit: 25 },
-		open && !external ? `admin:event_registrations:${event.event}:${start}` : null,
+		{ event, start, limit: 25 },
+		open ? `admin:event_registrations:${event}:${start}` : null,
 	);
 	const total = data?.message?.total ?? 0;
 	const rows = data?.message?.registrations ?? [];
 
-	if (external) {
-		return <p className="mt-3 text-[12px] text-muted">Registration is managed on the external site.</p>;
-	}
+	const checkIn = async (ticket: string) => {
+		setArriving(ticket);
+		setFailure(null);
+		try {
+			await call.post(API.checkInToEvent, { event, ticket });
+			await mutate();
+		} catch (problem) {
+			setFailure(errorMessage(problem, "That person could not be checked in."));
+		} finally {
+			setArriving(null);
+		}
+	};
+
 	return (
 		<div className="mt-3 border-t border-card-line pt-3">
 			<button type="button" onClick={() => setOpen((shown) => !shown)} className="text-[12px] font-semibold text-blue hover:underline">
@@ -349,12 +430,18 @@ function Registrations({ event }: { event: EventCard }) {
 					{!isLoading && !error && (
 						<>
 							<p className="text-[11.5px] text-muted">{total} confirmed {total === 1 ? "registration" : "registrations"}</p>
+							{failure && <div className="mt-2"><ErrorNote>{failure}</ErrorNote></div>}
 							{rows.length === 0 && <p className="mt-2 text-[12px] italic text-slate-faint">No confirmed registrations yet.</p>}
 							<ul className="mt-2 space-y-1.5">
 								{rows.map((person) => (
-									<li key={person.ticket} className="text-[12px] text-muted">
-										<span className="font-semibold text-ink">{person.name}</span>
-										{person.email && <span className="ml-2">{person.email}</span>}
+									<li key={person.ticket} className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-muted">
+										<span>
+											<span className="font-semibold text-ink">{person.name}</span>
+											{person.email && <span className="ml-2">{person.email}</span>}
+										</span>
+										{person.checked_in
+											? <Pill tone="page">Checked in</Pill>
+											: <Button variant="quiet" className="px-3 py-1.5 text-[12px]" busy={arriving === person.ticket} onClick={() => void checkIn(person.ticket)}>Check in</Button>}
 									</li>
 								))}
 							</ul>
@@ -381,9 +468,8 @@ function Registrations({ event }: { event: EventCard }) {
  *
  * **These are intentions, not bookings**, and the wording says so. Somebody who
  * told their branch they would be there is on this list whether or not they ever
- * took a ticket; Buzz holds the tickets, and "Manage in Buzz" below is still
- * where the registration list lives. The two lists answer different questions
- * and a coordinator planning transport wants this one.
+ * took a ticket; those are the confirmed registrations above it. The two lists
+ * answer different questions and a coordinator planning transport wants this one.
  */
 function Roster({ event }: { event: EventCard }) {
 	const [open, setOpen] = useState(false);

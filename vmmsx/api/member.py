@@ -724,6 +724,34 @@ def membership_type_pricing(membership_type: str | None = None) -> dict:
 	}
 
 
+def _open_types() -> list[dict]:
+	"""Every type open to new members, priced, cheapest first."""
+	keys = frappe.get_all(
+		"VMMS Membership Type",
+		filters={"is_active": 1},
+		pluck="name",
+		order_by="fee_amount asc, membership_type_name asc",
+	)
+
+	return [membership_type_pricing(key) for key in keys]
+
+
+@frappe.whitelist(allow_guest=True)
+def public_membership_types() -> dict:
+	"""The memberships a society offers, for the landing page.
+
+	Guest-readable because it is an offer: a name, who it is for, what it costs
+	and what it includes, all written by the society to be read by somebody who
+	has not joined yet. Nothing here is about a person. It takes no arguments,
+	and a type the society has closed is not in the answer.
+
+	`membership_types()` below stays signed-in: it also carries the registration
+	questions, the declarations and the ways of paying, which belong to somebody
+	who is applying.
+	"""
+	return {"types": _open_types()}
+
+
 @frappe.whitelist()
 def membership_types() -> dict:
 	"""Every membership type a person may currently join, priced.
@@ -740,15 +768,8 @@ def membership_types() -> dict:
 	retired is not an option, and offering one greyed out invites the question
 	of why.
 	"""
-	keys = frappe.get_all(
-		"VMMS Membership Type",
-		filters={"is_active": 1},
-		pluck="name",
-		order_by="fee_amount asc, membership_type_name asc",
-	)
-
 	return {
-		"types": [membership_type_pricing(key) for key in keys],
+		"types": _open_types(),
 		# The society's own questions for this registration. Served beside the
 		# types because the wizard draws both in one pass, and a second round trip
 		# for a list that is usually empty is a spinner for nothing.

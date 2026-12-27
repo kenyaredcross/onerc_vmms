@@ -467,7 +467,7 @@ function PlanDetail({ plan }: { plan: PricedType }) {
 					{plan.is_lifetime
 						? "Lifetime membership, with no renewals"
 						: plan.duration_days
-							? `Runs for ${plan.duration_days} days, then renews`
+							? `Valid for ${plan.duration_days} days`
 							: "Renewable"}
 				</span>
 				{plan.requires_approver && (

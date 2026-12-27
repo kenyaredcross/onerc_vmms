@@ -344,6 +344,16 @@ class TestInvitation(DeploymentTestCase):
 
 	# --- reading ----------------------------------------------------------
 
+	def test_an_invitation_is_named_after_its_deployment(self):
+		"""Deployments share terms, so the terms' name does not say which one this is."""
+		deployment = self.deployment()
+		deployment.db_set("title", "Budalangi flood response")
+		invitation.invite(deployment, self.volunteer)
+
+		waiting = invitation.pending_for(self.volunteer)
+
+		self.assertEqual(waiting[0]["title"], "Budalangi flood response")
+
 	def test_waiting_and_answered_are_separate_lists(self):
 		waiting = self.deployment()
 		answered = self.deployment()

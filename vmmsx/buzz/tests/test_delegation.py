@@ -73,11 +73,14 @@ FORBIDDEN_BUZZ_DOCTYPES = (
 	"Event Booking",
 	"Event Booking Attendee",
 	"Event Ticket Type",
-	"Event Check In",
 	"Event Feedback",
 )
 
 TICKET_READ_PATH = "buzz/services/events.py"
+
+# Who arrived is part of managing an event, so the event seam may name it. The
+# check-in itself is still made by Buzz's own service.
+SEAM_ONLY_DOCTYPES = ("Event Ticket", "Event Check In")
 
 
 def app_files() -> list[Path]:
@@ -118,7 +121,7 @@ class TestBuzzStopsAtTheSeam(IntegrationTestCase):
 			if relative == TICKET_READ_PATH:
 				continue
 			text = path.read_text()
-			if '"Event Ticket"' in text or "'Event Ticket'" in text:
+			if any(f'"{name}"' in text or f"'{name}'" in text for name in SEAM_ONLY_DOCTYPES):
 				offenders.append(relative)
 		self.assertEqual(offenders, [], "Only the event seam may read Buzz's confirmed tickets")
 

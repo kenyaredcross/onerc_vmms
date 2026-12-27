@@ -6,7 +6,7 @@ import { FrappeContext, useFrappeGetCall, type FrappeConfig } from "frappe-react
 
 import { EditableText } from "../content/Editable";
 import { API, errorMessage, termsPdfUrl } from "../lib/api";
-import { branchPath, formatDate, formatHours } from "../lib/format";
+import { branchPath, formatClock, formatDate, formatHours } from "../lib/format";
 import { Icon } from "../ui/icons";
 import { OsmMap } from "./ui/OsmMap";
 import { DeploymentDestination } from "../ui/DeploymentDestination";
@@ -1223,7 +1223,7 @@ function MissionTerms({ terms }: { terms: TermsMission }) {
 								<span className="font-semibold text-ink">
 									{row.activity_date ? formatDate(row.activity_date) : "Not available"}
 								</span>
-								{row.activity_time ? ` ${row.activity_time.slice(0, 5)}` : ""} · {row.activity}
+								{row.activity_time ? ` ${formatClock(row.activity_time)}` : ""} · {row.activity}
 								{row.person_responsible ? ` (${row.person_responsible})` : ""}
 							</li>
 						))}

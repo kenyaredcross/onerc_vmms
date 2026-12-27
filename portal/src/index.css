@@ -33,6 +33,16 @@
 		scrollbar-color: theme("colors.hairline.strong") transparent;
 	}
 
+	/* No rubber-band past the top or bottom on a trackpad: the browser slides
+	   the whole page and shows bare white behind it. Mouse and trackpad only,
+	   so a phone keeps pull-to-refresh, and vertical only, so swiping sideways
+	   to go back still works. */
+	@media (pointer: fine) {
+		html {
+			overscroll-behavior-y: none;
+		}
+	}
+
 	body {
 		@apply bg-white font-sans text-ink antialiased;
 	}

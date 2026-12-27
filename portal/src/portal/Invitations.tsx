@@ -3,7 +3,7 @@ import { useContext, useState } from "react";
 import { FrappeContext, useFrappeGetCall, type FrappeConfig } from "frappe-react-sdk";
 
 import { API, errorMessage } from "../lib/api";
-import { formatDate } from "../lib/format";
+import { formatClock, formatDate } from "../lib/format";
 import { Icon } from "../ui/icons";
 import {
 	Button,
@@ -333,7 +333,7 @@ function Mission({ assignment }: { assignment: string }) {
 								<span className="font-semibold text-ink">
 									{row.activity_date ? formatDate(row.activity_date) : "Not available"}
 								</span>
-								{row.activity_time ? ` ${row.activity_time.slice(0, 5)}` : ""} · {row.activity}
+								{row.activity_time ? ` ${formatClock(row.activity_time)}` : ""} · {row.activity}
 								{row.person_responsible ? ` (${row.person_responsible})` : ""}
 							</li>
 						))}

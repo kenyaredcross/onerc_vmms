@@ -38,6 +38,7 @@ that no file anywhere names HR's employment model — is asserted in
 import frappe
 
 from vmmsx.volunteer.services import hr, identity
+from vmmsx.volunteer.services import volunteer as volunteer_service
 from vmmsx.volunteer.tests import fixtures
 from vmmsx.volunteer.tests.base import VolunteerTestCase
 
@@ -443,6 +444,8 @@ class TestVmmsxWillNotInventIdentity(HRTestCase):
 			self.skipTest("no Company on this site")
 
 		person = self.volunteer("unaffected")
+		# Acceptance settles the volunteer before it asks HR; see `application.py`.
+		volunteer_service.refresh(person["volunteer"].name)
 		fixtures.set_provisioning(True, company)
 
 		hr.provision(person["volunteer"])

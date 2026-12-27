@@ -7,7 +7,7 @@ The second half of the Buzz seam, and the reason it is a *separate* file from
 `geo.py` is that the two cross the boundary in opposite directions. `geo.py`
 writes into Buzz's model: vmmsx adds one custom field to `Buzz Event`. This
 module reads published events for volunteers and creates Buzz's own documents
-for managers with Buzz Event create permission.
+for managers: Buzz's own, and coordinators within their area.
 
 **Browse here, book there.** The portal sends registration to Buzz's booking
 form at `/b/register/<route>`. Buzz owns payment, tickets and check-in. The
@@ -45,6 +45,7 @@ HOST_DOCTYPE = "Event Host"
 # `href` in the DTO cannot drift apart.
 EVENT_PATH = "/b/register"
 TICKET_DOCTYPE = "Event Ticket"
+CHECK_IN_DOCTYPE = "Event Check In"
 
 # A listing is a listing. Somebody scrolling a season of events does not need
 # five hundred of them in one response, and an unbounded read on a public-ish
@@ -93,39 +94,114 @@ def is_available() -> bool:
 	return geo.is_available()
 
 
+# --- who may manage which event -------------------------------------------
+#
+# Two kinds of person manage events. Somebody Buzz itself lets create events (an
+# Event Manager, a System Manager) manages all of them, through Buzz's own
+# permissions. A coordinator manages the events placed in their own area and no
+# others: they hold no Buzz permission, because Buzz has no idea of place and a
+# grant there would open every county's events and attendees. So their reach is
+# checked here, on the event's own Geo Node, and the write that follows is
+# elevated.
+#
+# The role is the one that runs deployments (`vmms_deployment_scope_role`), for
+# the reason `hooks.py` gives for Project: who runs a branch's work is one
+# question, and a second setting would let the two answers disagree.
+
+
+def _reach() -> set[str] | None:
+	"""The places whose events the caller manages. None means every event."""
+	from onerc_core.access.services import scope
+	from onerc_core.society.services import config
+
+	from vmmsx.deployment.services import society
+
+	if frappe.has_permission(EVENT_DOCTYPE, ptype="create"):
+		return None
+
+	role = config.settings().get(society.DEPLOYMENT_SCOPE_ROLE_FIELD)
+
+	return set(scope.get_user_geo_scope(frappe.session.user, role)) if role else set()
+
+
+def can_manage(event: str) -> bool:
+	"""May the caller edit this event and see who has registered for it?"""
+	if not is_available():
+		return False
+
+	reach = _reach()
+
+	if reach is None:
+		return bool(frappe.has_permission(EVENT_DOCTYPE, ptype="write", doc=event))
+
+	return bool(reach) and geo.geo_node_of(event) in reach
+
+
+def _managed_doc(event: str):
+	if not can_manage(event):
+		frappe.throw(frappe._("You can only manage events in your own county."), frappe.PermissionError)
+
+	return frappe.get_doc(EVENT_DOCTYPE, event)
+
+
 def management_options() -> dict:
 	"""Choices for a new Buzz event, visible only to someone who may create one."""
-	can_create = is_available() and frappe.has_permission(EVENT_DOCTYPE, ptype="create")
-	if not can_create:
-		return {"available": is_available(), "can_create": False, "categories": [], "hosts": [], "venues": []}
+	reach = _reach() if is_available() else set()
+
+	if reach is not None and not reach:
+		return {
+			"available": is_available(),
+			"can_create": False,
+			"manages_all": False,
+			"categories": [],
+			"hosts": [],
+			"venues": [],
+		}
 
 	return {
 		"available": True,
 		"can_create": True,
+		# Whether every event is theirs, which is also whether Buzz's own desk
+		# will open for them.
+		"manages_all": reach is None,
 		"categories": [row.name for row in frappe.get_all(CATEGORY_DOCTYPE, filters={"enabled": 1}, fields=["name"], order_by="name asc")],
 		"hosts": [row.name for row in frappe.get_all(HOST_DOCTYPE, fields=["name"], order_by="name asc")],
 		"venues": [row.name for row in frappe.get_all(VENUE_DOCTYPE, fields=["name"], order_by="name asc")],
 	}
 
 
-def managed_events(limit: int = MAX_ROWS) -> list[dict]:
-	"""Include unpublished work so a newly saved draft remains visible in the console."""
-	if not is_available() or not frappe.has_permission(EVENT_DOCTYPE, ptype="create"):
+def managed_events(limit: int = MAX_RANGE_ROWS) -> list[dict]:
+	"""The caller's own events, drafts and finished ones included, latest first."""
+	from vmmsx.places import place_name
+
+	reach = _reach() if is_available() else set()
+
+	if reach is not None and not reach:
 		return []
-	rows = frappe.get_list(
-		EVENT_DOCTYPE,
-		fields=["name", "title", "start_date", "start_time", "category", "venue", "is_published", "route"],
-		order_by="start_date desc, creation desc",
-		limit=_bounded(limit),
+
+	query = {
+		"fields": ["name", "title", "start_date", "end_date", "start_time", "category", "venue", "is_published", "route", geo.GEO_NODE_FIELD],
+		"order_by": "start_date desc, creation desc",
+		"limit": _bounded(limit, MAX_RANGE_ROWS),
+	}
+	rows = (
+		frappe.get_list(EVENT_DOCTYPE, **query)
+		if reach is None
+		# The caller's reach is the filter, so it decides what comes back.
+		else frappe.get_all(EVENT_DOCTYPE, filters={geo.GEO_NODE_FIELD: ("in", sorted(reach))}, **query)
 	)
+	places = {node: place_name(node) for node in {row.get(geo.GEO_NODE_FIELD) for row in rows} if node}
+
 	return [
 		{
 			"name": str(row.name),
 			"title": row.title,
 			"start_date": str(row.start_date or ""),
+			"end_date": str(row.end_date or row.start_date or ""),
 			"start_time": str(row.start_time or ""),
 			"category": row.category or "",
 			"venue": row.venue or "",
+			"place": places.get(row.get(geo.GEO_NODE_FIELD)) or "",
 			"is_published": bool(row.is_published),
 			"route": row.route or "",
 		}
@@ -133,58 +209,129 @@ def managed_events(limit: int = MAX_ROWS) -> list[dict]:
 	]
 
 
+# What the portal's event form writes, and nothing else on the document.
+FORM_FIELDS = (
+	"title", "category", "host", "venue", "medium", "start_date", "end_date", "start_time", "end_time",
+	"time_zone", "short_description", "about", "banner_image", "card_image", "registrations_close_at",
+	"registration_url",
+)
+FORM_CHECKS = ("free_event", "external_registration_page", "is_published")
+
+
+def _form_values(values: dict) -> dict:
+	"""The form's answers, checked. Shared by creating and editing."""
+	form = {field: str(values.get(field) or "").strip() for field in FORM_FIELDS}
+	form.update({field: cint(values.get(field)) for field in FORM_CHECKS})
+	form["medium"] = form["medium"] or "In Person"
+
+	if not all(form[field] for field in ("title", "category", "host", "start_date", "start_time", "end_time")):
+		frappe.throw(frappe._("Title, category, host, start date, start time and end time are required."))
+	if not frappe.db.exists(CATEGORY_DOCTYPE, {"name": form["category"], "enabled": 1}):
+		frappe.throw(frappe._("Choose an enabled event category."))
+	if not frappe.db.exists(HOST_DOCTYPE, form["host"]):
+		frappe.throw(frappe._("Choose an existing event host."))
+	if form["venue"] and not frappe.db.exists(VENUE_DOCTYPE, form["venue"]):
+		frappe.throw(frappe._("Choose an existing event venue."))
+	if form["medium"] not in ("In Person", "Online"):
+		frappe.throw(frappe._("Choose In Person or Online as the medium."))
+	if form["external_registration_page"] and not form["registration_url"]:
+		frappe.throw(frappe._("Enter the registration URL for an external registration page."))
+
+	return {field: (None if value == "" else value) for field, value in form.items()}
+
+
+def _is_paid(event) -> bool:
+	"""Does Buzz charge for this event? A page elsewhere charges for its own."""
+	return not cint(event.get("free_event")) and not cint(event.get("external_registration_page"))
+
+
+def _refuse_paid_by_coordinator() -> None:
+	frappe.throw(
+		frappe._("Paid events are set up by an administrator. Tick Free event, or use an external registration page.")
+	)
+
+
+def _refuse_publishing_paid() -> None:
+	frappe.throw(frappe._("Create a paid event as a draft, configure its ticket prices in Buzz Desk, then publish it."))
+
+
+def _saved(doc) -> dict:
+	return {"name": str(doc.name), "title": doc.title, "is_published": bool(doc.is_published), "route": doc.route or ""}
+
+
 def create_event(values: dict) -> dict:
 	"""Create through Buzz's document, including its validation and default records."""
 	if not is_available():
 		frappe.throw(frappe._("Events are not available on this site."))
-	frappe.has_permission(EVENT_DOCTYPE, ptype="create", throw=True)
 
-	title = str(values.get("title") or "").strip()
-	category = str(values.get("category") or "").strip()
-	host = str(values.get("host") or "").strip()
-	start_date = str(values.get("start_date") or "").strip()
-	start_time = str(values.get("start_time") or "").strip()
-	end_time = str(values.get("end_time") or "").strip()
-	if not all((title, category, host, start_date, start_time, end_time)):
-		frappe.throw(frappe._("Title, category, host, start date, start time and end time are required."))
-	if not frappe.db.exists(CATEGORY_DOCTYPE, {"name": category, "enabled": 1}):
-		frappe.throw(frappe._("Choose an enabled event category."))
-	if not frappe.db.exists(HOST_DOCTYPE, host):
-		frappe.throw(frappe._("Choose an existing event host."))
-	venue = str(values.get("venue") or "").strip()
-	if venue and not frappe.db.exists(VENUE_DOCTYPE, venue):
-		frappe.throw(frappe._("Choose an existing event venue."))
-	medium = str(values.get("medium") or "In Person")
-	if medium not in ("In Person", "Online"):
-		frappe.throw(frappe._("Choose In Person or Online as the medium."))
-	if cint(values.get("external_registration_page")) and not str(values.get("registration_url") or "").strip():
-		frappe.throw(frappe._("Enter the registration URL for an external registration page."))
-	if cint(values.get("is_published")) and not cint(values.get("free_event")) and not cint(
-		values.get("external_registration_page")
-	):
-		frappe.throw(frappe._("Create a paid event as a draft, configure its ticket prices in Buzz Desk, then publish it."))
+	reach = _reach()
+	node = str(values.get(geo.GEO_NODE_FIELD) or "").strip() or None
 
-	fields = (
-		"end_date", "short_description", "about", "time_zone", "banner_image", "card_image",
-		"registration_url", "registrations_close_at", geo.GEO_NODE_FIELD,
-	)
-	doc = frappe.get_doc({
-		"doctype": EVENT_DOCTYPE,
-		"title": title,
-		"category": category,
-		"host": host,
-		"start_date": start_date,
-		"start_time": start_time,
-		"end_time": end_time,
-		"medium": medium,
-		"venue": venue or None,
-		"is_published": cint(values.get("is_published")),
-		"free_event": cint(values.get("free_event")),
-		"external_registration_page": cint(values.get("external_registration_page")),
-		**{key: values.get(key) or None for key in fields},
-	})
-	doc.insert()
-	return {"name": str(doc.name), "title": doc.title, "is_published": bool(doc.is_published), "route": doc.route or ""}
+	if reach is not None:
+		if not reach:
+			frappe.throw(frappe._("You are not allowed to create events."), frappe.PermissionError)
+		if not node:
+			frappe.throw(frappe._("Choose the county this event is in."), frappe.MandatoryError)
+		if node not in reach:
+			frappe.throw(frappe._("You can only manage events in your own county."), frappe.PermissionError)
+
+	form = _form_values(values)
+
+	if _is_paid(form):
+		if reach is not None:
+			_refuse_paid_by_coordinator()
+		if form["is_published"]:
+			_refuse_publishing_paid()
+
+	doc = frappe.get_doc({"doctype": EVENT_DOCTYPE, **form, geo.GEO_NODE_FIELD: node})
+	# A coordinator holds no Buzz permission; their reach was checked above.
+	doc.insert(ignore_permissions=reach is not None)
+
+	return _saved(doc)
+
+
+def managed_event(event: str) -> dict:
+	"""One event as the form edits it, for somebody who manages it."""
+	from vmmsx.places import place_name
+
+	doc = _managed_doc(event)
+	form = {field: str(doc.get(field) or "") for field in FORM_FIELDS}
+
+	for field in ("start_time", "end_time"):
+		# "9:00:00" from the database, "09:00" for the browser's time box.
+		form[field] = form[field].zfill(8)[:5] if form[field] else ""
+
+	form["registrations_close_at"] = form["registrations_close_at"].replace(" ", "T")[:16]
+	node = doc.get(geo.GEO_NODE_FIELD)
+
+	return {
+		"name": str(doc.name),
+		**form,
+		**{field: bool(doc.get(field)) for field in FORM_CHECKS},
+		"place": place_name(node) if node else "",
+	}
+
+
+def update_event(event: str, values: dict) -> dict:
+	"""Save the form over an event the caller manages.
+
+	Where the event is does not change here. Its place is what decides who manages
+	it, and moving it would hand it to, or take it from, another county.
+	"""
+	doc = _managed_doc(event)
+	form = _form_values(values)
+	was_paid = _is_paid(doc)
+
+	if _is_paid(form):
+		if not was_paid and _reach() is not None:
+			_refuse_paid_by_coordinator()
+		if form["is_published"] and not (was_paid and doc.is_published):
+			_refuse_publishing_paid()
+
+	doc.update(form)
+	doc.save(ignore_permissions=_reach() is not None)
+
+	return _saved(doc)
 
 
 def event_url(route: str | None) -> str | None:
@@ -203,22 +350,30 @@ def registrations(event: str, start: int = 0, limit: int = 100) -> dict:
 	if not is_available():
 		return {"total": 0, "registrations": []}
 
-	event_doc = frappe.get_doc(EVENT_DOCTYPE, event)
-	if not frappe.has_permission(EVENT_DOCTYPE, ptype="write", doc=event_doc) or not frappe.has_permission(
-		TICKET_DOCTYPE, ptype="read"
-	):
+	if not can_manage(event):
 		frappe.throw(frappe._("You are not allowed to see event registrations."), frappe.PermissionError)
 
 	start = max(0, cint(start))
 	limit = min(max(1, cint(limit)), 100)
-	filters = {"event": event_doc.name, "docstatus": 1}
-	rows = frappe.get_list(
+	filters = {"event": str(event), "docstatus": 1}
+	rows = frappe.get_all(
 		TICKET_DOCTYPE,
 		filters=filters,
 		fields=["name", "attendee_name", "attendee_email", "booking", "creation"],
 		order_by="creation asc, name asc",
 		start=start,
 		limit=limit,
+		# Managing the event was checked above. Buzz would otherwise narrow a
+		# coordinator to tickets they booked themselves.
+		ignore_permissions=True,
+	)
+	arrived = set(
+		frappe.get_all(
+			CHECK_IN_DOCTYPE,
+			filters={"ticket": ("in", [row.name for row in rows] or [""]), "docstatus": ("!=", 2)},
+			pluck="ticket",
+			ignore_permissions=True,
+		)
 	)
 	return {
 		"total": frappe.db.count(TICKET_DOCTYPE, filters),
@@ -229,10 +384,48 @@ def registrations(event: str, start: int = 0, limit: int = 100) -> dict:
 				"email": row.attendee_email or "",
 				"booking": row.booking or "",
 				"registered_on": str(row.creation or ""),
+				"checked_in": row.name in arrived,
 			}
 			for row in rows
 		],
 	}
+
+
+def check_in(event: str, ticket: str) -> dict:
+	"""Record that somebody registered for this event has arrived.
+
+	Buzz's own check-in, with its own rules: a cancelled or refunded ticket is
+	refused, and so is a second check-in the same day. Buzz allows it only to its
+	front desk role, which reaches every event, so the caller is checked here
+	against this one event and the call is elevated.
+	"""
+	from vmmsx import elevation
+
+	if not can_manage(event):
+		frappe.throw(frappe._("You can only manage events in your own county."), frappe.PermissionError)
+
+	if str(frappe.db.get_value(TICKET_DOCTYPE, ticket, "event") or "") != str(event):
+		frappe.throw(frappe._("That registration is not for this event."), frappe.DoesNotExistError)
+
+	from buzz.api.checkin.services import CheckinService
+
+	person = frappe.session.user
+
+	with elevation.as_system():
+		CheckinService(ticket).checkin()
+
+	# Buzz records whoever ran the call. The person at the door is who did it.
+	recorded = frappe.get_all(
+		CHECK_IN_DOCTYPE,
+		filters={"ticket": ticket},
+		order_by="creation desc",
+		limit=1,
+		pluck="name",
+		ignore_permissions=True,
+	)
+	frappe.db.set_value(CHECK_IN_DOCTYPE, recorded[0], {"owner": person, "modified_by": person}, update_modified=False)
+
+	return {"ticket": ticket, "checked_in": True}
 
 
 def upcoming(

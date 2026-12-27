@@ -15,7 +15,7 @@ So three things are asserted here:
 * **the figure is the register's**, counting the people who are currently
   volunteers and nobody else, and approximated on the way out so a public page
   never publishes an exact headcount;
-* **the teaser is a teaser**, capped at three, with no way to ask it for the
+* **the teaser is a teaser**, capped at a handful, with no way to ask it for the
   society's whole calendar;
 * **both are guest-readable and their neighbours are not**, checked against
   Frappe's own registry rather than by calling them, because the decorator is
@@ -26,7 +26,7 @@ import frappe
 from frappe.tests import IntegrationTestCase
 
 from vmmsx.api import events as events_api
-from vmmsx.api import society
+from vmmsx.api import member, society
 from vmmsx.buzz.services import events as seam
 from vmmsx.buzz.tests.test_events import PREFIX, EventFixtures
 from vmmsx.volunteer.tests import fixtures
@@ -140,7 +140,7 @@ class TestTheVolunteerFigureCountsTheRegister(VolunteerTestCase):
 
 
 class TestTheEventTeaserStaysATeaser(EventFixtures):
-	"""Three events for a stranger, and no way to ask for the fourth."""
+	"""A few events for a stranger, and no way to ask for more."""
 
 	def test_it_answers_with_what_is_on(self):
 		self.make_event("Teaser one")
@@ -149,11 +149,11 @@ class TestTheEventTeaserStaysATeaser(EventFixtures):
 
 		self.assertTrue(titles)
 
-	def test_it_stops_at_three_however_many_are_published(self):
-		for index in range(5):
+	def test_it_stops_at_the_cap_however_many_are_published(self):
+		for index in range(events_api.TEASER_ROWS + 2):
 			self.make_event(f"Teaser {index}")
 
-		self.assertLessEqual(len(events_api.teaser()["events"]), events_api.TEASER_ROWS)
+		self.assertEqual(len(events_api.teaser()["events"]), events_api.TEASER_ROWS)
 
 	def test_it_takes_no_arguments(self):
 		"""The cap is a constant rather than a default, so there is no limit for
@@ -167,6 +167,16 @@ class TestTheEventTeaserStaysATeaser(EventFixtures):
 		absent" and "no events because none are scheduled" are different
 		sentences and the answer carries both."""
 		self.assertEqual(events_api.teaser()["available"], seam.is_available())
+
+	def test_a_visitor_reads_a_published_event_and_not_who_is_coming(self):
+		shown = self.make_event("Open to read")
+		hidden = self.make_event("Not to read", is_published=0)
+
+		self.assertIn("going", events_api.detail(shown))
+		frappe.set_user("Guest")
+		self.assertEqual(events_api.detail(shown)["title"], f"{PREFIX} Open to read")
+		self.assertNotIn("going", events_api.detail(shown))
+		self.assertIsNone(events_api.detail(hidden))
 
 	def test_an_unpublished_event_is_not_teased(self):
 		"""The boundary is Buzz's own `is_published`, the same flag its public
@@ -199,11 +209,24 @@ class TestOnlyTheLandingPageReadsAreOpenToStrangers(IntegrationTestCase):
 		self.assertOpen(society.branding)
 		self.assertOpen(society.figures)
 		self.assertOpen(events_api.teaser)
+		self.assertOpen(events_api.detail)
+
+	def test_the_membership_offer_is_open_and_applying_is_not(self):
+		self.assertOpen(member.public_membership_types)
+
+		for function in (member.membership_types, member.payment_methods, member.membership_type_pricing):
+			self.assertShut(function)
+
+	def test_the_offer_is_the_open_types_and_nothing_about_applying(self):
+		answer = member.public_membership_types()
+		open_types = set(frappe.get_all("VMMS Membership Type", filters={"is_active": 1}, pluck="name"))
+
+		self.assertEqual(set(answer), {"types"})
+		self.assertEqual({row["membership_type"] for row in answer["types"]}, open_types)
 
 	def test_the_rest_of_the_events_module_is_shut(self):
 		for function in (
 			events_api.upcoming,
-			events_api.detail,
 			events_api.attending,
 			events_api.attend,
 			events_api.cancel_attendance,

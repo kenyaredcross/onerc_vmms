@@ -66,6 +66,8 @@ RETIRED = (
 	"chrome.brand.name",
 	"chrome.brand.society",
 	"landing.stat1.value",
+	# "Compare plans", beside a row of the plans themselves.
+	"landing.band2.cta_secondary",
 	"portal.home.intro",
 	"portal.hours.intro",
 	"portal.calendar.intro",
@@ -105,6 +107,7 @@ RETIRED = (
 # It is Attend and Cancel now, and the state either of them leaves behind is
 # Attending, wherever it is drawn.
 RELABELLED = {
+	"landing.stat1.label": ("VOLUNTEERS", "volunteers"),
 	# Plain, standard wording on the volunteer portal: section names say what is
 	# there, and a line under a heading says one thing once.
 	"portal.help.lead": (
@@ -122,7 +125,6 @@ RELABELLED = {
 	"portal.events.attend.heading": ("What you need on the day", "What to bring"),
 	"portal.events.card.action": ("Get tickets", "Attend"),
 	"chrome.action.join": ("Join free", "Join us"),
-	"landing.cta.button": ("Join free today", "Join us today"),
 	"portal.calendar.day.attend": ("I'm going", "Attend"),
 	"portal.calendar.day.withdraw": ("I can't make it", "Cancel"),
 	"portal.calendar.day.badge": ("Going", "Attending"),
@@ -142,10 +144,6 @@ RELABELLED = {
 	# The hero's headline, which named nothing because it could not: a society's
 	# country is on National Society Settings and a sentence in this file cannot
 	# know it. It can quote it now — see `content/services/tokens.py`.
-	"landing.hero.headline": (
-		"Show up for your community.",
-		"Show up for {country|your community}.",
-	),
 	# The rest of the page that was talking *about* a society it could not name.
 	# Same move as the headline above and the same rule: the token is what is
 	# stored, the value is what is read, and a society that has typed over the
@@ -156,23 +154,6 @@ RELABELLED = {
 	# empty string: a society that typed its own name into the footer keeps it,
 	# and one that never did gets its name rather than nothing at all.
 	"landing.hero.eyebrow": ("THE NATIONAL SOCIETY", "{society|THE NATIONAL SOCIETY}"),
-	"landing.card2.body": (
-		"Join the Society formally. Voting rights, a verifiable certificate, and a Society that counts you.",
-		"Join {society|the Society} formally. Voting rights, a verifiable certificate, and a Society"
-		" that counts you.",
-	),
-	"landing.band2.body": (
-		"Pay however your society collects, download a certificate you can verify, and carry your"
-		" membership with you when you move branch.",
-		"Pay however {society|your society} collects, download a certificate you can verify, and"
-		" carry your membership with you when you move branch.",
-	),
-	"landing.cta.body": (
-		"Register in five minutes. Your branch confirms your record, and the Society gains one"
-		" more person who shows up.",
-		"Register in five minutes. Your branch confirms your record, and {society|the Society} gains"
-		" one more person who shows up.",
-	),
 	"landing.footer.copyright": ("", "© {society|The National Society}"),
 	"login.signin.prompt": ("New to the society?", "New to {society|the society}?"),
 	# The sign-in panel, which used to list what the product does at somebody
@@ -194,6 +175,106 @@ RELABELLED = {
 		" it before you write it — this is the one thing here that cannot be taken back.",
 		"Sent to the volunteers and members your branches cover.",
 	),
+	# The landing page, in plain words: what a visitor can do and how it works.
+	"landing.hero.headline": (
+		("Show up for your community.", "Be there for {country|your community}."),
+		"Show up for {country|your community}.",
+	),
+	"landing.hero.body": (
+		"One profile for volunteering, training, deployments and membership, across every branch.",
+		"Volunteer, become a member or join an event near you.",
+	),
+	"landing.card1.title": (
+		"Volunteer",
+		"Become a volunteer",
+	),
+	"landing.card1.body": (
+		"Give time and skills. Apply once, get verified by your branch, deploy when it matters.",
+		"Give your time and skills. Apply online and your branch will review your application.",
+	),
+	"landing.card2.body": (
+		("Join the Society formally. Voting rights, a verifiable certificate, and a Society that counts you.", "Join {society|the Society} formally. Voting rights, a verifiable certificate, and a Society that counts you."),
+		"Support {society|the Society}, take part in your branch and receive a membership certificate.",
+	),
+	"landing.card2.link": (
+		"Compare plans",
+		"See memberships",
+	),
+	"landing.card3.title": (
+		"Train and certify",
+		"Training and certificates",
+	),
+	"landing.card3.body": (
+		"Courses with certificates issued straight to your profile, and kept current for you.",
+		"Keep your training certificates on your profile, all in one place.",
+	),
+	"landing.card4.body": (
+		"Public events run by your branch, open to anyone who wants to take part.",
+		"Take part in events run by our branches.",
+	),
+	"landing.band1.eyebrow": (
+		"OPPORTUNITIES THAT FIND YOU",
+		"VOLUNTEERING",
+	),
+	"landing.band1.heading": (
+		"Matched to your skills, not blasted to everyone.",
+		"How volunteering works",
+	),
+	"landing.band1.body": (
+		"Deployments are scored against your certifications, languages and availability. You see the match, and the exact training that closes the gap.",
+		"Create an account and complete your registration. Your branch reviews it. Once approved, you can be invited to deployments that match your skills and availability.",
+	),
+	"landing.band1.cta": (
+		"Browse opportunities",
+		"Apply now",
+	),
+	"landing.band2.heading": (
+		"Be counted. Renew in two taps.",
+		"Choose your membership",
+	),
+	"landing.band2.body": (
+		("Pay however your society collects, download a certificate you can verify, and carry your membership with you when you move branch.", "Pay however {society|your society} collects, download a certificate you can verify, and carry your membership with you when you move branch."),
+		"Compare the fees and benefits, then register online.",
+	),
+	"landing.band2.cta_primary": (
+		"Join as a member",
+		"Join",
+	),
+	"landing.events.heading": (
+		"Upcoming public events",
+		"Upcoming events",
+	),
+	"landing.events.action": (
+		("Details", "View and register"),
+		"View event",
+	),
+	"landing.events.more": (
+		"These are the ones open to everybody. Volunteers see the whole calendar, and can say they are coming.",
+		"Sign up to see the full calendar.",
+	),
+	"landing.events.join": (
+		"Become a volunteer",
+		"Create an account",
+	),
+	"landing.cta.heading": (
+		"Ready when you are.",
+		"Join us today",
+	),
+	"landing.cta.body": (
+		("Register in five minutes. Your branch confirms your record, and the Society gains one more person who shows up.", "Register in five minutes. Your branch confirms your record, and {society|the Society} gains one more person who shows up."),
+		"Create an account, then register as a volunteer or a member.",
+	),
+	"landing.cta.button": (
+		("Join free today", "Join us today"),
+		"Create an account",
+	),
+}
+
+# One shipped link moved to a better place, where it is still the address this app
+# shipped. By slot, because the old addresses are still right in other slots.
+REPOINTED = {
+	"landing.card2.link": ("/portal/join?path=member", "#membership"),
+	"landing.band1.cta": ("/portal/opportunities", "/portal/join?path=volunteer"),
 }
 
 DEAD_LINKS = {
@@ -454,7 +535,7 @@ def _landing_hero():
 			"Hero paragraph",
 			s,
 			230,
-			"One profile for volunteering, training, deployments and membership, across every branch.",
+			"Volunteer, become a member or join an event near you.",
 		),
 		_block(
 			"landing.hero.cta_primary",
@@ -472,21 +553,20 @@ def _landing_cards():
 	s = "landing"
 	cards = (
 		(
-			"Volunteer",
-			"Give time and skills. Apply once, get verified by your branch, deploy when it matters.",
+			"Become a volunteer",
+			"Give your time and skills. Apply online and your branch will review your application.",
 			"Apply now",
 			"/portal/join?path=volunteer",
 		),
 		(
 			"Become a member",
-			"Join {society|the Society} formally. Voting rights, a verifiable certificate, and a"
-			" Society that counts you.",
-			"Compare plans",
-			"/portal/join?path=member",
+			"Support {society|the Society}, take part in your branch and receive a membership certificate.",
+			"See memberships",
+			"#membership",
 		),
 		(
-			"Train and certify",
-			"Courses with certificates issued straight to your profile, and kept current for you.",
+			"Training and certificates",
+			"Keep your training certificates on your profile, all in one place.",
 			# No button, because there is nowhere honest to send a visitor: course
 			# browsing is one of the screens this app draws as `<NotBuilt>`, and a
 			# card is not the place to make a promise the product does not keep.
@@ -497,7 +577,7 @@ def _landing_cards():
 		),
 		(
 			"Join an event",
-			"Public events run by your branch, open to anyone who wants to take part.",
+			"Take part in events run by our branches.",
 			"See events",
 			"#events",
 		),
@@ -530,29 +610,28 @@ def _landing_bands():
 			400,
 			notes="Wide. The text block sits on the right, so keep the right third uncluttered.",
 		),
-		_block("landing.band1.eyebrow", "First photo band, eyebrow", s, 410, "OPPORTUNITIES THAT FIND YOU"),
+		_block("landing.band1.eyebrow", "First photo band, eyebrow", s, 410, "VOLUNTEERING"),
 		_block(
 			"landing.band1.heading",
 			"First photo band, heading",
 			s,
 			420,
-			"Matched to your skills, not blasted to everyone.",
+			"How volunteering works",
 		),
 		_block(
 			"landing.band1.body",
 			"First photo band, paragraph",
 			s,
 			430,
-			"Deployments are scored against your certifications, languages and availability. You see"
-			" the match, and the exact training that closes the gap.",
+			"Create an account and complete your registration. Your branch reviews it. Once approved, you can be invited to deployments that match your skills and availability.",
 		),
 		_block(
 			"landing.band1.cta",
 			"First photo band, link",
 			s,
 			440,
-			"Browse opportunities",
-			"/portal/opportunities",
+			"Apply now",
+			"/portal/join?path=volunteer",
 		),
 		_block(
 			"landing.band2.image",
@@ -563,26 +642,22 @@ def _landing_bands():
 		),
 		_block("landing.band2.eyebrow", "Second photo band, eyebrow", s, 510, "MEMBERSHIP"),
 		_block(
-			"landing.band2.heading", "Second photo band, heading", s, 520, "Be counted. Renew in two taps."
+			"landing.band2.heading", "Second photo band, heading", s, 520, "Choose your membership"
 		),
 		_block(
 			"landing.band2.body",
 			"Second photo band, paragraph",
 			s,
 			530,
-			"Pay however {society|your society} collects, download a certificate you can verify, and"
-			" carry your membership with you when you move branch.",
+			"Compare the fees and benefits, then register online.",
 		),
 		_block(
 			"landing.band2.cta_primary",
 			"Second photo band, button",
 			s,
 			540,
-			"Join as a member",
+			"Join",
 			"/portal/join?path=member",
-		),
-		_block(
-			"landing.band2.cta_secondary", "Second photo band, link", s, 550, "Compare plans", "#membership"
 		),
 	]
 
@@ -598,10 +673,36 @@ def _landing_stats():
 
 	Its caption stays editable and ships with a word, because "volunteers" is
 	what this app counted and a society is entitled to call them something else.
+	A society whose total is larger than its register states it in
+	`landing.stat1.total`, and the live count is then shown under it.
 	The other three are the society's own to fill in or leave empty.
 	"""
 	s = "landing"
-	rows = [_block("landing.stat1.label", "Statistic 1, caption", s, 611, "VOLUNTEERS")]
+	rows = [
+		_block("landing.stat1.label", "Statistic 1, caption", s, 611, "volunteers"),
+		_block(
+			"landing.stat1.total",
+			"Statistic 1, all volunteers",
+			s,
+			610,
+			notes="The society's total, such as 314,000+, counting volunteers who are not registered here yet."
+			" Leave empty to lead with the number registered here.",
+		),
+		_block(
+			"landing.stat1.registered",
+			"Statistic 1, caption for those registered here",
+			s,
+			613,
+			"registered on this platform",
+		),
+		_block(
+			"landing.stat1.where",
+			"Statistic 1, where",
+			s,
+			612,
+			notes="Finishes the sentence after the caption, such as: across all 47 counties. Leave empty to show the caption alone.",
+		),
+	]
 
 	for i in range(2, 5):
 		base = 600 + i * 10
@@ -639,19 +740,18 @@ def _landing_events():
 	"""
 	s = "landing"
 	rows = [
-		_block("landing.events.heading", "Events section, heading", s, 700, "Upcoming public events"),
+		_block("landing.events.heading", "Events section, heading", s, 700, "Upcoming events"),
 		_block("landing.events.link", "Events section, link", s, 710, "All events", "#events"),
-		_block("landing.events.action", "Events section, card link", s, 712, "Details"),
+		_block("landing.events.action", "Events section, card link", s, 712, "View event"),
 		_block(
 			"landing.events.more",
 			"Events section, invitation",
 			s,
 			714,
-			"These are the ones open to everybody. Volunteers see the whole calendar, and can say"
-			" they are coming.",
+			"Sign up to see the full calendar.",
 			notes="Shown under the row to visitors who are not signed in.",
 		),
-		_block("landing.events.join", "Events section, invitation link", s, 716, "Become a volunteer"),
+		_block("landing.events.join", "Events section, invitation link", s, 716, "Create an account"),
 	]
 	for i in range(1, 4):
 		base = 720 + i * 10
@@ -685,16 +785,15 @@ def _landing_close():
 		"UNIVERSALITY",
 	)
 	rows = [
-		_block("landing.cta.heading", "Closing panel, heading", s, 800, "Ready when you are."),
+		_block("landing.cta.heading", "Closing panel, heading", s, 800, "Join us today"),
 		_block(
 			"landing.cta.body",
 			"Closing panel, paragraph",
 			s,
 			810,
-			"Register in five minutes. Your branch confirms your record, and {society|the Society}"
-			" gains one more person who shows up.",
+			"Create an account, then register as a volunteer or a member.",
 		),
-		_block("landing.cta.button", "Closing panel, button", s, 820, "Join us today", "/portal/join"),
+		_block("landing.cta.button", "Closing panel, button", s, 820, "Create an account", "/portal/join"),
 	]
 	for i, word in enumerate(principles, start=1):
 		rows.append(_block(f"landing.principle{i}", f"Fundamental principle {i}", s, 830 + i, word))

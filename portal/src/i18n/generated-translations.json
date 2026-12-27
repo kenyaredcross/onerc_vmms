@@ -2836,7 +2836,20 @@
     "Open in Google Maps": "Fungua katika Ramani za Google",
     "Open map": "Fungua ramani",
     "Open turn-by-turn directions": "Fungua maelekezo ya hatua kwa hatua",
-    "Directions": "Maelekezo"
+    "Directions": "Maelekezo",
+    "An administrator needs to add an event host first.": "Msimamizi anahitaji kuongeza mwenyeji wa tukio kwanza.",
+    "Check in": "Sajili kuwasili",
+    "Manage in Desk": "Simamia kwenye Desk",
+    "Open in Desk →": "Fungua kwenye Desk →",
+    "Past events": "Matukio yaliyopita",
+    "You can view events. County Coordinators create them.": "Unaweza kuona matukio. Waratibu wa Kaunti ndio huyaunda.",
+    "See memberships": "Angalia uanachama",
+    "View and register": "Tazama na ujisajili",
+    "View event": "Tazama tukio",
+    "You will complete your registration on the next page.": "Utakamilisha usajili wako kwenye ukurasa unaofuata.",
+    "across all 47 counties": "katika kaunti zote 47",
+    "registered on this platform": "waliosajiliwa kwenye mfumo huu",
+    "Show up for Kenya.": "Jitokeze kwa ajili ya Kenya."
   },
   "ar": {
     "% complete": "٪ مكتمل",
@@ -5675,7 +5688,20 @@
     "Open in Google Maps": "افتح في خرائط جوجل",
     "Open map": "افتح الخريطة",
     "Open turn-by-turn directions": "افتح الاتجاهات خطوة بخطوة",
-    "Directions": "الاتجاهات"
+    "Directions": "الاتجاهات",
+    "An administrator needs to add an event host first.": "يجب أن يضيف أحد المسؤولين جهة مستضيفة للفعالية أولاً.",
+    "Check in": "تسجيل الوصول",
+    "Manage in Desk": "الإدارة في Desk",
+    "Open in Desk →": "فتح في Desk ←",
+    "Past events": "الفعاليات السابقة",
+    "You can view events. County Coordinators create them.": "يمكنك عرض الفعاليات. منسقو المقاطعات هم من ينشئونها.",
+    "See memberships": "عرض العضويات",
+    "View and register": "عرض وتسجيل",
+    "View event": "عرض الفعالية",
+    "You will complete your registration on the next page.": "ستُكمل تسجيلك في الصفحة التالية.",
+    "across all 47 counties": "في جميع المقاطعات الـ47",
+    "registered on this platform": "مسجلون على هذه المنصة",
+    "Show up for Kenya.": "كن حاضرًا من أجل كينيا."
   },
   "pt": {
     "% complete": "% completo",
@@ -8514,7 +8540,20 @@
     "Open in Google Maps": "Abrir no Google Maps",
     "Open map": "Abrir mapa",
     "Open turn-by-turn directions": "Abra instruções passo a passo",
-    "Directions": "Direções"
+    "Directions": "Direções",
+    "An administrator needs to add an event host first.": "Um administrador precisa de adicionar primeiro um anfitrião do evento.",
+    "Check in": "Registar chegada",
+    "Manage in Desk": "Gerir no Desk",
+    "Open in Desk →": "Abrir no Desk →",
+    "Past events": "Eventos passados",
+    "You can view events. County Coordinators create them.": "Pode ver os eventos. Os Coordenadores do Condado criam-nos.",
+    "See memberships": "Ver filiações",
+    "View and register": "Ver e inscrever-se",
+    "View event": "Ver evento",
+    "You will complete your registration on the next page.": "Concluirá a sua inscrição na página seguinte.",
+    "across all 47 counties": "em todos os 47 condados",
+    "registered on this platform": "registados nesta plataforma",
+    "Show up for Kenya.": "Faça a sua parte pelo Quénia."
   },
   "fr": {
     "% complete": "% complet",
@@ -11353,6 +11392,19 @@
     "Open in Google Maps": "Ouvrir dans Google Maps",
     "Open map": "Ouvrir la carte",
     "Open turn-by-turn directions": "Ouvrir les itinéraires étape par étape",
-    "Directions": "Itinéraire"
+    "Directions": "Itinéraire",
+    "An administrator needs to add an event host first.": "Un administrateur doit d'abord ajouter un hôte d'événement.",
+    "Check in": "Enregistrer l'arrivée",
+    "Manage in Desk": "Gérer dans Desk",
+    "Open in Desk →": "Ouvrir dans Desk →",
+    "Past events": "Événements passés",
+    "You can view events. County Coordinators create them.": "Vous pouvez consulter les événements. Les coordinateurs de comté les créent.",
+    "See memberships": "Voir les adhésions",
+    "View and register": "Voir et s'inscrire",
+    "View event": "Voir l'événement",
+    "You will complete your registration on the next page.": "Vous terminerez votre inscription à la page suivante.",
+    "across all 47 counties": "dans les 47 comtés",
+    "registered on this platform": "inscrits sur cette plateforme",
+    "Show up for Kenya.": "Mobilisez-vous pour le Kenya."
   }
 }

@@ -1,12 +1,9 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import { useFrappeGetCall } from "frappe-react-sdk";
 
-import { ContentProvider } from "../content/ContentProvider";
 import { EditableText } from "../content/Editable";
 import { API, errorMessage } from "../lib/api";
-import { BrandLockup } from "../ui/brand";
-import { LanguageSwitcher } from "../i18n/LanguageSwitcher";
+import { PublicPage } from "../ui/PublicPage";
 import { Icon } from "../ui/icons";
 import { Empty, ErrorNote, PageHeading, Spinner, cx } from "../ui/primitives";
 
@@ -46,22 +43,9 @@ interface FaqCategory {
  */
 export default function Faq() {
 	return (
-		<ContentProvider surface="chrome,faq">
-			<div className="min-h-screen bg-canvas">
-				<header className="sticky top-0 z-30 border-b border-card-line bg-white/95 backdrop-blur">
-					<div className="mx-auto flex max-w-shell items-center justify-between gap-4 px-5 py-3">
-						<Link to="/">
-							<BrandLockup />
-						</Link>
-						<LanguageSwitcher />
-					</div>
-				</header>
-
-				<main className="mx-auto max-w-shell px-5 py-8">
-					<FaqBody />
-				</main>
-			</div>
-		</ContentProvider>
+		<PublicPage surface="chrome,faq">
+			<FaqBody />
+		</PublicPage>
 	);
 }
 

@@ -263,7 +263,7 @@ function PlanCard({
 					{row.is_lifetime
 						? "Paid once. It does not expire."
 						: row.duration_days
-							? `Runs for ${row.duration_days} days, then renews.`
+							? `Valid for ${row.duration_days} days.`
 							: "Renewable."}{" "}
 					{row.requires_approver
 						? "Your branch approves it first."

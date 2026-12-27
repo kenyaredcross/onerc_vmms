@@ -90,7 +90,7 @@ class TestRestoredReviewerDetails(RegistrationTestCase):
 		fixtures.grant_doctype_access("VMMS Member", role, permissions=("read",))
 		fixtures.grant_doctype_access("VMMS Membership", role, permissions=("read",))
 		viewer = fixtures.make_user("reviewer.unscoped.member", [role])
-		with fixtures.acting_as(viewer):
-			dossier = member_api.get_dossier(review["member"])
-		self.assertIsNone(dossier["identity"]["personal_details"])
-		self.assertEqual(dossier["memberships"], [])
+		# A member is readable only through a membership in the reader's area, so
+		# holding the doctype permission alone opens none of the file.
+		with fixtures.acting_as(viewer), self.assertRaises(frappe.PermissionError):
+			member_api.get_dossier(review["member"])

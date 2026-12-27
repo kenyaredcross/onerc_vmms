@@ -5,7 +5,9 @@ import { useFrappeGetCall } from "frappe-react-sdk";
 
 import { EditableText } from "../content/Editable";
 import { API, errorMessage } from "../lib/api";
-import { formatDate, formatDayMonth } from "../lib/format";
+import { formatClock, formatDate, formatDayMonth } from "../lib/format";
+import { EventPicture } from "../ui/EventPicture";
+import { useSession } from "../lib/session";
 import { Icon } from "../ui/icons";
 import {
 	Card as Panel,
@@ -194,7 +196,7 @@ function Attending() {
 											meta={
 												<>
 													{dateLine(row)}
-													{row.start_time && ` · ${row.start_time.slice(0, 5)}`}
+													{row.start_time && ` · ${formatClock(row.start_time)}`}
 													{(row.venue || row.medium) && ` · ${row.venue || row.medium}`}
 												</>
 											}
@@ -278,7 +280,7 @@ function Featured({ row, busy, onToggle }: { row: EventCard; busy: boolean; onTo
 						{[
 							dateLine(row),
 							row.start_time &&
-								`${row.start_time.slice(0, 5)}${row.end_time ? ` to ${row.end_time.slice(0, 5)}` : ""}`,
+								`${formatClock(row.start_time)}${row.end_time ? ` to ${formatClock(row.end_time)}` : ""}`,
 							row.venue || row.medium,
 						]
 							.filter(Boolean)
@@ -808,53 +810,7 @@ function Card({
 
 	return (
 		<article className="group relative flex flex-col overflow-hidden rounded-xl bg-white border border-card-line shadow-[0_1px_2px_rgba(30,50,73,0.025)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_2px_10px_rgba(30,50,73,0.07)]">
-			<div className="relative h-20 flex-none overflow-hidden sm:h-24">
-				{row.image ? (
-					<img
-						src={row.image}
-						alt=""
-						loading="lazy"
-						className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]"
-					/>
-				) : (
-					// No picture is ordinary: `card_image` and `banner_image` are both
-					// optional in Buzz. A branded panel is better than a broken image
-					// and better than a stock photograph this app invented.
-					<div
-						aria-hidden="true"
-						className="h-full w-full bg-gradient-to-br from-rail via-rail to-blue/70"
-					/>
-				)}
-
-				{/* Both overlays shrink with the band. At the previous size they took
-				    a third of an 80px image between them, which reads as a picture of
-				    two badges rather than a picture with two badges on it. */}
-				<div className="absolute left-3 top-3 rounded-lg bg-white/95 px-2.5 py-1.5 text-center border border-card-line shadow-[0_1px_2px_rgba(30,50,73,0.025)] backdrop-blur">
-					<div className="text-[13px] font-semibold leading-none text-ink">
-						{formatDayMonth(row.start_date).split(" ")[0] || "?"}
-					</div>
-					<div className="text-[8px] font-bold uppercase tracking-wider text-blue">
-						{formatDayMonth(row.start_date).split(" ")[1] || ""}
-					</div>
-				</div>
-
-				{row.category && (
-					<span className="absolute right-2.5 top-2.5 max-w-[60%] truncate rounded-full bg-rail/80 px-2 py-0.5 text-[9.5px] font-bold text-white backdrop-blur">
-						{row.category}
-					</span>
-				)}
-
-				{/* Only "Free", never a price. Whether a society is charging is the
-				    first thing somebody wants to know and it is published on Buzz's
-				    own page; what it costs is a ticket type, which is Buzz's and is
-				    not re-implemented here. Bottom-left, so it does not collide with
-				    the category chip opposite. */}
-				{row.free && (
-					<span className="absolute bottom-2.5 right-2.5 rounded-full bg-success-soft px-2 py-0.5 text-[9.5px] font-bold text-success">
-						Free
-					</span>
-				)}
-			</div>
+			<EventPicture row={row} className="h-20 sm:h-24" />
 
 			<div className="flex flex-1 flex-col p-4">
 				<h3 className="text-[14px] font-bold leading-snug text-ink transition group-hover:text-ink [overflow-wrap:anywhere]">
@@ -879,7 +835,7 @@ function Card({
 						<Icon.calendar size={13} className="mt-0.5 flex-none text-slate-faint" />
 						<dd className="min-w-0">
 							{dateLine(row)}
-							{row.start_time && ` · ${row.start_time.slice(0, 5)}`}
+							{row.start_time && ` · ${formatClock(row.start_time)}`}
 						</dd>
 					</div>
 					{(row.venue || row.medium) && (
@@ -959,7 +915,9 @@ function Card({
 /* ------------------------------------------------------------------ detail */
 
 /**
- * One event's own page.
+ * One event's own page, for somebody signed in and for a visitor alike. A
+ * visitor reads the same details and can register; telling a branch they are
+ * coming needs an account, so it is not offered to them.
  *
  * **Same records, same boundary, more room.** `vmmsx.api.events.detail` re-asks
  * `is_published` rather than trusting the docname somebody arrived with, so a
@@ -975,6 +933,7 @@ function Card({
  */
 export function Event() {
 	const { name = "" } = useParams();
+	const { isGuest } = useSession();
 
 	const { data, error, isLoading } = useFrappeGetCall<{
 		message: (EventCard & {
@@ -990,7 +949,7 @@ export function Event() {
 	return (
 		<>
 			<Link
-				to="/events"
+				to={isGuest ? "/#events" : "/events"}
 				className="mb-6 inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-ink hover:underline"
 			>
 				<Icon.back size={14} />
@@ -1032,7 +991,7 @@ export function Event() {
 					    the only value that breaks mid-token, and it is applied to text
 					    a *society* typed rather than to layout, so nothing that should
 					    stay on one line is affected. */}
-					<div className="mx-auto -mt-14 min-w-0 max-w-3xl rounded-2xl bg-white p-7 shadow-pop sm:p-9">
+					<div className="relative mx-auto -mt-14 min-w-0 max-w-3xl rounded-2xl bg-white p-7 shadow-pop sm:p-9">
 						{row.category && (
 							<span className="inline-block rounded-full bg-blue/10 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-blue-press">
 								{row.category}
@@ -1054,8 +1013,8 @@ export function Event() {
 								{dateLine(row)}
 								{row.start_time && (
 									<span className="block text-slate-faint">
-										{row.start_time.slice(0, 5)}
-										{row.end_time && ` to ${row.end_time.slice(0, 5)}`}
+										{formatClock(row.start_time)}
+										{row.end_time && ` to ${formatClock(row.end_time)}`}
 										{row.time_zone && ` · ${row.time_zone}`}
 									</span>
 								)}
@@ -1111,9 +1070,11 @@ export function Event() {
 							    Names are deliberately not here: saying yes tells the
 							    society, not every other volunteer. The full list lives
 							    in Buzz, behind the link below. */}
-							<Fact icon={<Icon.people size={16} />} label="Going">
-								<GoingLine going={row.going} />
-							</Fact>
+							{!isGuest && (
+								<Fact icon={<Icon.people size={16} />} label="Going">
+									<GoingLine going={row.going} />
+								</Fact>
+							)}
 						</dl>
 
 						{/* Buzz's own page copy for the event. Another app's authors, on
@@ -1136,11 +1097,13 @@ export function Event() {
 									<a href={row.href} className="movement-primary inline-flex items-center justify-center rounded-full bg-action px-6 py-3 text-[13.5px] font-bold text-white transition hover:bg-action-press">
 										Register for this event →
 									</a>
-									<p className="mt-2 text-[12px] text-muted">Buzz handles registration and confirms your place.</p>
-									<div className="mt-6 border-t border-card-line pt-5">
-										<p className="mb-3 text-[12px] font-semibold text-ink">Optional: let your branch know you plan to attend</p>
-										<Attend row={row} />
-									</div>
+									<p className="mt-2 text-[12px] text-muted">You will complete your registration on the next page.</p>
+									{!isGuest && (
+										<div className="mt-6 border-t border-card-line pt-5">
+											<p className="mb-3 text-[12px] font-semibold text-ink">Optional: let your branch know you plan to attend</p>
+											<Attend row={row} />
+										</div>
+									)}
 								</>
 							) : (
 								<p className="rounded-xl bg-surface px-4 py-3 text-[12.5px] italic text-slate-faint">
@@ -1256,7 +1219,7 @@ function Attend({ row }: { row: EventCard & { venue_address: string } }) {
 		: formatDate(row.start_date);
 
 	const time = row.start_time
-		? `${row.start_time.slice(0, 5)}${row.end_time ? ` to ${row.end_time.slice(0, 5)}` : ""}`
+		? `${formatClock(row.start_time)}${row.end_time ? ` to ${formatClock(row.end_time)}` : ""}`
 		: "";
 
 	const place = [row.venue, row.venue_address].filter(Boolean).join(", ");
