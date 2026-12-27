@@ -325,6 +325,30 @@ class TestShippedDefaults(IntegrationTestCase):
 				f"{key} ships a photograph with no alt text",
 			)
 
+	def test_a_replaced_photograph_reaches_a_site_still_showing_the_first_one(self):
+		"""And a society's own upload stays exactly where it was."""
+		from vmmsx.content.seeds import default_content
+		from vmmsx.patches import replace_landing_photographs as patch
+
+		doctype = patch.BLOCK_DOCTYPE
+		base = default_content.IMAGE_BASE
+		shipped, own = "landing.hero.image", "landing.card1.image"
+		frappe.db.set_value(
+			doctype, {"content_key": shipped}, "image", f"{base}/{patch.FIRST_SHIPPED[shipped]}"
+		)
+		frappe.db.set_value(doctype, {"content_key": own}, "image", "/files/our-own.jpg")
+
+		patch.execute()
+
+		filename, alt, credit = default_content.DEFAULT_IMAGES[shipped]
+		self.assertEqual(
+			frappe.db.get_value(
+				doctype, {"content_key": shipped}, ["image", "image_alt", "image_credit"]
+			),
+			(f"{base}/{filename}", alt, credit),
+		)
+		self.assertEqual(frappe.db.get_value(doctype, {"content_key": own}, "image"), "/files/our-own.jpg")
+
 	def test_no_shipped_photograph_path_names_a_country(self):
 		"""The same rule the wording follows, applied to the paths.
 

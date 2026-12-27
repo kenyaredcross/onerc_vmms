@@ -166,3 +166,7 @@ vmmsx.patches.title_existing_deployments
 # single Link, every held answer copied across, and the old field hidden. Every
 # profession search matches any of a person's professions.
 vmmsx.patches.install_profession_list
+
+# The landing page's seven photographs are Kenya Red Cross Society's own now.
+# Swapped only where a site still shows the picture this app first shipped.
+vmmsx.patches.replace_landing_photographs

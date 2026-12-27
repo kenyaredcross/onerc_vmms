@@ -354,47 +354,49 @@ IMAGE_BASE = "/assets/vmmsx/images/defaults"
 #:
 #: **The credit is the licence, and it is only as good as what was recorded.**
 #: Four slots put a credit on the screen — the landing hero, both photo bands,
-#: and the sign-in panel through `templates/includes/auth/panel.html`. Three
-#: pictures came with an attribution their terms require and carry it into those
-#: slots. The other five arrived with nothing written down, so the field is left
-#: empty for somebody who knows to fill in rather than filled with a guess: an
-#: invented attribution is worse than a missing one, and every template that
-#: draws a credit checks for it first, so a blank one prints nothing.
+#: and the sign-in panel through `templates/includes/auth/panel.html`. The seven
+#: landing pictures are Kenya Red Cross Society's own. A picture that arrived
+#: with nothing written down has its credit left empty for somebody who knows to
+#: fill in rather than filled with a guess: an invented attribution is worse
+#: than a missing one, and every template that draws a credit checks for it
+#: first, so a blank one prints nothing.
+#:
+#: The pictures these replaced stay on disk, because a site may still show one.
 DEFAULT_IMAGES = {
 	"landing.hero.image": (
-		"community-outreach.jpg",
-		"A volunteer sitting and talking with a boy on a low wall at the edge of a village",
-		"Neil Thomas / Safari Doctors · CC BY-SA 4.0",
+		"volunteer-community-day.jpg",
+		"A Red Cross volunteer sitting with a colleague, looking out at a community gathering",
+		"Kenya Red Cross Society",
 	),
 	"landing.card1.image": (
-		"first-aid-training.jpg",
-		"Three people practising chest compressions on training manikins",
-		"",
+		"volunteers-rescue.jpg",
+		"Two Red Cross responders in red helmets helping a man walk to safety",
+		"Kenya Red Cross Society",
 	),
 	"landing.card2.image": (
-		"health-clinic.jpg",
-		"A nurse reading notes beside a mother holding her baby on a clinic bed",
-		"",
+		"community-meeting.jpg",
+		"People at a community meeting in the shade of a tree",
+		"Kenya Red Cross Society",
 	),
 	"landing.card3.image": (
-		"training-manual.jpg",
-		"Two women reading a training manual together outdoors",
-		"",
+		"volunteers-water-tank.jpg",
+		"Red Cross volunteers pumping clean water into a community tank",
+		"Kenya Red Cross Society",
 	),
 	"landing.card4.image": (
-		"community-session.jpg",
-		"A facilitator leading a session with schoolchildren seated under a tent",
-		"",
+		"community-speaker.jpg",
+		"A man speaking to people gathered at a community meeting",
+		"Kenya Red Cross Society",
 	),
 	"landing.band1.image": (
-		"community-gathering.jpg",
-		"A large group seated in the shade of two trees at a community gathering",
-		"DFID · CC BY 2.0",
+		"volunteer-home-visit.jpg",
+		"A Red Cross volunteer in a red vest talking with a woman in a shelter",
+		"Kenya Red Cross Society",
 	),
 	"landing.band2.image": (
-		"ambulance.jpg",
-		"People waiting in a queue beside an ambulance parked under trees",
-		"U.S. Marine Corps · public domain",
+		"volunteers-distribution.jpg",
+		"Red Cross volunteers with a community waiting for supplies",
+		"Kenya Red Cross Society",
 	),
 	"login.panel.image": (
 		"lake-shore.jpg",
@@ -402,8 +404,8 @@ DEFAULT_IMAGES = {
 		"",
 	),
 	# The one picture used twice, and the choice is deliberate. This hero wants
-	# an uncluttered *left half* for the wording to sit on, and of the eight only
-	# this one has one — the rest put a face or a vehicle there. The two screens
+	# an uncluttered *left half* for the wording to sit on, and of the pictures
+	# here this one has one — the rest put a face or a vehicle there. The two screens
 	# are also never seen together: this is behind the sign-in, the landing band
 	# is in front of it.
 	"portal.home.hero.image": (
