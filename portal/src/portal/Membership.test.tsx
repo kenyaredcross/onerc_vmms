@@ -152,6 +152,34 @@ describe("a type the applicant is not eligible for", () => {
 	});
 });
 
+describe("joining a type for another age", () => {
+	it("is grey, and pressing it says why instead of opening the form", async () => {
+		reads.set(API.membershipTypes, {
+			types: [
+				plan("life-member", "Life Member", 5000),
+				{
+					...plan("youth-in-school", "Youth In School", 100),
+					requires_age_requirement: true,
+					lower_age_limit: 7,
+					upper_age_limit: 17,
+				},
+			],
+			declarations: [],
+		});
+		reads.set(API.myMemberships, []);
+		reads.set(API.myProfile, { date_of_birth: "1990-01-01" });
+		show();
+
+		expect(screen.getAllByRole("button", { name: "Join" })).toHaveLength(1);
+		const grey = screen.getByRole("button", { name: "Not open to you" });
+		expect(grey.getAttribute("aria-disabled")).toBe("true");
+
+		fireEvent.click(grey);
+		const popup = await screen.findByRole("dialog", { name: "Youth In School is not open to you" });
+		expect(popup.textContent).toMatch(/for ages 7 to 17\. You are \d+\./);
+	});
+});
+
 describe("a membership that can no longer change type", () => {
 	it("offers no switch once the server says no", () => {
 		reads.set(API.myMemberships, [

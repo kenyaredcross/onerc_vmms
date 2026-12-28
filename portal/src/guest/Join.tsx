@@ -39,8 +39,8 @@ import { LanguageSwitcher } from "../i18n/LanguageSwitcher";
 import { fileNameOf } from "../ui/FilePreview";
 import { selectedNode } from "../ui/GeoSelects";
 import { PlanCards } from "../ui/PlanCards";
+import { NotOpenPopup, ageOn, whyNotEligible } from "../ui/PlanEligibility";
 import { DeclarationCard } from "../ui/DeclarationCard";
-import { Modal } from "../portal/ui/overlays";
 import {
 	BackgroundFields,
 	backgroundDateGaps,
@@ -262,27 +262,6 @@ function blankGuardian(): GuardianConsent {
 		verification_method: null,
 		consent_evidence: null,
 	};
-}
-
-/**
- * Whole years old today, by the same arithmetic the server uses.
- *
- * Local rather than fetched, because the answer has to change while somebody is
- * still typing their date of birth — but it decides nothing on its own: it only
- * chooses whether to *draw* the guardian block. The rule that actually governs
- * an approval is `application.is_minor`, on the server, and this cannot widen
- * or narrow it.
- */
-function ageOn(dateOfBirth: string): number {
-	const born = new Date(dateOfBirth);
-	if (Number.isNaN(born.getTime())) return Number.POSITIVE_INFINITY;
-
-	const now = new Date();
-	const hadBirthday =
-		now.getMonth() > born.getMonth() ||
-		(now.getMonth() === born.getMonth() && now.getDate() >= born.getDate());
-
-	return now.getFullYear() - born.getFullYear() - (hadBirthday ? 0 : 1);
 }
 
 /** The same three, for the same reason: `relationship` is mandatory on the row. */
@@ -991,6 +970,15 @@ function JoinBody() {
 		}
 		setMembershipType(key);
 	};
+
+	// A type can also arrive already chosen, on a link or a saved draft, which
+	// never passes through `choosePlan`. The full form says so once the details
+	// are in; the one page has no later step to say it on, so it says it now.
+	useEffect(() => {
+		if (!quickMode || !chosenType || !whyNotEligible(chosenType, knownAge)) return;
+		setRuledOut(chosenType);
+		setMembershipType("");
+	}, [quickMode, chosenType, knownAge]);
 
 	const quickGaps = (): Gap[] => {
 		const gaps: Gap[] = [];
@@ -1997,19 +1985,7 @@ function JoinBody() {
 					/>
 				)}
 
-				<Modal
-					open={Boolean(ruledOut)}
-					onClose={() => setRuledOut(null)}
-					title={ruledOut ? `${ruledOut.membership_type_name} is not open to you` : ""}
-					footer={<Button onClick={() => setRuledOut(null)}>Choose another type</Button>}
-				>
-					{ruledOut && (
-						<div className="space-y-3 text-[13.5px] leading-relaxed text-slate-body">
-							<p className="font-semibold text-ink">{whyNotEligible(ruledOut, knownAge)}</p>
-							{ruledOut.description && <p>{ruledOut.description}</p>}
-						</div>
-					)}
-				</Modal>
+				<NotOpenPopup plan={ruledOut} age={knownAge} onClose={() => setRuledOut(null)} />
 
 				{!sessionLoading &&
 					!isGuest &&
@@ -2186,6 +2162,7 @@ function JoinBody() {
 													loading={types.isLoading}
 													selected={membershipType}
 													onSelect={choosePlan}
+													notOpen={(plan) => Boolean(whyNotEligible(plan, knownAge))}
 													columns={2}
 												/>
 											</div>
@@ -2788,18 +2765,6 @@ function usableChain(chain: GeoNode[], allowedLevels?: string[]): GeoNode[] {
 	);
 
 	return deepest === -1 ? chain : chain.slice(0, deepest + 1);
-}
-
-/**
- * Why somebody of `age` may not take `plan`, or null when they may (or when
- * their age is not known, which the server then decides).
- */
-function whyNotEligible(plan: PricedType, age: number | null): string | null {
-	if (!plan.requires_age_requirement || age === null) return null;
-	const lower = plan.lower_age_limit ?? 0;
-	const upper = plan.upper_age_limit ?? 150;
-	if (age >= lower && age <= upper) return null;
-	return `${plan.membership_type_name} is for ages ${lower} to ${upper}. You are ${age}.`;
 }
 
 function labelsFor(
@@ -5087,6 +5052,7 @@ function QuickMembership({
 									types={plans}
 									loading={plansLoading}
 									selected={chosen?.membership_type ?? null}
+									notOpen={(plan) => Boolean(whyNotEligible(plan, age))}
 									onSelect={(key) => {
 										onChoose(key);
 										setChoosing(false);

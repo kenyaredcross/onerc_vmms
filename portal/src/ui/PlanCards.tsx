@@ -38,6 +38,7 @@ export function PlanCards({
 	selected,
 	onSelect,
 	actionLabel = "Select plan",
+	notOpen,
 	held,
 	empty,
 	columns = 3,
@@ -50,6 +51,11 @@ export function PlanCards({
 	selected?: string | null;
 	onSelect?: (membershipType: string) => void;
 	actionLabel?: string;
+	/**
+	 * Types this person may not take, such as one for another age. The button is
+	 * grey and the card still pressable: `onSelect` is where the caller says why.
+	 */
+	notOpen?: (plan: PricedType) => boolean;
 	/** Type keys this person already holds, marked rather than hidden. */
 	held?: string[];
 	empty?: ReactNode;
@@ -115,6 +121,7 @@ export function PlanCards({
 					selected={selected === row.membership_type}
 					onSelect={onSelect}
 					actionLabel={actionLabel}
+					notOpen={notOpen?.(row) ?? false}
 					held={held?.includes(row.membership_type) ?? false}
 					action={action}
 					footer={footer}
@@ -177,6 +184,7 @@ function PlanCard({
 	selected,
 	onSelect,
 	actionLabel,
+	notOpen,
 	held,
 	action,
 	footer,
@@ -189,6 +197,7 @@ function PlanCard({
 	selected: boolean;
 	onSelect?: (membershipType: string) => void;
 	actionLabel: string;
+	notOpen: boolean;
 	held: boolean;
 	action?: (plan: PricedType) => ReactNode;
 	footer?: (plan: PricedType) => ReactNode;
@@ -206,6 +215,7 @@ function PlanCard({
 				? {
 						type: "button" as const,
 						...(choosing ? { role: "radio", "aria-checked": selected } : {}),
+						"aria-disabled": notOpen || undefined,
 						onClick: () => onSelect(row.membership_type),
 					}
 				: {})}
@@ -221,7 +231,8 @@ function PlanCard({
 					: held
 						? "border-rail shadow-[0_16px_40px_rgba(1,30,65,0.12)] lg:-mt-3 lg:pb-7"
 						: "border-card-line shadow-[0_1px_2px_rgba(30,50,73,0.025)]",
-				onSelect && !selected && "hover:-translate-y-0.5 hover:shadow-pop",
+				onSelect && !selected && !notOpen && "hover:-translate-y-0.5 hover:shadow-pop",
+				notOpen && "cursor-not-allowed",
 			)}
 		>
 			{held && (
@@ -276,13 +287,17 @@ function PlanCard({
 							"mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-lg px-4 py-2.5 text-[12.5px] font-bold transition",
 							selected
 								? "bg-blue text-white"
-								: "border border-card-line bg-white text-slate-strong group-hover:border-blue group-hover:text-ink",
+								: notOpen
+									? "cursor-not-allowed bg-card-line text-muted"
+									: "border border-card-line bg-white text-slate-strong group-hover:border-blue group-hover:text-ink",
 						)}
 					>
 						{selected ? (
 							<>
 								<Tick size={12} /> Selected
 							</>
+						) : notOpen ? (
+							"Not open to you"
 						) : (
 							<>
 								{actionLabel} <span aria-hidden="true">→</span>

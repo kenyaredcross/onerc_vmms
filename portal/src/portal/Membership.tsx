@@ -9,6 +9,7 @@ import { branchPath, formatDate, formatMoney } from "../lib/format";
 import { Icon } from "../ui/icons";
 import { PhonePayment } from "../ui/PhonePayment";
 import { PlanCards, planPrice } from "../ui/PlanCards";
+import { NotOpenButton, NotOpenPopup, ageOn, whyNotEligible } from "../ui/PlanEligibility";
 import { HolderCard } from "./Profile";
 import { ProofOfMembership } from "./ProofOfMembership";
 import {
@@ -69,17 +70,14 @@ export default function Membership() {
 		message: { types: PricedType[]; declarations: Declaration[] };
 	}>(API.membershipTypes, undefined, "portal:membership_types");
 
-	// Read only once somebody opens the proof form: the page's ordinary job is
-	// listing memberships, and the identity block is the one thing on it that
-	// needs the person's own record.
 	const [detail, setDetail] = useState<PricedType | null>(null);
 	const [proving, setProving] = useState<PricedType | null>(null);
 
-	const profile = useFrappeGetCall<{ message: RedProfile }>(
-		API.myProfile,
-		undefined,
-		proving ? "portal:my_profile" : null,
-	);
+	// The proof form shows their details, and the plans need their age.
+	const profile = useFrappeGetCall<{ message: RedProfile }>(API.myProfile, undefined, "portal:my_profile");
+	const born = profile.data?.message?.date_of_birth;
+	const age = born ? ageOn(born) : null;
+	const [ruledOut, setRuledOut] = useState<PricedType | null>(null);
 
 	const rows = data?.message ?? [];
 	const priced = types.data?.message?.types ?? [];
@@ -192,8 +190,10 @@ export default function Membership() {
 								<span className="grid min-h-[38px] place-items-center rounded-lg bg-white text-[12.5px] font-semibold text-muted">
 									Your choice
 								</span>
+							) : whyNotEligible(plan, age) ? (
+								<NotOpenButton plan={plan} onPress={setRuledOut} />
 							) : !switchable.switchable_types?.includes(plan.membership_type) ? (
-								// Outside this person's age, or closed to new members:
+								// Closed to new members, or an age this page does not know:
 								// the server's list, so nothing is offered it would refuse.
 								<span className="grid min-h-[38px] place-items-center rounded-lg bg-white px-2 text-center text-[12px] font-semibold text-muted">
 									Not open to you
@@ -212,6 +212,8 @@ export default function Membership() {
 							<span className="grid min-h-[38px] place-items-center rounded-lg bg-white text-[12.5px] font-semibold text-muted">
 								Application in
 							</span>
+						) : whyNotEligible(plan, age) ? (
+							<NotOpenButton plan={plan} onPress={setRuledOut} />
 						) : (
 							<Button className="w-full" onClick={() => join(plan.membership_type)}>
 								{/* The concept says "Join" whether or not the type is
@@ -247,6 +249,8 @@ export default function Membership() {
 						</>
 					)}
 				/>
+
+				<NotOpenPopup plan={ruledOut} age={age} onClose={() => setRuledOut(null)} />
 
 				{switchFailure && (
 					<div className="mt-4">
