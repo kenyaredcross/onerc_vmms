@@ -3898,7 +3898,7 @@ function DeclarationStep({
 					options={options.skills}
 					selected={skills}
 					onToggle={toggle(skills, onSkills)}
-					placeholder="Search skills"
+					placeholder="Type to search skills"
 					empty="This society has not configured any skills yet."
 				/>
 			</FieldSet>
@@ -3911,7 +3911,7 @@ function DeclarationStep({
 					options={options.languages}
 					selected={languages}
 					onToggle={toggle(languages, onLanguages)}
-					placeholder="Search languages"
+					placeholder="Type to search languages"
 					empty="This site has no languages configured yet."
 				/>
 			</FieldSet>
@@ -3924,7 +3924,7 @@ function DeclarationStep({
 					options={options.motivations}
 					selected={motivations}
 					onToggle={toggle(motivations, onMotivations)}
-					placeholder="Search motivations"
+					placeholder="Type to search motivations"
 					empty="This society has not configured any motivations yet."
 				/>
 			</FieldSet>

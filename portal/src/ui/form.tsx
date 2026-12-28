@@ -338,6 +338,27 @@ function Chevron() {
 
 /* --------------------------------------------------------------- combo box */
 
+/** Roughly what an open list shows before it has to scroll. */
+const ROWS_IN_VIEW = 5;
+
+/**
+ * The line above an open list saying that it can be searched.
+ *
+ * Without it somebody reads the rows in view, does not see theirs, and
+ * concludes the option does not exist. It sits outside the scrolling part so it
+ * cannot be scrolled away, and goes once they are typing.
+ */
+function SearchHint({ id }: { id: string }) {
+	return (
+		<p
+			id={id}
+			className="border-b border-card-line bg-surface px-3.5 py-2 text-[12px] font-semibold text-slate-strong"
+		>
+			Can't see yours? Type above to search the full list.
+		</p>
+	);
+}
+
 /**
  * A type-to-filter single select, for a list too long to scroll.
  *
@@ -351,7 +372,7 @@ export function Combo({
 	value,
 	onChange,
 	options,
-	placeholder = "Start typing…",
+	placeholder = "Type to search…",
 }: {
 	id?: string;
 	value: string;
@@ -367,9 +388,11 @@ export function Combo({
 
 	const matches = useMemo(() => {
 		const needle = query.trim().toLowerCase();
-		const pool = needle ? options.filter((o) => o.toLowerCase().includes(needle)) : options;
-		return pool.slice(0, 60);
+		// Never cut short: a list that stops at the sixtieth country tells
+		// everybody after it that theirs is missing.
+		return needle ? options.filter((o) => o.toLowerCase().includes(needle)) : options;
 	}, [options, query]);
+	const hinting = open && !query.trim() && options.length > ROWS_IN_VIEW;
 
 	// Clicking anywhere else closes the list and throws away the half-typed
 	// filter, so re-opening starts from the whole list rather than from whatever
@@ -402,6 +425,7 @@ export function Combo({
 				aria-expanded={open}
 				aria-controls={listId}
 				aria-autocomplete="list"
+				aria-describedby={hinting ? `${listId}-hint` : undefined}
 				className={cx(CONTROL, "pl-3 pr-9")}
 				value={open ? query : value}
 				placeholder={value || placeholder}
@@ -431,37 +455,40 @@ export function Combo({
 			<Chevron />
 
 			{open && (
-				<ul
-					id={listId}
-					role="listbox"
-					className="absolute z-20 mt-1.5 max-h-60 w-full overflow-y-auto rounded-xl border border-card-line bg-white py-1 shadow-pop"
-				>
-					{matches.length === 0 && (
-						<li className="px-3.5 py-2.5 text-[12.5px] text-slate-faint">Nothing matches.</li>
-					)}
-					{matches.map((option, index) => (
-						// The li carries no role of its own: a listbox's children must be
-						// options, and an implicit listitem between them is exactly the
-						// kind of thing a screen reader announces wrongly.
-						<li key={option} role="none">
-							<button
-								type="button"
-								role="option"
-								aria-selected={option === value}
-								onMouseEnter={() => setActive(index)}
-								onClick={() => choose(option)}
-								className={cx(
-									"flex w-full items-center justify-between px-3.5 py-2 text-left text-[13px]",
-									index === active ? "bg-surface text-ink" : "text-slate-strong",
-									option === value && "font-bold text-ink",
-								)}
-							>
-								{option}
-								{option === value && <Tick className="text-ink" />}
-							</button>
-						</li>
-					))}
-				</ul>
+				<div className="absolute z-20 mt-1.5 w-full overflow-hidden rounded-xl border border-card-line bg-white shadow-pop">
+					{hinting && <SearchHint id={`${listId}-hint`} />}
+					<ul
+						id={listId}
+						role="listbox"
+						className="max-h-60 overflow-y-auto py-1"
+					>
+						{matches.length === 0 && (
+							<li className="px-3.5 py-2.5 text-[12.5px] text-slate-faint">Nothing matches.</li>
+						)}
+						{matches.map((option, index) => (
+							// The li carries no role of its own: a listbox's children must be
+							// options, and an implicit listitem between them is exactly the
+							// kind of thing a screen reader announces wrongly.
+							<li key={option} role="none">
+								<button
+									type="button"
+									role="option"
+									aria-selected={option === value}
+									onMouseEnter={() => setActive(index)}
+									onClick={() => choose(option)}
+									className={cx(
+										"flex w-full items-center justify-between px-3.5 py-2 text-left text-[13px]",
+										index === active ? "bg-surface text-ink" : "text-slate-strong",
+										option === value && "font-bold text-ink",
+									)}
+								>
+									{option}
+									{option === value && <Tick className="text-ink" />}
+								</button>
+							</li>
+						))}
+					</ul>
+				</div>
 			)}
 		</div>
 	);
@@ -598,8 +625,15 @@ export function MultiCombo({
 	const matches = useMemo(() => {
 		const needle = query.trim().toLowerCase();
 		if (!needle) return options;
-		return options.filter((option) => option.label.toLowerCase().includes(needle));
+		// The description counts too, so "computers" finds IT. Names come first.
+		const named = options.filter((option) => option.label.toLowerCase().includes(needle));
+		const described = options.filter(
+			(option) =>
+				!named.includes(option) && option.description?.toLowerCase().includes(needle),
+		);
+		return [...named, ...described];
 	}, [options, query]);
+	const hinting = open && !query.trim() && options.length > ROWS_IN_VIEW;
 
 	useEffect(() => {
 		if (!open) return;
@@ -674,6 +708,7 @@ export function MultiCombo({
 					aria-expanded={open}
 					aria-controls={listId}
 					aria-autocomplete="list"
+					aria-describedby={hinting ? `${listId}-hint` : undefined}
 					aria-label={label}
 					aria-required={required}
 					className={cx(CONTROL, "form-search-input pl-9 pr-3")}
@@ -706,63 +741,66 @@ export function MultiCombo({
 				/>
 
 				{open && (
-					<ul
-						id={listId}
-						role="listbox"
-						aria-multiselectable="true"
-						className="absolute z-20 mt-1.5 max-h-64 w-full overflow-y-auto rounded-xl border border-card-line bg-white py-1 shadow-pop"
-					>
-						{matches.length === 0 && (
-							<li className="px-3.5 py-3 text-[12.5px] leading-relaxed text-slate-faint">
-								Nothing matches “{query.trim()}”. Your branch can add it to the list.
-							</li>
-						)}
+					<div className="absolute z-20 mt-1.5 w-full overflow-hidden rounded-xl border border-card-line bg-white shadow-pop">
+						{hinting && <SearchHint id={`${listId}-hint`} />}
+						<ul
+							id={listId}
+							role="listbox"
+							aria-multiselectable="true"
+							className="max-h-64 overflow-y-auto py-1"
+						>
+							{matches.length === 0 && (
+								<li className="px-3.5 py-3 text-[12.5px] leading-relaxed text-slate-faint">
+									Nothing matches “{query.trim()}”. Your branch can add it to the list.
+								</li>
+							)}
 
-						{matches.map((option, index) => {
-							const on = selected.includes(option.key);
+							{matches.map((option, index) => {
+								const on = selected.includes(option.key);
 
-							return (
-								<li key={option.key} role="none">
-									<button
-										type="button"
-										role="option"
-										aria-selected={on}
-										onMouseEnter={() => setActive(index)}
-										onClick={() => pick(option.key)}
-										className={cx(
-											"flex w-full items-start gap-2.5 px-3.5 py-2 text-left",
-											index === active && "bg-surface",
-										)}
-									>
-										<span
+								return (
+									<li key={option.key} role="none">
+										<button
+											type="button"
+											role="option"
+											aria-selected={on}
+											onMouseEnter={() => setActive(index)}
+											onClick={() => pick(option.key)}
 											className={cx(
-												"mt-px grid h-4 w-4 flex-none place-items-center rounded-[4px] border transition",
-												on ? "border-blue bg-blue" : "border-card-line bg-white",
+												"flex w-full items-start gap-2.5 px-3.5 py-2 text-left",
+												index === active && "bg-surface",
 											)}
-											aria-hidden="true"
 										>
-											{on && <Tick className="text-white" size={10} />}
-										</span>
-										<span className="min-w-0">
 											<span
 												className={cx(
-													"block text-[13px]",
-													on ? "font-semibold text-ink" : "text-slate-strong",
+													"mt-px grid h-4 w-4 flex-none place-items-center rounded-[4px] border transition",
+													on ? "border-blue bg-blue" : "border-card-line bg-white",
 												)}
+												aria-hidden="true"
 											>
-												{option.label}
+												{on && <Tick className="text-white" size={10} />}
 											</span>
-											{option.description && (
-												<span className="mt-0.5 block text-[11.5px] leading-relaxed text-slate-faint">
-													{option.description}
+											<span className="min-w-0">
+												<span
+													className={cx(
+														"block text-[13px]",
+														on ? "font-semibold text-ink" : "text-slate-strong",
+													)}
+												>
+													{option.label}
 												</span>
-											)}
-										</span>
-									</button>
-								</li>
-							);
-						})}
-					</ul>
+												{option.description && (
+													<span className="mt-0.5 block text-[11.5px] leading-relaxed text-slate-faint">
+														{option.description}
+													</span>
+												)}
+											</span>
+										</button>
+									</li>
+								);
+							})}
+						</ul>
+					</div>
 				)}
 			</div>
 

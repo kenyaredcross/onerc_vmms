@@ -360,7 +360,7 @@ export function DisabilityQuestion({
 										: [...disabilities, key],
 								)
 							}
-							placeholder="Search disability types"
+							placeholder="Type to search disability types"
 							empty="This society has not configured a list to choose from."
 						/>
 					</div>

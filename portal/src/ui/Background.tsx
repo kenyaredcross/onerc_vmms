@@ -585,7 +585,7 @@ export function BackgroundFields({
 							options={professions}
 							selected={chosenProfessions}
 							onToggle={onProfession}
-							placeholder="Search professions"
+							placeholder="Type to search professions"
 						/>
 						<p className="mt-2 text-[12px] leading-relaxed text-muted">
 							{atProfessionLimit

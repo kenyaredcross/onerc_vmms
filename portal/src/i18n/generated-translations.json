@@ -2878,7 +2878,14 @@
     "Waiting for your reply": "Inasubiri jibu lako",
     "What do you need help with?": "Unahitaji msaada gani?",
     "You cannot reply to a closed ticket.": "Huwezi kujibu tiketi iliyofungwa.",
-    "Your tickets and the replies to them appear here.": "Tiketi zako na majibu yake huonekana hapa."
+    "Your tickets and the replies to them appear here.": "Tiketi zako na majibu yake huonekana hapa.",
+    "Type to search…": "Andika ili kutafuta…",
+    "Type to search skills": "Andika ili kutafuta ujuzi",
+    "Type to search languages": "Andika ili kutafuta lugha",
+    "Type to search motivations": "Andika ili kutafuta motisha",
+    "Type to search disability types": "Andika ili kutafuta aina za ulemavu",
+    "Type to search professions": "Andika ili kutafuta taaluma",
+    "Can't see yours? Type above to search the full list.": "Huoni unachotafuta? Andika hapo juu ili kutafuta kwenye orodha yote."
   },
   "ar": {
     "% complete": "٪ مكتمل",
@@ -5759,7 +5766,14 @@
     "Waiting for your reply": "بانتظار ردك",
     "What do you need help with?": "بماذا تحتاج إلى المساعدة؟",
     "You cannot reply to a closed ticket.": "لا يمكنك الرد على تذكرة مغلقة.",
-    "Your tickets and the replies to them appear here.": "تظهر هنا تذاكرك والردود عليها."
+    "Your tickets and the replies to them appear here.": "تظهر هنا تذاكرك والردود عليها.",
+    "Type to search…": "اكتب للبحث…",
+    "Type to search skills": "اكتب للبحث عن المهارات",
+    "Type to search languages": "اكتب للبحث عن اللغات",
+    "Type to search motivations": "اكتب للبحث عن الدوافع",
+    "Type to search disability types": "اكتب للبحث عن أنواع الإعاقة",
+    "Type to search professions": "اكتب للبحث عن المهن",
+    "Can't see yours? Type above to search the full list.": "لا تجد خيارك؟ اكتب في الأعلى للبحث في القائمة الكاملة."
   },
   "pt": {
     "% complete": "% completo",
@@ -8640,7 +8654,14 @@
     "Waiting for your reply": "À espera da sua resposta",
     "What do you need help with?": "Em que precisa de ajuda?",
     "You cannot reply to a closed ticket.": "Não pode responder a um pedido fechado.",
-    "Your tickets and the replies to them appear here.": "Os seus pedidos e as respostas aparecem aqui."
+    "Your tickets and the replies to them appear here.": "Os seus pedidos e as respostas aparecem aqui.",
+    "Type to search…": "Escreva para pesquisar…",
+    "Type to search skills": "Escreva para pesquisar competências",
+    "Type to search languages": "Escreva para pesquisar idiomas",
+    "Type to search motivations": "Escreva para pesquisar motivações",
+    "Type to search disability types": "Escreva para pesquisar tipos de deficiência",
+    "Type to search professions": "Escreva para pesquisar profissões",
+    "Can't see yours? Type above to search the full list.": "Não encontra a sua opção? Escreva acima para pesquisar a lista completa."
   },
   "fr": {
     "% complete": "% complet",
@@ -11521,6 +11542,13 @@
     "Waiting for your reply": "En attente de votre réponse",
     "What do you need help with?": "Pour quoi avez-vous besoin d’aide ?",
     "You cannot reply to a closed ticket.": "Vous ne pouvez pas répondre à un ticket fermé.",
-    "Your tickets and the replies to them appear here.": "Vos tickets et leurs réponses apparaissent ici."
+    "Your tickets and the replies to them appear here.": "Vos tickets et leurs réponses apparaissent ici.",
+    "Type to search…": "Tapez pour rechercher…",
+    "Type to search skills": "Tapez pour rechercher des compétences",
+    "Type to search languages": "Tapez pour rechercher des langues",
+    "Type to search motivations": "Tapez pour rechercher des motivations",
+    "Type to search disability types": "Tapez pour rechercher des types de handicap",
+    "Type to search professions": "Tapez pour rechercher des métiers",
+    "Can't see yours? Type above to search the full list.": "Vous ne trouvez pas votre option ? Tapez ci-dessus pour rechercher dans toute la liste."
   }
 }
