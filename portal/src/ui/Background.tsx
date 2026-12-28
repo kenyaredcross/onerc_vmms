@@ -1,4 +1,4 @@
-import { type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import type {
 	DeclaredCertificationRow,
@@ -555,24 +555,18 @@ export function BackgroundFields({
 					{profiles && onProfiles && (
 						<>
 							<Field label="LinkedIn profile" htmlFor="bg-linkedin">
-								<TextInput
-									id="bg-linkedin"
+								<ProfileLinkInput
+									site="linkedin"
 									value={profiles.linkedin}
 									onChange={(next) => onProfiles({ linkedin: next })}
-									placeholder="https://linkedin.com/in/your-profile"
-									invalid={!isProfileLink(profiles.linkedin)}
 								/>
-								<LinkProblem when={!isProfileLink(profiles.linkedin)} />
 							</Field>
 							<Field label="GitHub profile" htmlFor="bg-github">
-								<TextInput
-									id="bg-github"
+								<ProfileLinkInput
+									site="github"
 									value={profiles.github}
 									onChange={(next) => onProfiles({ github: next })}
-									placeholder="https://github.com/username"
-									invalid={!isProfileLink(profiles.github)}
 								/>
-								<LinkProblem when={!isProfileLink(profiles.github)} />
 							</Field>
 						</>
 					)}
@@ -1239,24 +1233,69 @@ export interface ProfileLinks {
 	github: string;
 }
 
-/** Empty, or a web address. The server accepts only http and https. */
-export function isProfileLink(value: string): boolean {
-	return !value.trim() || /^https?:\/\/[^\s]+$/i.test(value.trim());
+/**
+ * What each address has to look like. The server holds the same two patterns
+ * (`registration/services/parity.py`), so change them together.
+ *
+ * LinkedIn serves people under country hosts (`ke.linkedin.com`) and an older
+ * `/pub/` path. A GitHub profile is the username alone, so a repository is not one.
+ */
+const PROFILE_LINKS: Record<keyof ProfileLinks, { pattern: RegExp; example: string; problem: string }> = {
+	linkedin: {
+		pattern: /^https?:\/\/([a-z0-9-]+\.)?linkedin\.com\/(mwlite\/)?(in|pub)\/[^\s/?#]+([/?#]\S*)?$/i,
+		example: "https://linkedin.com/in/your-profile",
+		problem: "Enter a LinkedIn profile link, like https://linkedin.com/in/your-profile",
+	},
+	github: {
+		pattern: /^https?:\/\/(www\.)?github\.com\/[a-z0-9][a-z0-9-]{0,38}\/?([?#]\S*)?$/i,
+		example: "https://github.com/username",
+		problem: "Enter a GitHub profile link, like https://github.com/username",
+	},
+};
+
+/** Empty, or a profile on the site the field asks for. */
+export function isProfileLink(site: keyof ProfileLinks, value: string): boolean {
+	return !value.trim() || PROFILE_LINKS[site].pattern.test(value.trim());
 }
 
-function LinkProblem({ when }: { when: boolean }) {
-	if (!when) return null;
+/** One address. The problem waits until they leave the box, not while they type. */
+function ProfileLinkInput({
+	site,
+	value,
+	onChange,
+}: {
+	site: keyof ProfileLinks;
+	value: string;
+	onChange: (value: string) => void;
+}) {
+	const [left, setLeft] = useState(Boolean(value));
+	const { example, problem } = PROFILE_LINKS[site];
+	const wrong = left && !isProfileLink(site, value);
+	const id = `bg-${site}`;
+
 	return (
-		<p role="alert" className="mt-1.5 text-[11.5px] leading-relaxed text-danger">
-			Enter the full address, starting with https://
-		</p>
+		<div onBlur={() => setLeft(true)}>
+			<TextInput
+				id={id}
+				value={value}
+				onChange={onChange}
+				placeholder={example}
+				invalid={wrong}
+				describedBy={wrong ? `${id}-problem` : undefined}
+			/>
+			{wrong && (
+				<p id={`${id}-problem`} role="alert" className="mt-1.5 text-[11.5px] leading-relaxed text-danger">
+					{problem}
+				</p>
+			)}
+		</div>
 	);
 }
 
 /** The profile links that would be refused, as the gaps a step reports. */
 export function profileLinkGaps(links: ProfileLinks): Array<{ anchor: string; note: string }> {
 	const gaps: Array<{ anchor: string; note: string }> = [];
-	if (!isProfileLink(links.linkedin)) gaps.push({ anchor: "bg-linkedin", note: "Enter your LinkedIn profile as a full address" });
-	if (!isProfileLink(links.github)) gaps.push({ anchor: "bg-github", note: "Enter your GitHub profile as a full address" });
+	if (!isProfileLink("linkedin", links.linkedin)) gaps.push({ anchor: "bg-linkedin", note: "Enter a valid LinkedIn profile link" });
+	if (!isProfileLink("github", links.github)) gaps.push({ anchor: "bg-github", note: "Enter a valid GitHub profile link" });
 	return gaps;
 }

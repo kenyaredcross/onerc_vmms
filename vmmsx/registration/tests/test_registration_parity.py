@@ -104,6 +104,25 @@ class TestRegistrationParity(unittest.TestCase):
 			{"github": "https://github.com/example"},
 		)
 
+	def test_social_links_belong_to_the_site_asked_for(self):
+		for key, value in [
+			("linkedin", "https://ke.linkedin.com/in/example/?utm_source=share"),
+			("linkedin", "http://www.linkedin.com/pub/example/1/2/3"),
+			("github", "https://www.github.com/example/"),
+		]:
+			with self.subTest(value=value):
+				self.assertEqual(parity.normalise_personal_details({key: value}), {key: value})
+		for key, value in [
+			("linkedin", "https://github.com/example"),
+			("linkedin", "https://linkedin.com/company/example"),
+			("linkedin", "https://linkedin.com.evil.test/in/example"),
+			("github", "https://linkedin.com/in/example"),
+			("github", "https://github.com/example/repo"),
+			("github", "https://github.com@evil.test/example"),
+		]:
+			with self.subTest(value=value), self.assertRaises(ValueError):
+				parity.normalise_personal_details({key: value})
+
 	def test_document_table_preserves_type_name_and_file_but_strips_privileged_fields(self):
 		values = {
 			"supporting_documents": [

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("frappe-react-sdk", async (importOriginal) => {
@@ -90,7 +90,35 @@ describe("professional profiles", () => {
 		expect(screen.getByLabelText("LinkedIn profile")).toBeTruthy();
 		expect(screen.getByPlaceholderText("https://github.com/username")).toBeTruthy();
 		expect(screen.getByLabelText("Professions")).toBeTruthy();
-		expect(screen.getByText("Enter the full address, starting with https://")).toBeTruthy();
+		expect(screen.getByText(/^Enter a LinkedIn profile link/)).toBeTruthy();
 		expect(profileLinkGaps({ linkedin: "linkedin.com/in/asha", github: "" }).map((gap) => gap.anchor)).toEqual(["bg-linkedin"]);
+	});
+
+	it("accepts only a profile on the site each field asks for", async () => {
+		const { isProfileLink } = await import("./Background");
+		const accepted = {
+			linkedin: ["", "https://linkedin.com/in/asha", " https://ke.linkedin.com/in/asha-m/?utm_source=share ", "http://www.linkedin.com/pub/asha/1/2/3"],
+			github: ["", "https://github.com/asha", "https://www.github.com/asha-m/"],
+		};
+		const refused = {
+			linkedin: ["https://github.com/asha", "https://linkedin.com", "https://linkedin.com/company/x", "https://linkedin.com.evil.test/in/asha", "https://evil.test/linkedin.com/in/asha", "https://notlinkedin.com/in/asha"],
+			github: ["https://linkedin.com/in/asha", "https://github.com/", "https://github.com/asha/repo", "https://github.com@evil.test/asha"],
+		};
+		for (const site of ["linkedin", "github"] as const) {
+			for (const value of accepted[site]) expect(isProfileLink(site, value), value).toBe(true);
+			for (const value of refused[site]) expect(isProfileLink(site, value), value).toBe(false);
+		}
+	});
+
+	it("waits until the box is left before saying a link is wrong", async () => {
+		const { BackgroundFields } = await import("./Background");
+		const draw = (github: string) => (
+			<BackgroundFields value={emptyBackground()} onChange={() => {}} profiles={{ linkedin: "", github }} onProfiles={() => {}} />
+		);
+		const { rerender } = render(draw(""));
+		rerender(draw("https://git"));
+		expect(screen.queryByRole("alert")).toBeNull();
+		fireEvent.blur(screen.getByLabelText("GitHub profile"));
+		expect(screen.getByRole("alert").textContent).toMatch(/GitHub profile link/);
 	});
 });

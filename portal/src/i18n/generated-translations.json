@@ -2409,9 +2409,6 @@
     "Professional profiles": "Wasifu wa kitaaluma",
     "LinkedIn profile": "Wasifu wa LinkedIn",
     "GitHub profile": "Wasifu wa GitHub",
-    "Enter the full address, starting with https://": "Andika anwani kamili, ikianza na https://",
-    "Enter your LinkedIn profile as a full address": "Andika wasifu wako wa LinkedIn kama anwani kamili",
-    "Enter your GitHub profile as a full address": "Andika wasifu wako wa GitHub kama anwani kamili",
     "Document type": "Aina ya hati",
     "Show activity": "Onyesha shughuli",
     "Danger zone": "Eneo la hatari",
@@ -2885,7 +2882,11 @@
     "Type to search motivations": "Andika ili kutafuta motisha",
     "Type to search disability types": "Andika ili kutafuta aina za ulemavu",
     "Type to search professions": "Andika ili kutafuta taaluma",
-    "Can't see yours? Type above to search the full list.": "Huoni unachotafuta? Andika hapo juu ili kutafuta kwenye orodha yote."
+    "Can't see yours? Type above to search the full list.": "Huoni unachotafuta? Andika hapo juu ili kutafuta kwenye orodha yote.",
+    "Enter a LinkedIn profile link, like https://linkedin.com/in/your-profile": "Weka kiungo cha wasifu wa LinkedIn, kama https://linkedin.com/in/your-profile",
+    "Enter a valid LinkedIn profile link": "Weka kiungo sahihi cha wasifu wa LinkedIn",
+    "Enter a GitHub profile link, like https://github.com/username": "Weka kiungo cha wasifu wa GitHub, kama https://github.com/username",
+    "Enter a valid GitHub profile link": "Weka kiungo sahihi cha wasifu wa GitHub"
   },
   "ar": {
     "% complete": "٪ مكتمل",
@@ -5297,9 +5298,6 @@
     "Professional profiles": "الملفات المهنية",
     "LinkedIn profile": "ملف LinkedIn",
     "GitHub profile": "ملف GitHub",
-    "Enter the full address, starting with https://": "أدخل العنوان الكامل بدءًا بـ https://",
-    "Enter your LinkedIn profile as a full address": "أدخل ملفك على LinkedIn كعنوان كامل",
-    "Enter your GitHub profile as a full address": "أدخل ملفك على GitHub كعنوان كامل",
     "Document type": "نوع المستند",
     "Show activity": "عرض النشاط",
     "Danger zone": "منطقة الخطر",
@@ -5773,7 +5771,11 @@
     "Type to search motivations": "اكتب للبحث عن الدوافع",
     "Type to search disability types": "اكتب للبحث عن أنواع الإعاقة",
     "Type to search professions": "اكتب للبحث عن المهن",
-    "Can't see yours? Type above to search the full list.": "لا تجد خيارك؟ اكتب في الأعلى للبحث في القائمة الكاملة."
+    "Can't see yours? Type above to search the full list.": "لا تجد خيارك؟ اكتب في الأعلى للبحث في القائمة الكاملة.",
+    "Enter a LinkedIn profile link, like https://linkedin.com/in/your-profile": "أدخل رابط ملف شخصي على LinkedIn، مثل https://linkedin.com/in/your-profile",
+    "Enter a valid LinkedIn profile link": "أدخل رابطًا صحيحًا لملف شخصي على LinkedIn",
+    "Enter a GitHub profile link, like https://github.com/username": "أدخل رابط ملف شخصي على GitHub، مثل https://github.com/username",
+    "Enter a valid GitHub profile link": "أدخل رابطًا صحيحًا لملف شخصي على GitHub"
   },
   "pt": {
     "% complete": "% completo",
@@ -8185,9 +8187,6 @@
     "Professional profiles": "Perfis profissionais",
     "LinkedIn profile": "Perfil do LinkedIn",
     "GitHub profile": "Perfil do GitHub",
-    "Enter the full address, starting with https://": "Digite o endereço completo, começando com https://",
-    "Enter your LinkedIn profile as a full address": "Digite seu perfil do LinkedIn como endereço completo",
-    "Enter your GitHub profile as a full address": "Digite seu perfil do GitHub como endereço completo",
     "Document type": "Tipo de documento",
     "Show activity": "Mostrar atividade",
     "Danger zone": "Zona de perigo",
@@ -8661,7 +8660,11 @@
     "Type to search motivations": "Escreva para pesquisar motivações",
     "Type to search disability types": "Escreva para pesquisar tipos de deficiência",
     "Type to search professions": "Escreva para pesquisar profissões",
-    "Can't see yours? Type above to search the full list.": "Não encontra a sua opção? Escreva acima para pesquisar a lista completa."
+    "Can't see yours? Type above to search the full list.": "Não encontra a sua opção? Escreva acima para pesquisar a lista completa.",
+    "Enter a LinkedIn profile link, like https://linkedin.com/in/your-profile": "Introduza um link de perfil do LinkedIn, como https://linkedin.com/in/your-profile",
+    "Enter a valid LinkedIn profile link": "Introduza um link válido de perfil do LinkedIn",
+    "Enter a GitHub profile link, like https://github.com/username": "Introduza um link de perfil do GitHub, como https://github.com/username",
+    "Enter a valid GitHub profile link": "Introduza um link válido de perfil do GitHub"
   },
   "fr": {
     "% complete": "% complet",
@@ -11073,9 +11076,6 @@
     "Professional profiles": "Profils professionnels",
     "LinkedIn profile": "Profil LinkedIn",
     "GitHub profile": "Profil GitHub",
-    "Enter the full address, starting with https://": "Saisissez l’adresse complète, commençant par https://",
-    "Enter your LinkedIn profile as a full address": "Saisissez votre profil LinkedIn sous forme d’adresse complète",
-    "Enter your GitHub profile as a full address": "Saisissez votre profil GitHub sous forme d’adresse complète",
     "Document type": "Type de document",
     "Show activity": "Afficher l’activité",
     "Danger zone": "Zone de danger",
@@ -11549,6 +11549,10 @@
     "Type to search motivations": "Tapez pour rechercher des motivations",
     "Type to search disability types": "Tapez pour rechercher des types de handicap",
     "Type to search professions": "Tapez pour rechercher des métiers",
-    "Can't see yours? Type above to search the full list.": "Vous ne trouvez pas votre option ? Tapez ci-dessus pour rechercher dans toute la liste."
+    "Can't see yours? Type above to search the full list.": "Vous ne trouvez pas votre option ? Tapez ci-dessus pour rechercher dans toute la liste.",
+    "Enter a LinkedIn profile link, like https://linkedin.com/in/your-profile": "Saisissez un lien de profil LinkedIn, comme https://linkedin.com/in/your-profile",
+    "Enter a valid LinkedIn profile link": "Saisissez un lien de profil LinkedIn valide",
+    "Enter a GitHub profile link, like https://github.com/username": "Saisissez un lien de profil GitHub, comme https://github.com/username",
+    "Enter a valid GitHub profile link": "Saisissez un lien de profil GitHub valide"
   }
 }

@@ -12,7 +12,6 @@ when its age settings have not been configured.
 import json
 import re
 from datetime import date
-from urllib.parse import urlsplit
 
 import frappe
 from frappe import _
@@ -56,6 +55,20 @@ ENUMS = {
 	"has_insurance": ("Yes", "No"),
 	"access_to_internet": ("Yes", "No", "Sometimes"),
 }
+# The form holds the same two patterns (`portal/src/ui/Background.tsx`), so change
+# them together.
+PROFILE_LINKS = {
+	"linkedin": (
+		re.compile(
+			r"https?://([a-z0-9-]+\.)?linkedin\.com/(mwlite/)?(in|pub)/[^\s/?#]+([/?#]\S*)?", re.IGNORECASE
+		),
+		"Enter a LinkedIn profile link, like https://linkedin.com/in/your-profile",
+	),
+	"github": (
+		re.compile(r"https?://(www\.)?github\.com/[a-z0-9][a-z0-9-]{0,38}/?([?#]\S*)?", re.IGNORECASE),
+		"Enter a GitHub profile link, like https://github.com/username",
+	),
+}
 POLICY_FIELDS = {
 	"member_min_age": "vmms_member_min_age",
 	"member_max_age": "vmms_member_max_age",
@@ -92,15 +105,10 @@ def normalise_personal_details(supplied) -> dict:
 		value = value.strip()
 		if key in ENUMS and value and value not in ENUMS[key]:
 			raise ValueError(f"Choose a valid {key.replace('_', ' ')}.")
-		if key in ("linkedin", "github") and value:
-			parts = urlsplit(value)
-			if (
-				parts.scheme not in ("http", "https")
-				or not parts.hostname
-				or parts.username
-				or parts.password
-			):
-				raise ValueError("Profile links must be an http or https address.")
+		if key in PROFILE_LINKS and value:
+			pattern, problem = PROFILE_LINKS[key]
+			if not pattern.fullmatch(value):
+				raise ValueError(problem)
 		result[key] = value or None
 	for key, (_field, allowed, files) in TABLES.items():
 		if key not in supplied or supplied[key] is None:
