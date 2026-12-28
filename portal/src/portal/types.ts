@@ -2747,3 +2747,39 @@ export interface MembershipReceipt {
 	payment_entry: string | null;
 	accounting_status: "Posted" | "Failed" | null;
 }
+
+/** Where a support ticket stands: `api/support.py::_state`. */
+export type TicketState = "open" | "answered" | "resolved" | "closed";
+
+/** `api/support.py::my_tickets`. Not available where Helpdesk is not installed. */
+export interface TicketList {
+	available: boolean;
+	tickets: Array<{
+		name: string;
+		subject: string;
+		state: TicketState;
+		raised_on: string;
+		updated_on: string;
+	}>;
+}
+
+/** `api/support.py::my_ticket`: one ticket and its conversation, oldest first. */
+export interface TicketDetail {
+	name: string;
+	subject: string;
+	state: TicketState;
+	raised_on: string;
+	can_reply: boolean;
+	can_close: boolean;
+	/** Helpdesk's own ratings, offered once staff have replied. */
+	feedback_choices: string[];
+	feedback_required: boolean;
+	messages: Array<{
+		key: string;
+		mine: boolean;
+		author: string | null;
+		content: string;
+		sent_on: string;
+		files: Array<{ key: string; name: string }>;
+	}>;
+}

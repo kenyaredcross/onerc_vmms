@@ -545,6 +545,15 @@ export const API = {
 	// rather than anything this app stores: one set of answers, shown on the
 	// public page and inside the portal.
 	faq: "vmmsx.api.faq.published",
+
+	// vmmsx/api/support.py — the caller's own Helpdesk tickets, under Help. Every
+	// method answers only for tickets this person raised.
+	myTickets: "vmmsx.api.support.my_tickets",
+	myTicket: "vmmsx.api.support.my_ticket",
+	raiseTicket: "vmmsx.api.support.raise_ticket",
+	replyToTicket: "vmmsx.api.support.reply",
+	closeTicket: "vmmsx.api.support.close",
+	ticketAttachment: "vmmsx.api.support.attachment",
 	branchLocations: "vmmsx.api.locations.branch_locations",
 
 	// Published HRMS openings and applications into the existing applicant register.

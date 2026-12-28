@@ -1022,6 +1022,14 @@ def _portal():
 			198,
 			"Frequently asked questions. If your question is not answered here, contact your branch.",
 		),
+		_block(
+			"portal.help.lead.tickets",
+			"Help page lead, where tickets can be raised",
+			s,
+			199,
+			"Frequently asked questions. If your question is not answered here, raise a ticket.",
+		),
+		_block("portal.help.tickets.heading", "My tickets heading", s, 199, "My tickets"),
 		_block("portal.home.heading", "Dashboard heading", s, 200, "Your dashboard"),
 		# The home hero. It ships a photograph like the rest of them — see
 		# `DEFAULT_IMAGES`, which also says why this one is the only picture used

@@ -43,7 +43,14 @@ import frappe
 COMPANIONS = (
 	{"app": "lms", "label_key": "portal.nav.learning", "fallback": "Learning"},
 	{"app": "raven", "label_key": "portal.nav.raven", "fallback": "Raven"},
-	{"app": "helpdesk", "label_key": "portal.nav.helpdesk", "fallback": "Helpdesk"},
+	# For the people who answer tickets. Everybody else raises and follows theirs
+	# under Help (`api/support.py`), so a second door would lead to the same thing.
+	{
+		"app": "helpdesk",
+		"label_key": "portal.nav.helpdesk",
+		"fallback": "Helpdesk",
+		"only_if": "helpdesk.utils.is_agent",
+	},
 	# Elections is a society's own app rather than one of Frappe's, and it may
 	# not declare itself on the apps screen at all — so it carries the route it
 	# is known to be mounted at, used only when the app declares none. The
@@ -114,6 +121,9 @@ def available() -> dict:
 		route = entry.get("route") or companion.get("route")
 
 		if not route or not _permitted(entry):
+			continue
+
+		if companion.get("only_if") and not _permitted({"has_permission": companion["only_if"]}):
 			continue
 
 		tabs.append(

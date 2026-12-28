@@ -31,6 +31,9 @@ const Join = lazy(() => import("./guest/Join"));
 const Locations = lazy(() => import("./guest/Locations"));
 const Faq = lazy(() => import("./guest/Faq"));
 const Help = lazy(() => import("./portal/Help"));
+const Tickets = lazy(() => import("./portal/Tickets"));
+const RaiseTicket = lazy(() => import("./portal/Tickets").then((page) => ({ default: page.RaiseTicket })));
+const TicketRecord = lazy(() => import("./portal/Tickets").then((page) => ({ default: page.TicketRecord })));
 // Its own chunk, and a small one: this is the only screen in the app that is
 // routinely opened on a phone camera's browser, on whatever connection a field
 // site has.
@@ -438,6 +441,9 @@ export default function App() {
 					<Route path="/tasks/:name" element={<TaskRecord />} />
 					<Route path="/profile" element={<Profile />} />
 					<Route path="/help" element={<Help />} />
+					<Route path="/help/tickets" element={<Tickets />} />
+					<Route path="/help/tickets/new" element={<RaiseTicket />} />
+					<Route path="/help/tickets/:name" element={<TicketRecord />} />
 					{/* Learning is a tab in the sidebar, but it is a link out to the
 					    LMS rather than a screen here. The route stays so an old
 					    bookmark still lands somewhere real. */}

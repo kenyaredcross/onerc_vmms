@@ -120,6 +120,9 @@ add_to_apps_screen = [
 # before matching, so "/" is how you write "the site root".
 website_redirects = [
 	{"source": "/", "target": "/home"},
+	# Helpdesk's emails link to its own page for the person who raised the
+	# ticket. Theirs is under Help, beside everything else they use.
+	{"source": r"/helpdesk/my-tickets/(\d+)", "target": r"/portal/help/tickets/\1"},
 ]
 
 # website user home page (by Role)
