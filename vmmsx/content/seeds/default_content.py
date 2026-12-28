@@ -68,6 +68,8 @@ RETIRED = (
 	"landing.stat1.value",
 	# "Compare plans", beside a row of the plans themselves.
 	"landing.band2.cta_secondary",
+	# The sidebar link Help's own tickets replaced.
+	"portal.nav.helpdesk",
 	"portal.home.intro",
 	"portal.hours.intro",
 	"portal.calendar.intro",
@@ -970,7 +972,7 @@ def _login():
 
 def _portal():
 	s = "portal"
-	# The sidebar, in the order it is drawn. The last three name the neighbouring
+	# The sidebar, in the order it is drawn. Two of them name the neighbouring
 	# apps a site may have installed — `api/companions.py` decides whether each
 	# tab appears at all, and this decides what it is called when it does. A
 	# society whose LMS is "Training Centre" renames it with the pencil.
@@ -990,7 +992,6 @@ def _portal():
 		("companions", "Also available"),
 		("learning", "Learning"),
 		("raven", "Raven"),
-		("helpdesk", "Helpdesk"),
 		# The switch across to the manager console, drawn only for somebody
 		# `api/console.py::sections` says has one. A society that calls that
 		# surface something else renames it here rather than in the frontend.

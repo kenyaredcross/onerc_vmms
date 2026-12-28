@@ -3,10 +3,10 @@
 
 """The companion apps the portal offers a door to, and whether they are there.
 
-Learning, chat and the service desk are not vmmsx's to build. A society running
-this product alongside Frappe's LMS, Raven and Helpdesk wants those reachable
+Learning and chat are not vmmsx's to build. A society running
+this product alongside Frappe's LMS and Raven wants those reachable
 from the same sidebar as everything else, and a volunteer should not have to
-know three URLs. So the portal shows a tab for each — and each tab is a real
+know their URLs. So the portal shows a tab for each — and each tab is a real
 navigation out of this app, not an embedding.
 
 **The route is not written down here.** Every one of those apps already declares
@@ -16,7 +16,7 @@ difference between a link that survives the LMS being remounted (its route is
 `f"/{get_lms_path()}"`, a *setting*) and a link that quietly 404s the day
 somebody changes it. vmmsx names the apps it offers a door to and nothing else.
 
-**Absent is ordinary, not broken.** None of the three is in `required_apps`, and
+**Absent is ordinary, not broken.** None of them is in `required_apps`, and
 a bench can carry an app that is not installed on *this* site — which is the
 case that actually bites, and the reason this asks
 `frappe.get_installed_apps()` rather than trying an import. A tab for an app
@@ -25,7 +25,7 @@ The same graceful-absence contract the payments, learning and Buzz seams already
 keep.
 
 **Permission is the app's own answer.** Each declares a `has_permission` method;
-this calls it rather than guessing from roles. A society that has Helpdesk
+this calls it rather than guessing from roles. A society that has one of them
 installed for staff only should not show every volunteer a door into it, and the
 app that owns the question is the one that gets to answer it.
 """
@@ -43,14 +43,8 @@ import frappe
 COMPANIONS = (
 	{"app": "lms", "label_key": "portal.nav.learning", "fallback": "Learning"},
 	{"app": "raven", "label_key": "portal.nav.raven", "fallback": "Raven"},
-	# For the people who answer tickets. Everybody else raises and follows theirs
-	# under Help (`api/support.py`), so a second door would lead to the same thing.
-	{
-		"app": "helpdesk",
-		"label_key": "portal.nav.helpdesk",
-		"fallback": "Helpdesk",
-		"only_if": "helpdesk.utils.is_agent",
-	},
+	# No Helpdesk: tickets are raised and followed under Help (`api/support.py`),
+	# and the people who answer them open Helpdesk itself.
 	# Elections is a society's own app rather than one of Frappe's, and it may
 	# not declare itself on the apps screen at all — so it carries the route it
 	# is known to be mounted at, used only when the app declares none. The
@@ -121,9 +115,6 @@ def available() -> dict:
 		route = entry.get("route") or companion.get("route")
 
 		if not route or not _permitted(entry):
-			continue
-
-		if companion.get("only_if") and not _permitted({"has_permission": companion["only_if"]}):
 			continue
 
 		tabs.append(

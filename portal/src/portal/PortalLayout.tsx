@@ -81,7 +81,7 @@ export default function PortalLayout() {
 		message: { volunteer: string; waiting: DeploymentInvitation[]; answered: DeploymentInvitation[] } | null;
 	}>(API.myInvitations, undefined, "portal:my_invitations");
 
-	// Learning, chat and the service desk, when a society runs them beside this.
+	// Learning and chat, when a society runs them beside this.
 	// Shared SWR key with the console's rail: a coordinator who moves between
 	// the two surfaces pays for this answer once.
 	const companions = useFrappeGetCall<{

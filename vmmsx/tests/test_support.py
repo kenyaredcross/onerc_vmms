@@ -52,15 +52,14 @@ class TestTicketsAnywhere(IntegrationTestCase):
 			with self.assertRaises(frappe.DoesNotExistError):
 				support.raise_ticket("a", "b")
 
-	def test_the_helpdesk_tab_is_for_the_people_who_answer(self):
-		entry = {"helpdesk": {"name": "helpdesk", "route": "/helpdesk", "title": "Helpdesk"}}
-		for answers, expected in ((True, ["helpdesk"]), (False, [])):
-			with (
-				patch.object(companions, "_declared", return_value=entry),
-				patch.object(companions.frappe, "get_installed_apps", return_value=["helpdesk"]),
-				patch.object(companions.frappe, "get_attr", return_value=lambda answers=answers: answers),
-			):
-				self.assertEqual([tab["app"] for tab in companions.available()["apps"]], expected)
+	def test_the_sidebar_never_offers_helpdesk(self):
+		"""Not even to the Administrator: tickets are under Help."""
+		entry = {name: {"name": name, "route": f"/{name}", "title": name} for name in ("lms", "helpdesk")}
+		with (
+			patch.object(companions, "_declared", return_value=entry),
+			patch.object(companions.frappe, "get_installed_apps", return_value=["lms", "helpdesk"]),
+		):
+			self.assertEqual([tab["app"] for tab in companions.available()["apps"]], ["lms"])
 
 	def test_a_message_is_text_and_never_markup(self):
 		self.assertEqual(support._body("a <b>\nc"), "<p>a &lt;b&gt;<br>c</p>")

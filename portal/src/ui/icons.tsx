@@ -128,7 +128,6 @@ export const Icon = {
 export function companionIcon(app: string) {
 	if (app === "lms") return Icon.graduation;
 	if (app === "raven") return Icon.chat;
-	if (app === "helpdesk") return Icon.lifebuoy;
 	if (app === "onerc_elections") return Icon.ballot;
 
 	return Icon.external;
