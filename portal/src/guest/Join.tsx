@@ -955,8 +955,7 @@ function JoinBody() {
 
 	/**
 	 * The one-page membership, for somebody whose details the society already
-	 * holds: a volunteer, or a volunteer application pending or in review
-	 * (`registration.my_quick_membership`). Type, branch, the phone that pays and
+	 * holds in full (`registration.my_quick_membership`). Type, branch, the phone that pays and
 	 * the declarations, then the payment prompt. Nothing about the person is
 	 * sent, so nothing about them is overwritten.
 	 */
@@ -964,8 +963,16 @@ function JoinBody() {
 		API.myQuickMembership,
 		undefined,
 		isGuest || path !== "member" ? null : "join:quick_membership",
+		// Decided on arrival. A refetch when the window regains focus would find
+		// the details just typed and swap the form for the short one mid-step.
+		{ revalidateOnFocus: false, revalidateOnReconnect: false },
 	);
-	const quickMode = path === "member" && Boolean(quick.data?.message?.available);
+	// A required question of the society's own has no place on the one page, so
+	// a society that asks one keeps the full form.
+	const quickMode =
+		path === "member" &&
+		Boolean(quick.data?.message?.available) &&
+		!memberQuestions?.some((question) => question.is_required);
 	const phoneMethod = paymentMethods.find((method) => method.by_phone ?? !method.in_person) ?? null;
 	const knownPhone = quick.data?.message?.phone ?? "";
 	const knownBirth = dateOfBirth || quick.data?.message?.date_of_birth || "";
@@ -978,6 +985,9 @@ function JoinBody() {
 	useEffect(() => {
 		if (quickMode && knownPhone) setPayerPhone((current) => current || knownPhone);
 	}, [quickMode, knownPhone]);
+
+	/** Whether any type is limited by age, which makes the date of birth a must. */
+	const agesMatter = priced.some((row) => row.requires_age_requirement);
 
 	/** The type somebody tried to choose and may not, with the popup that says why. */
 	const [ruledOut, setRuledOut] = useState<PricedType | null>(null);
@@ -1108,9 +1118,14 @@ function JoinBody() {
 	 */
 	const asksHowToPay = Boolean(chosenType && !chosenType.free && paymentMethods.length > 0);
 
+	// A type picked before this form opened needs no step, unless the date of
+	// birth given since rules it out: then the step returns, right after the one
+	// that asked, so another can be chosen.
+	const planSettled = planPreselected && !(chosenType && whyNotEligible(chosenType, knownAge));
+
 	const steps = useMemo(
-		() => stepsFor(path, declared, questions, declarations, planPreselected, asksHowToPay, requiresMemberIdentity),
-		[path, declared, questions, declarations, planPreselected, asksHowToPay, requiresMemberIdentity],
+		() => stepsFor(path, declared, questions, declarations, planSettled, asksHowToPay, requiresMemberIdentity),
+		[path, declared, questions, declarations, planSettled, asksHowToPay, requiresMemberIdentity],
 	);
 
 	// A tick that was never touched still has to be sent, because not sending it
@@ -1159,12 +1174,8 @@ function JoinBody() {
 				need(Boolean(phone.trim()), "join-phone", "Enter your phone number");
 				need(Boolean(gender), "join-gender", "Choose your gender");
 			}
-			if ((path === "member" && requiresMemberIdentity) || chosenType?.requires_age_requirement) {
+			if (path === "member" && (requiresMemberIdentity || agesMatter)) {
 				need(Boolean(dateOfBirth), "join-dob", "Enter your date of birth");
-			}
-			if (dateOfBirth && chosenType?.requires_age_requirement && path === "member") {
-				const years = ageOn(dateOfBirth);
-				need(years >= (chosenType.lower_age_limit ?? 0) && years <= (chosenType.upper_age_limit ?? 0), "join-dob", `This membership is for ages ${chosenType.lower_age_limit ?? 0}–${chosenType.upper_age_limit ?? 0}`);
 			}
 			{
 				const policy = identityOptions.data?.message;
@@ -1257,6 +1268,7 @@ function JoinBody() {
 
 		if (id === "plan") {
 			need(Boolean(membershipType), "join-plan", "Choose a membership type");
+			if (chosenType) need(!whyNotEligible(chosenType, knownAge), "join-plan", "Choose a membership type you are eligible for");
 
 			return gaps;
 		}
@@ -1525,6 +1537,12 @@ function JoinBody() {
 	const goTo = (index: number) => {
 		const target = Math.max(0, Math.min(index, steps.length - 1));
 		if (target !== cursor) void autosave();
+		// The type they arrived with is not open to them: say why, and keep the
+		// step that offers the others even once they have picked one.
+		if (planPreselected && !planSettled) {
+			setPlanPreselected(false);
+			setRuledOut(chosenType);
+		}
 		setDirection(target >= cursor ? "forward" : "back");
 		setCursor(target);
 		setFurthest((seen) => Math.max(seen, target));
@@ -2155,7 +2173,7 @@ function JoinBody() {
 												onGender={setGender}
 												onDateOfBirth={setDateOfBirth}
 												dateError={dateError}
-												requireDateOfBirth={Boolean(identityOptions.data?.message?.member_min_age || identityOptions.data?.message?.member_max_age || chosenType?.requires_age_requirement)}
+												requireDateOfBirth={Boolean(identityOptions.data?.message?.member_min_age || identityOptions.data?.message?.member_max_age || (path === "member" && agesMatter))}
 												onPhoto={setPhoto}
 											/>
 <Sheet><RegistrationDetails bloodGroups={identityOptions.data?.message?.blood_groups} value={personalDetails} onChange={setPersonalDetails} documents={false} showOtherNames={false} showProfileLinks={path !== "volunteer"} idPrefix="join-details" requireInternet={path === "volunteer" && collectLegacy}
@@ -2631,6 +2649,10 @@ function stepsFor(
 		path === "member"
 			? [
 					shared.path,
+					// Who somebody is comes before what they buy: the types open to them
+					// depend on their age, and nobody is asked for a phone to pay from
+					// until everything a membership can be refused over is answered.
+					shared.identity,
 					{
 						id: "plan",
 						rail: "Membership type",
@@ -2640,17 +2662,6 @@ function stepsFor(
 						blurb: "Select a membership type.",
 						needs: "Choose a membership type",
 					},
-					{
-						id: "payment",
-						rail: "Payment method",
-						eyebrow: "",
-						title: "Payment method",
-						sheet: "How you would like to pay",
-						blurb:
-							"Select a payment method. Payment is requested after submission.",
-						needs: "Select a payment method",
-					},
-					shared.identity,
 					{
 						id: "placement",
 						rail: "Branch",
@@ -2667,6 +2678,16 @@ function stepsFor(
 					// — which is every society that has not, so nothing changes for
 					// them. See `memberDeclarations`.
 					shared.consents,
+					{
+						id: "payment",
+						rail: "Payment method",
+						eyebrow: "",
+						title: "Payment method",
+						sheet: "How you would like to pay",
+						blurb:
+							"Select a payment method. Payment is requested after submission.",
+						needs: "Select a payment method",
+					},
 					shared.confirm,
 				]
 			: [

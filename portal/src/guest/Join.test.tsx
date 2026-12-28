@@ -374,10 +374,43 @@ describe("membership payment choice", () => {
 		});
 	});
 
-	it("takes a selected paid plan straight to an explicit payment choice", async () => {
+	/** Details first: payment is the last thing asked before the review. */
+	async function toPayment() {
+		await onTheIdentityStep();
+		expect(screen.queryByLabelText(/pay from/)).toBeNull();
+		for (let press = 0; press < 6 && !screen.queryByRole("heading", { name: "Payment method" }); press += 1) await goOn();
+		await screen.findByRole("heading", { name: "Payment method" });
+	}
+
+	it("says why a type chosen on the way in is not open to them, and offers the others", async () => {
+		const offered = reads.get(API.membershipTypes) as { types: Array<Record<string, unknown>> };
+		const [annual] = offered.types;
+		const aged = { ...annual, requires_age_requirement: true };
+		reads.set(API.membershipTypes, {
+			...offered,
+			types: [
+				{ ...aged, membership_type_name: "Youth", lower_age_limit: 7, upper_age_limit: 17 },
+				{ ...aged, membership_type: "adult", membership_type_name: "Adult", lower_age_limit: 18, upper_age_limit: 150 },
+			],
+		});
+		mount(<Join />, { route: "/join?path=member&type=annual" });
+		await onTheIdentityStep();
+		await goOn();
+
+		const popup = await screen.findByRole("dialog", { name: "Youth is not open to you" });
+		fireEvent.click(within(popup).getByRole("button", { name: "Choose another type" }));
+		expect(screen.getByRole("heading", { name: "Membership type" })).toBeTruthy();
+		expect(held()).toBe(true);
+
+		fireEvent.click(screen.getAllByRole("radio").find((row) => row.textContent?.includes("Adult"))!);
+		expect(screen.getByRole("heading", { name: "Membership type" })).toBeTruthy();
+		expect(held()).toBe(false);
+	});
+
+	it("takes a selected paid plan to an explicit payment choice, after the details", async () => {
 		mount(<Join />, { route: "/join?path=member&type=annual" });
 
-		expect(await screen.findByRole("heading", { name: "Payment method" })).toBeTruthy();
+		await toPayment();
 		expect(screen.getByText("KES 1,000")).toBeTruthy();
 		expect(screen.getByRole("radio", { name: /M-Pesa/ }).getAttribute("aria-checked")).toBe("false");
 		expect(screen.getByRole("radio", { name: /Pay at a branch office/ }).getAttribute("aria-checked")).toBe("false");
@@ -386,7 +419,7 @@ describe("membership payment choice", () => {
 		fireEvent.click(screen.getByRole("radio", { name: /M-Pesa/ }));
 		expect(held()).toBe(false);
 		await goOn();
-		expect(await onTheIdentityStep()).toBeTruthy();
+		expect(await screen.findByRole("heading", { name: "Review & Submit" })).toBeTruthy();
 	});
 
 	it("shows a society's only method as the way to pay, in plain words", async () => {
@@ -405,7 +438,8 @@ describe("membership payment choice", () => {
 		});
 		mount(<Join />, { route: "/join?path=member&type=annual" });
 
-		expect(await screen.findByText("Pay with M-Pesa")).toBeTruthy();
+		await toPayment();
+		expect(screen.getByText("Pay with M-Pesa")).toBeTruthy();
 		expect(screen.queryByRole("radio", { name: /M-Pesa/ })).toBeNull();
 		expect(screen.getByRole("img", { name: "M-Pesa" }).getAttribute("src")).toBe("/assets/vmmsx/images/payments/mpesa.png");
 		expect(screen.getByText("You will get a payment request on your phone. Enter your PIN to pay.")).toBeTruthy();

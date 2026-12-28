@@ -1446,21 +1446,15 @@ def my_standing() -> dict:
 	return {"volunteer": _standing_volunteer(profile), "memberships": _standing_memberships(profile)}
 
 
-#: A volunteer application whose details the society already holds, whether
-#: or not it has been sent: a draft being filled in, or one being decided.
-KNOWN_APPLICATION_STATES = ("Draft", "Submitted", "In Review")
-
-
 @frappe.whitelist()
 def my_quick_membership() -> dict:
 	"""Whether the caller may join as a member on one page, and what to prefill.
 
-	Offered to somebody the society already knows — a volunteer, or somebody
-	with a volunteer application, drafted, pending or in review — **and whose
-	profile already passes the membership checks** (`parity.member_profile_ready`).
-	One rule for all of them, so nobody is sent down the short road to be refused
-	at the end over a detail it never asked for; anybody short of something gets
-	the full form, which asks for it.
+	Offered to anybody **whose profile already passes the membership checks**
+	(`parity.member_profile_ready`), volunteer or not. One rule for everybody, so
+	nobody is sent down the short road to be refused at the end over a detail it
+	never asked for; anybody short of something gets the full form, which asks
+	for their details first and for payment last.
 
 	The one-page form asks only for the type, the branch, the phone that will pay
 	and the declarations. `date_of_birth` is returned so it can rule out types by
@@ -1477,15 +1471,8 @@ def my_quick_membership() -> dict:
 	if not profile:
 		return {"available": False}
 
-	known = bool(_standing_volunteer(profile.name)) or bool(
-		frappe.db.exists(
-			"VMMS Volunteer Application",
-			{"red_profile": profile.name, "approval_state": ("in", KNOWN_APPLICATION_STATES)},
-		)
-	)
-
 	return {
-		"available": known and parity.member_profile_ready(profile.name),
+		"available": parity.member_profile_ready(profile.name),
 		"phone": profile.phone or "",
 		"date_of_birth": profile.date_of_birth,
 	}

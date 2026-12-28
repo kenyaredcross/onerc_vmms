@@ -336,11 +336,12 @@ def member_profile_ready(profile: str) -> bool:
 
 	The one-page membership (`registration.my_quick_membership`) is offered only
 	to somebody for whom this is true, so it never ends in a refusal about a
-	detail it did not ask for. A date of birth is required here whatever the
-	policy, because the page uses it to rule out types by age.
+	detail it did not ask for. A name and a date of birth are required here
+	whatever the policy: the full form asks for both, and the page uses the date
+	to rule out types by age.
 	"""
 	document = frappe.get_doc(PROFILE_DOCTYPE, profile)
-	if not document.get("date_of_birth"):
+	if not all(document.get(field) for field in ("first_name", "last_name", "date_of_birth")):
 		return False
 	try:
 		_assert_member_profile(document, options())

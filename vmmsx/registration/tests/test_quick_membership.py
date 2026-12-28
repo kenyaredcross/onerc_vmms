@@ -3,8 +3,8 @@
 
 """Membership on one page for somebody whose details the society already holds.
 
-`my_quick_membership` says who qualifies: a volunteer, or somebody whose
-volunteer application is pending or in review. The one-page form then sends
+`my_quick_membership` says who qualifies: anybody whose profile already passes
+the membership checks, volunteer or not. The one-page form then sends
 only the membership — type, branch, the phone that pays, the declarations —
 and must leave the person's own record exactly as it was.
 """
@@ -25,9 +25,20 @@ class TestQuickMembership(RegistrationTestCase):
 		with fixtures.acting_as(user):
 			self.assertFalse(registration_api.my_quick_membership()["available"])
 
+	def test_a_complete_profile_qualifies_without_volunteering(self):
+		user = fixtures.website_account("quick.complete")
+		with fixtures.acting_as(user):
+			registration_api.save_my_member_draft(
+				membership_type=fixtures.TYPE_ROUTED,
+				geo_node=self.branch(),
+				first_name="Amina",
+				last_name="Complete",
+				date_of_birth=fixtures.DEFAULT_DATE_OF_BIRTH,
+			)
+			self.assertTrue(registration_api.my_quick_membership()["available"])
+
 	def test_a_pending_volunteer_application_qualifies(self):
 		user, application = self.register_as_volunteer("quick.pending")
-		self.assertIn(application.approval_state, registration_api.KNOWN_APPLICATION_STATES)
 
 		with fixtures.acting_as(user):
 			answer = registration_api.my_quick_membership()
