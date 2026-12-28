@@ -85,8 +85,22 @@ def shows(doctype: str) -> bool:
 	return bool(frappe.get_meta(doctype).get_field(ACCEPTANCE_FIELD))
 
 
-def shown_on(doctype: str) -> list[dict]:
+def _when(doc) -> str | None:
+	"""Which way in this registration is, for the one doctype that has two.
+
+	A membership is either joined or proved, and `membership_source` says which.
+	None for anything else, which `shown_on` reads as "do not narrow".
+	"""
+	if not doc.meta.has_field("membership_source"):
+		return None
+
+	return seeds.WHEN_PROVING if doc.membership_source == "Proof" else seeds.WHEN_JOINING
+
+
+def shown_on(doctype: str, when: str | None = None) -> list[dict]:
 	"""The active declarations for `doctype`, in the order a form should draw them.
+
+	`when` leaves out the ones asked only on the other way in (`asked_when`).
 
 	An explicit DTO per declaration, built field by field, so a field added to
 	the doctype does not silently become part of this app's API.
@@ -108,9 +122,14 @@ def shown_on(doctype: str) -> list[dict]:
 			"external_url",
 			"is_required",
 			"sequence",
+			# Absent mid-migrate, when nothing is narrowed yet.
+			*(["asked_when"] if frappe.get_meta(DECLARATION_DOCTYPE).has_field("asked_when") else []),
 		],
 		order_by="sequence asc, creation asc",
 	)
+
+	if when:
+		rows = [row for row in rows if not row.get("asked_when") or row.asked_when == when]
 
 	# The mirror on the declaration answers *what* is published; this answers
 	# *which record* published it, and an acceptance stores both. One query for
@@ -159,7 +178,7 @@ def apply(doc, accepted) -> list[str]:
 	doc.set(ACCEPTANCE_FIELD, [])
 	now_accepted = []
 
-	for declaration in shown_on(doc.doctype):
+	for declaration in shown_on(doc.doctype, _when(doc)):
 		name = declaration["name"]
 		is_accepted = name in wanted
 		held = standing.get(name)
@@ -254,7 +273,7 @@ def assert_accepted(doc) -> None:
 
 	missing = [
 		declaration["title"]
-		for declaration in shown_on(doc.doctype)
+		for declaration in shown_on(doc.doctype, _when(doc))
 		if declaration["is_required"] and declaration["name"] not in accepted
 	]
 
@@ -504,6 +523,7 @@ def _create(declaration: dict, new_applicants_only: bool = False) -> None:
 			"sequence": declaration["sequence"],
 			"is_required": 1,
 			"is_active": 1,
+			"asked_when": declaration.get("asked_when"),
 			"new_applicants_only": 1 if new_applicants_only else 0,
 		}
 	).insert(ignore_permissions=True)
@@ -535,11 +555,17 @@ def adopt_shipped() -> dict:
 		held = frappe.db.get_value(DECLARATION_DOCTYPE, key, ["title", "body"], as_dict=True)
 
 		if not held:
+			if key == seeds.MEMBERSHIP_JOIN and seeds.MEMBERSHIP_PROOF in result["kept"]:
+				# The society's own wording still serves both ways in, and a
+				# second one beside it would ask joiners twice.
+				continue
+
 			_create(declaration, new_applicants_only=True)
 			result["created"].append(key)
 			continue
 
 		if _fingerprint(held.body) == _fingerprint(declaration["body"]):
+			_narrow(declaration)
 			continue
 
 		first_title, first_wording = seeds.FIRST_SHIPPED.get(key, (None, None))
@@ -554,9 +580,19 @@ def adopt_shipped() -> dict:
 			document.save(ignore_permissions=True)
 
 		publish(key, _next_label(key), body=declaration["body"])
+		_narrow(declaration)
 		result["published"].append(key)
 
 	return result
+
+
+def _narrow(declaration: dict) -> None:
+	"""Set when shipped wording is asked, where nobody has said yet."""
+	document = frappe.get_doc(DECLARATION_DOCTYPE, declaration["declaration_key"])
+
+	if declaration.get("asked_when") and not document.asked_when:
+		document.asked_when = declaration["asked_when"]
+		document.save(ignore_permissions=True)
 
 
 def _fingerprint(body: str | None) -> str:

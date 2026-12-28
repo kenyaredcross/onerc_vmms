@@ -54,6 +54,12 @@ CONTACT = "vmms-volunteer-contact"
 PERSONAL_DATA = "vmms-volunteer-personal-data"
 ACCURACY = "vmms-volunteer-accuracy"
 MEMBERSHIP_PROOF = "vmms-membership-proof-accuracy"
+MEMBERSHIP_JOIN = "vmms-membership-accuracy"
+
+# When a membership declaration is asked: `VMMS Declaration.asked_when`. Blank
+# means both.
+WHEN_JOINING = "Joining"
+WHEN_PROVING = "Proving a membership"
 
 # The version every shipped declaration starts at. A society that edits a body
 # must move this — `VMMS Declaration` refuses the save otherwise — so the number
@@ -146,6 +152,7 @@ DECLARATIONS = (
 		# is theirs and its dates are right. One statement, so one declaration.
 		"declaration_key": MEMBERSHIP_PROOF,
 		"applies_to": MEMBERSHIP_DOCTYPE,
+		"asked_when": WHEN_PROVING,
 		"title": "Declaration of accuracy",
 		"sequence": 10,
 		"body": (
@@ -157,12 +164,25 @@ DECLARATIONS = (
 			" of my membership.</p>"
 		),
 	},
+	{
+		# Somebody joining submits no document, so theirs does not mention one.
+		"declaration_key": MEMBERSHIP_JOIN,
+		"applies_to": MEMBERSHIP_DOCTYPE,
+		"asked_when": WHEN_JOINING,
+		"title": "Declaration of accuracy",
+		"sequence": 10,
+		"body": (
+			"<p>I declare that the information I have provided is true and complete to the best of my"
+			" knowledge. I understand that false or misleading information may lead to refusal or"
+			" termination of my membership.</p>"
+		),
+	},
 )
 
-# Added after the app was already in use. They change what a volunteer undertakes,
-# so a migrate never puts them on a site that already has declarations:
+# Added after the app was already in use. They change what people undertake, so a
+# migrate never puts them on a site that already has declarations:
 # `declarations.adopt_shipped` does, when the society decides to.
-NEW_SITES_ONLY = (CONDUCT, CONFIDENTIALITY)
+NEW_SITES_ONLY = (CONDUCT, CONFIDENTIALITY, MEMBERSHIP_JOIN)
 
 # The title and fingerprint of the wording each key first shipped with, which is
 # how `adopt_shipped` tells an untouched declaration from one a society rewrote.

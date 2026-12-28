@@ -45,7 +45,7 @@ export function ProofOfMembership({
 }: {
 	plan: PricedType;
 	profile: RedProfile | null;
-	/** `member.membership_types().declarations` — the society's own wording. */
+	/** `member.membership_types().proof_declarations` — the society's own wording. */
 	declarations: Declaration[];
 	onDone: () => void;
 	onCancel: () => void;

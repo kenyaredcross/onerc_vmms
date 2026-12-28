@@ -1685,11 +1685,9 @@ def _apply_declarations(document, accepted) -> None:
 	are different facts about a consent register*. That rule is what makes the
 	distinction here necessary rather than fussy.
 
-	`VMMS Membership` carries one declaration and it is about uploaded evidence,
-	so the ordinary member registration does not show it. Calling `apply` on that
-	path would stamp every Gateway membership with a refusal of a declaration
-	nobody was ever shown — recording the second fact as the first, which is
-	precisely the confusion the module is built to avoid.
+	A membership filed by a caller that shows no declarations must not be stamped
+	with a refusal of one nobody was ever shown — that records the second fact as
+	the first, which is precisely the confusion the module is built to avoid.
 
 	So `None` means "this door does not ask", and an empty list still means "we
 	asked and they ticked nothing" — which is what the volunteer wizard sends

@@ -325,3 +325,24 @@ class TestAdoptingShippedWording(DeclarationTestCase):
 
 		frappe.db.set_value(DECLARATION_DOCTYPE, seeds.CONDUCT, "new_applicants_only", 0)
 		self.assertIn(seeds.CONDUCT, [row["name"] for row in consent.outstanding(user)])
+
+	def test_joining_and_proving_are_asked_their_own(self):
+		for key in (seeds.MEMBERSHIP_PROOF, seeds.MEMBERSHIP_JOIN):
+			frappe.db.delete("VMMS Declaration Version", {"declaration": key})
+			frappe.db.delete(DECLARATION_DOCTYPE, {"name": key})
+		proof = next(row for row in seeds.DECLARATIONS if row["declaration_key"] == seeds.MEMBERSHIP_PROOF)
+		declarations._create({**proof, "asked_when": None})
+
+		def asked(source):
+			doc = frappe.new_doc(fixtures.MEMBERSHIP_DOCTYPE)
+			doc.membership_source = source
+			declarations.apply(doc, [])
+			ours = {seeds.MEMBERSHIP_PROOF, seeds.MEMBERSHIP_JOIN}
+			return {row.declaration for row in doc.declarations} & ours
+
+		self.assertEqual(asked("Gateway"), {seeds.MEMBERSHIP_PROOF}, "unchanged until adopted")
+
+		declarations.adopt_shipped()
+
+		self.assertEqual(asked("Gateway"), {seeds.MEMBERSHIP_JOIN})
+		self.assertEqual(asked("Proof"), {seeds.MEMBERSHIP_PROOF})

@@ -67,7 +67,7 @@ export default function Membership() {
 	);
 
 	const types = useFrappeGetCall<{
-		message: { types: PricedType[]; declarations: Declaration[] };
+		message: { types: PricedType[]; declarations: Declaration[]; proof_declarations?: Declaration[] };
 	}>(API.membershipTypes, undefined, "portal:membership_types");
 
 	const [detail, setDetail] = useState<PricedType | null>(null);
@@ -395,7 +395,7 @@ export default function Membership() {
 					<ProofOfMembership
 						plan={proving}
 						profile={profile.data?.message ?? null}
-						declarations={types.data?.message?.declarations ?? []}
+						declarations={types.data?.message?.proof_declarations ?? types.data?.message?.declarations ?? []}
 						onCancel={() => setProving(null)}
 						onDone={() => {
 							setProving(null);

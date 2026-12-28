@@ -37,6 +37,7 @@ from vmmsx.member.services import certificate
 from vmmsx.member.services import member as member_service
 from vmmsx.member.services import membership as membership_service
 from vmmsx.member.services import renewal as renewal_service
+from vmmsx.registration.seeds import declarations as declaration_seeds
 from vmmsx.registration.services import declarations, questions
 
 MEMBERSHIP_DOCTYPE = "VMMS Membership"
@@ -774,15 +775,16 @@ def membership_types() -> dict:
 		# types because the wizard draws both in one pass, and a second round trip
 		# for a list that is usually empty is a spinner for nothing.
 		"questions": questions.asked_on(MEMBERSHIP_DOCTYPE),
-		# What somebody proving an existing membership must agree to, with the
-		# version and the exact wording they will be agreeing to — the same shape
+		# What somebody joining must agree to, and what somebody proving an
+		# existing membership must, with the version and the exact wording — the same shape
 		# the volunteer wizard reads, from the same service.
 		#
 		# Served here rather than from an endpoint of its own for the reason above
 		# it, and served on this endpoint rather than a proof-only one because the
 		# plan cards and the proof form are the same screen: the person choosing a
 		# plan is one click from the form that needs this.
-		"declarations": declarations.shown_on(MEMBERSHIP_DOCTYPE),
+		"declarations": declarations.shown_on(MEMBERSHIP_DOCTYPE, declaration_seeds.WHEN_JOINING),
+		"proof_declarations": declarations.shown_on(MEMBERSHIP_DOCTYPE, declaration_seeds.WHEN_PROVING),
 		# How this society will take the money, so the chooser and the way of
 		# paying arrive together. Served here for the reason the questions above
 		# it are: the wizard draws both in one pass, and a society that charges
