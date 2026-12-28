@@ -9,6 +9,7 @@ function Editor() {
 	const [value, setValue] = useState<PersonalDetails>({
 		number_of_dependants: 0,
 		allergies: [{ allergy: "Penicillin" }],
+		additional_skills: [{ additional_skill: "Community radio" }],
 	});
 	return (
 		<>
@@ -49,12 +50,13 @@ describe("restored registration details", () => {
 			),
 		).toEqual([]);
 	});
-	it("requires the configured name for Other evidence without discarding free-text skills", () => {
+	it("requires the configured name for Other evidence and keeps the skills already on file without asking for them", () => {
 		expect(registrationDetailGaps({supporting_documents:[{type:"Other",document_name:"",attachment:"/private/files/letter.pdf"}]},[{key:"Other",label:"Other",is_required:false,requires_name:true}])).toEqual(["Name the Other document"]);
 		mount(<Editor/>);
-		fireEvent.click(screen.getByRole("button", {name:"Add another skill"}));
-		fireEvent.change(screen.getByLabelText("Additional skill 1"),{target:{value:"Community radio"}});
-		expect(JSON.parse(screen.getByTestId("held").textContent!)).toMatchObject({additional_skills:[{additional_skill:"Community radio"}],number_of_dependants:0});
+		expect(screen.queryByText("Additional skills")).toBeNull();
+		fireEvent.click(screen.getByRole("button", {name:"Add allergy"}));
+		fireEvent.change(screen.getByLabelText("Allergy 2"),{target:{value:"Dust"}});
+		expect(JSON.parse(screen.getByTestId("held").textContent!)).toMatchObject({additional_skills:[{additional_skill:"Community radio"}],allergies:[{allergy:"Penicillin"},{allergy:"Dust"}],number_of_dependants:0});
 	});
 
 });

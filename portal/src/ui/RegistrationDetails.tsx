@@ -156,54 +156,6 @@ export function RegistrationDetails({
 							</Field>
 						</div>
 					</FieldSet>
-					<FieldSet
-						title="Additional skills"
-						
-					>
-						{(value.additional_skills ?? []).map((row, index) => (
-							<div className="mb-3 flex items-end gap-3" key={index}>
-								<div className="flex-1">
-									<Field
-										label={`Additional skill ${index + 1}`}
-										htmlFor={`${idPrefix}-skill-${index}`}
-									>
-										<TextInput
-											id={`${idPrefix}-skill-${index}`}
-											value={row.additional_skill}
-											onChange={(next) =>
-												set(
-													"additional_skills",
-													(value.additional_skills ?? []).map((held, at) =>
-														at === index ? { additional_skill: next } : held,
-													),
-												)
-											}
-										/>
-									</Field>
-								</div>
-								<RemoveRowButton
-									label={`Remove skill ${index + 1}`}
-									onClick={() =>
-										set(
-											"additional_skills",
-											(value.additional_skills ?? []).filter((_, at) => at !== index),
-										)
-									}
-								/>
-							</div>
-						))}
-						<Button
-							variant="ghost"
-							onClick={() =>
-								set("additional_skills", [
-									...(value.additional_skills ?? []),
-									{ additional_skill: "" },
-								])
-							}
-						>
-							Add another skill
-						</Button>
-					</FieldSet>
 					<FieldSet title="Health and Wellness">
 						<div className="grid gap-4 sm:grid-cols-2">
 							<Field label="Blood group" htmlFor={`${idPrefix}-blood_group`}>

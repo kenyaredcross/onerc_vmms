@@ -438,7 +438,7 @@ function JoinBody() {
 	const [paymentMethod, setPaymentMethod] = useState("");
 
 	/**
-	 * Whether this person has a disability, and what would help.
+	 * Whether this person has a disability.
 	 *
 	 * On the Red Profile like the name and the date of birth, and asked of a
 	 * volunteer only: the society has to know what adjustments to make before it
@@ -446,12 +446,9 @@ function JoinBody() {
 	 *
 	 * **Answering is required; disclosing is not.** "Prefer not to say" is one of
 	 * the three answers and it satisfies the step — the same rule
-	 * `application._assert_disability_answered` applies on the server. The free
-	 * text beside it is optional whatever was answered: a form that demanded a
-	 * description would punish the disclosure it just asked for.
+	 * `application._assert_disability_answered` applies on the server.
 	 */
 	const [disability, setDisability] = useState("");
-	const [disabilityNeeds, setDisabilityNeeds] = useState("");
 
 	/**
 	 * Which disabilities, for somebody who answered "Yes" and wants to say.
@@ -698,7 +695,6 @@ function JoinBody() {
 		setCitizenship(known.country_of_citizenship ?? "");
 		setCitizenshipStatus(known.citizenship_status ?? "");
 		setDisability(known.disability_status ?? "");
-		setDisabilityNeeds(known.disability_needs ?? "");
 		setDisabilities(known.disabilities ?? []);
 
 		setBackground(backgroundFrom(known));
@@ -859,10 +855,6 @@ function JoinBody() {
 	 * even drawn at that point, so nobody would ever see it to clear it. The
 	 * empty list reaches the server as `[]` rather than being omitted, which is
 	 * what makes it a clearing rather than a silence.
-	 *
-	 * The free text beside it is deliberately *not* cleared here: it is one box
-	 * about what would help, a person may have written something that still
-	 * applies, and this form does not delete somebody's sentence for them.
 	 */
 	const answerDisability = (answer: string) => {
 		setDisability(answer);
@@ -1638,11 +1630,6 @@ function JoinBody() {
 						country_of_citizenship: citizenship,
 						citizenship_status: citizenshipStatus,
 						disability_status: disability,
-						// Sent as an empty string rather than omitted when it is
-						// blank, so clearing a description somebody no longer wants
-						// on file actually clears it. `None` means "leave alone" on
-						// the server; "" means "cleared".
-						disability_needs: disabilityNeeds,
 						// The whole set, always sent — including empty. `null` means
 						// "leave the table alone" on the server, so a form that
 						// omitted this could never record somebody withdrawing what
@@ -2181,8 +2168,6 @@ function JoinBody() {
 		<DisabilityQuestion
 			disability={disability}
 			onDisability={answerDisability}
-			disabilityNeeds={disabilityNeeds}
-			onDisabilityNeeds={setDisabilityNeeds}
 			disabilities={disabilities}
 			onDisabilities={setDisabilities}
 			disabilityOptions={identityOptions.data?.message?.disabilities ?? []}
@@ -2378,7 +2363,7 @@ function JoinBody() {
 													accepted: accepted.includes(declaration.name),
 												}))}
 											/>
-<div className="p-5"><RegistrationDetailsSummary value={personalDetails} disability={disability ? { disability_status: disability, disabilities: labelsFor(identityOptions.data?.message?.disabilities, disabilities) } : undefined}/><p className="mt-3 text-sm">Residence: {residency === ABROAD ? `${residenceCountry} · ${residenceAddress}` : (sameHome ? node?.label : selectedNode(homeChain)?.label)}</p>{payerPhone && <p className="text-sm">Payer phone: {payerPhone}</p>}</div>
+<div className="p-5"><RegistrationDetailsSummary value={{ ...personalDetails, additional_skills: undefined }} disability={disability ? { disability_status: disability, disabilities: labelsFor(identityOptions.data?.message?.disabilities, disabilities) } : undefined}/><p className="mt-3 text-sm">Residence: {residency === ABROAD ? `${residenceCountry} · ${residenceAddress}` : (sameHome ? node?.label : selectedNode(homeChain)?.label)}</p>{payerPhone && <p className="text-sm">Payer phone: {payerPhone}</p>}</div>
 </>
 										)}
 

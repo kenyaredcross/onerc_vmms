@@ -1153,17 +1153,16 @@ describe("the disability question", () => {
 		expect(screen.queryByRole("heading", { name: "Personal Info" })).toBeNull();
 	});
 
-	it("asks what would help only when somebody has said there is something", async () => {
+	it("asks the type only of somebody who said yes, and never what support would help", async () => {
 		open();
 		await onTheIdentityStep();
 
-		expect(screen.queryByLabelText("What support would be helpful?")).toBeNull();
+		expect(screen.queryByRole("combobox", { name: /^Disability type/ })).toBeNull();
 
 		answer(/^Are you a person with disability\?/, "Yes");
 
-		const type = screen.getByRole("combobox", { name: /^Disability type/ });
-		const support = screen.getByLabelText("What support would be helpful?");
-		expect(type.compareDocumentPosition(support) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+		expect(screen.getByRole("combobox", { name: /^Disability type/ })).toBeTruthy();
+		expect(screen.queryByLabelText("What support would be helpful?")).toBeNull();
 	});
 
 	it("sends the answer to the profile, not to the application", async () => {
@@ -1175,9 +1174,6 @@ describe("the disability question", () => {
 		answer(/^Are you a person with disability\?/, "Yes");
 		fireEvent.focus(screen.getByRole("combobox", { name: /^Disability type/ }));
 		fireEvent.click(screen.getByRole("option", { name: /Deafness/ }));
-		fireEvent.change(screen.getByLabelText("What support would be helpful?"), {
-			target: { value: "A seat at briefings" },
-		});
 
 		// Nothing is written until there is enough answered to be a draft, which
 		// is a name *and a branch* — so this walks past the placement step rather
@@ -1187,7 +1183,9 @@ describe("the disability question", () => {
 
 		await waitFor(() => expect(posted.length).toBeGreaterThan(0));
 		expect(posted[posted.length - 1].payload.disability_status).toBe("Yes");
-		expect(posted[posted.length - 1].payload.disability_needs).toBe("A seat at briefings");
+		expect(posted[posted.length - 1].payload.disabilities).toEqual(["Deafness"]);
+		// Not asked here, so not sent: what the profile holds is left alone.
+		expect(posted[posted.length - 1].payload).not.toHaveProperty("disability_needs");
 	});
 
 	it("is not asked of a member, who is never sent anywhere", async () => {
@@ -1630,6 +1628,8 @@ describe("Kenya Red Cross registration age policy", () => {
 it("groups Other names with the name fields, and blood group, allergies and disability under Health and Wellness", async () => {
 	open();
 	await onTheIdentityStep();
+	// Skills have a step of their own.
+	expect(screen.queryByText("Additional skills")).toBeNull();
 	const first = screen.getByLabelText(/^First name/);
 	const other = screen.getByLabelText("Other names");
 	expect(first.closest("section")?.contains(other)).toBe(true);

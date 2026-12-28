@@ -234,7 +234,6 @@ export function PersonalTab({
 									.join(", ")}
 							/>
 						)}
-						{person.disability_needs && <Pair label="Support that would help" value={person.disability_needs} />}
 					</dl>,
 					<DisabilityEditor
 						person={person}
@@ -248,7 +247,7 @@ export function PersonalTab({
 					"other",
 					"Other Details",
 					<RegistrationDetailsSummary
-						value={withoutResidenceOrDocuments(details)}
+						value={forOtherDetails(details)}
 						showProfileLinks={false}
 					/>,
 					<DetailsBlockEditor
@@ -380,7 +379,8 @@ function Empty({ children }: { children: ReactNode }) {
 	return <p className="text-[13px] text-slate-faint">{children}</p>;
 }
 
-function withoutResidenceOrDocuments(details: PersonalDetails): PersonalDetails {
+/** Without what another section shows, and the old free-text skills nobody is asked for now. */
+function forOtherDetails(details: PersonalDetails): PersonalDetails {
 	return {
 		...details,
 		county: null,
@@ -389,6 +389,7 @@ function withoutResidenceOrDocuments(details: PersonalDetails): PersonalDetails 
 		administrative_location: null,
 		sub_location: null,
 		supporting_documents: [],
+		additional_skills: [],
 	};
 }
 
@@ -732,7 +733,6 @@ function DisabilityEditor({
 	onSaved: () => void;
 }) {
 	const [status, setStatus] = useState(person.disability_status ?? "");
-	const [needs, setNeeds] = useState(person.disability_needs ?? "");
 	const [types, setTypes] = useState<string[]>(person.disabilities ?? []);
 	const { busy, failure, run } = useSave();
 
@@ -741,8 +741,6 @@ function DisabilityEditor({
 			<DisabilityQuestion
 				disability={status}
 				onDisability={setStatus}
-				disabilityNeeds={needs}
-				onDisabilityNeeds={setNeeds}
 				disabilities={types}
 				onDisabilities={setTypes}
 				disabilityOptions={options}
@@ -755,7 +753,7 @@ function DisabilityEditor({
 				onSave={() =>
 					void run(
 						API.updateMyProfile,
-						{ disability_status: status, disability_needs: needs, disabilities: types },
+						{ disability_status: status, disabilities: types },
 						onSaved,
 					)
 				}

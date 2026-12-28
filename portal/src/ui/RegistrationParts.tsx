@@ -6,7 +6,6 @@ import {
 	PrivateUpload,
 	RowHeading,
 	SelectInput,
-	TextArea,
 	TextInput,
 	VocabularySelect,
 } from "./form";
@@ -303,15 +302,13 @@ export function ChoiceRow({
 }
 
 /**
- * Whether somebody has a disability, and what would help — asked under Health
+ * Whether somebody has a disability, and of what type — asked under Health
  * and Wellness beside blood group and allergies. Only a volunteer (or a member
  * whose type requires identity) is asked; `assert_ready` checks it for them.
  */
 export function DisabilityQuestion({
 	disability,
 	onDisability,
-	disabilityNeeds,
-	onDisabilityNeeds,
 	disabilities,
 	onDisabilities,
 	disabilityOptions,
@@ -319,8 +316,6 @@ export function DisabilityQuestion({
 }: {
 	disability: string;
 	onDisability: (v: string) => void;
-	disabilityNeeds: string;
-	onDisabilityNeeds: (v: string) => void;
 	disabilities: string[];
 	onDisabilities: (v: string[]) => void;
 	disabilityOptions: VocabularyRow[];
@@ -347,13 +342,9 @@ export function DisabilityQuestion({
 							onChange={onDisability}
 						/>
 					</div>
-					<p className="mt-2.5 text-[12px] leading-relaxed text-muted">
-						We will ask how we can support you.
-					</p>
 				</fieldset>
 
-				{/* A "Yes" needs at least one type. The free-text support request
-				    follows it, matching the order somebody answers the questions. */}
+				{/* A "Yes" needs at least one type. */}
 				{disability === DISABILITY_DISCLOSED && (
 					<div className="rise-in mt-6 grid gap-5 rounded-xl border border-card-line bg-[#F7FAFC] p-5">
 						<MultiCombo
@@ -372,19 +363,6 @@ export function DisabilityQuestion({
 							placeholder="Search disability types"
 							empty="This society has not configured a list to choose from."
 						/>
-
-						<Field
-							label="What support would be helpful?"
-							htmlFor={`${idPrefix}-disability-needs`}
-							hint="Optional"
-						>
-							<TextArea
-								id={`${idPrefix}-disability-needs`}
-								value={disabilityNeeds}
-								onChange={onDisabilityNeeds}
-								rows={3}
-							/>
-						</Field>
 					</div>
 				)}
 			</div>
