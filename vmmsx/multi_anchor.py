@@ -185,7 +185,9 @@ def through_query_conditions(user: str | None = None, doctype: str | None = None
 
 
 def through_has_permission(doc=None, ptype: str | None = None, user: str | None = None, **kwargs) -> bool:
-	from onerc_core.access.services import enforcement, registry
+	from onerc_core.access.services import registry
+
+	from vmmsx import core_scope
 
 	if doc is None:
 		return True
@@ -207,7 +209,7 @@ def through_has_permission(doc=None, ptype: str | None = None, user: str | None 
 	# Unrestricted, or a national reader asking to read: core says yes before
 	# any place is consulted, and a record with no anchored records yet is still
 	# theirs to see.
-	if enforcement.is_in_scope(through, None, user, ptype=asked):
+	if core_scope.is_in_scope(through, None, user, ptype=asked):
 		return True
 
 	field = registry.geo_node_field(through)
@@ -223,4 +225,4 @@ def through_has_permission(doc=None, ptype: str | None = None, user: str | None 
 		)
 	)
 
-	return any(enforcement.is_in_scope(through, node, user, ptype=asked) for node in nodes if node)
+	return any(core_scope.is_in_scope(through, node, user, ptype=asked) for node in nodes if node)

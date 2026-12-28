@@ -235,6 +235,24 @@ class TestTheLocation(OnePageTestCase):
 		self.assertEqual(mine, [self.branch])
 		self.assertIn(self.society_a["other_branch"], everyone)
 
+	def test_the_scope_check_works_on_a_core_without_reading_roles(self):
+		"""That core's check takes no `ptype`; passing one broke the whole page."""
+		from onerc_core.access.services import enforcement
+
+		from vmmsx import core_scope
+
+		asked = []
+
+		def plain(doctype, geo_node, user=None):
+			asked.append((doctype, geo_node, user))
+			return True
+
+		with patch.object(enforcement, "is_in_scope", plain):
+			api.deployment_setup()
+			self.assertTrue(core_scope.is_in_scope("VMMS Membership", None, "Guest", ptype="read"))
+
+		self.assertEqual(asked[-1], ("VMMS Membership", None, "Guest"))
+
 	def test_the_meeting_point_is_the_branch_office_when_ticked(self):
 		office = frappe.get_doc(
 			{

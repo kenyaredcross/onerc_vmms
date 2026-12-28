@@ -2011,9 +2011,9 @@ def deployment_setup() -> dict:
 	society has set no deployment level, and the screen falls back to the
 	ordinary place picker.
 	"""
-	from onerc_core.access.services.enforcement import is_in_scope
 	from onerc_core.geo.services import adapter
 
+	from vmmsx.core_scope import is_in_scope
 	from vmmsx.deployment.services import society
 
 	level = society.deployment_anchor_level()
