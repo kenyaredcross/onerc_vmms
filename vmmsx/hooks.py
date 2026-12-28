@@ -528,9 +528,8 @@ after_migrate = [
 	# on a site with no payments app. Only the manual method arrives ticked; see
 	# `methods.sync`.
 	"vmmsx.member.services.methods.sync",
-	# The four things a volunteer applicant agrees to: how their information is
-	# used, permission to contact them, use of their personal details, and their
-	# own declaration that what they submitted is true. Here rather than in a
+	# What a volunteer applicant agrees to: conduct, confidentiality, how their
+	# information is used and that what they submitted is true. Here rather than in a
 	# patch for the reason the messages above are — a patch runs once per site by
 	# name, so a declaration added in a later release would never reach a site
 	# that had already migrated. Strictly create-if-absent: unlike the email

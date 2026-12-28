@@ -51,9 +51,11 @@ adding a fifth declaration in March must not invalidate every application
 submitted in February.
 """
 
+import hashlib
+
 import frappe
 from frappe import _
-from frappe.utils import cstr, now_datetime
+from frappe.utils import cstr, now_datetime, strip_html
 
 from vmmsx.registration.seeds import declarations as seeds
 
@@ -466,9 +468,13 @@ def install() -> dict:
 	have agreed to this exact text, `VMMS Declaration` refuses a body change that
 	does not move the version, and an installer that quietly rewrote the wording
 	on a deploy would be doing the one thing this whole module exists to prevent.
-	Improved shipped wording reaches an existing site as a new key or not at all.
+	Improved shipped wording reaches an existing site through `adopt_shipped`,
+	which somebody runs on purpose, or not at all. A new undertaking is held back
+	the same way: `seeds.NEW_SITES_ONLY` is skipped where the registration already
+	has declarations.
 	"""
 	created = []
+	established = set(frappe.get_all(DECLARATION_DOCTYPE, pluck="applies_to", distinct=True))
 
 	for declaration in seeds.DECLARATIONS:
 		key = declaration["declaration_key"]
@@ -476,28 +482,96 @@ def install() -> dict:
 		if frappe.db.exists(DECLARATION_DOCTYPE, key):
 			continue
 
-		frappe.get_doc(
-			{
-				"doctype": DECLARATION_DOCTYPE,
-				"declaration_key": key,
-				# Named on the seed rather than assumed here. This function used
-				# to hardcode the volunteer application, which was true of every
-				# declaration that existed and stopped being true the moment the
-				# membership proof needed one.
-				"applies_to": declaration["applies_to"],
-				"title": declaration["title"],
-				"sequence": declaration["sequence"],
-				"is_required": 1,
-				"is_active": 1,
-			}
-		).insert(ignore_permissions=True)
+		if key in seeds.NEW_SITES_ONLY and declaration["applies_to"] in established:
+			continue
 
-		# The wording is published rather than typed onto the row: the shipped
-		# text is version 1 of this policy, and it earns the same frozen record
-		# every later wording will get. `sync_mirror` on submit is what puts the
-		# body back onto the declaration for every reader that expects it there.
-		publish(key, seeds.INITIAL_VERSION, body=declaration["body"])
-
+		_create(declaration)
 		created.append(key)
 
 	return {"created": created}
+
+
+def _create(declaration: dict, new_applicants_only: bool = False) -> None:
+	"""One shipped declaration, with its wording published as version 1."""
+	key = declaration["declaration_key"]
+
+	frappe.get_doc(
+		{
+			"doctype": DECLARATION_DOCTYPE,
+			"declaration_key": key,
+			"applies_to": declaration["applies_to"],
+			"title": declaration["title"],
+			"sequence": declaration["sequence"],
+			"is_required": 1,
+			"is_active": 1,
+			"new_applicants_only": 1 if new_applicants_only else 0,
+		}
+	).insert(ignore_permissions=True)
+
+	# The wording is published rather than typed onto the row: the shipped
+	# text is version 1 of this policy, and it earns the same frozen record
+	# every later wording will get. `sync_mirror` on submit is what puts the
+	# body back onto the declaration for every reader that expects it there.
+	publish(key, seeds.INITIAL_VERSION, body=declaration["body"])
+
+
+def adopt_shipped() -> dict:
+	"""Publish the current shipped wording on a site that already has declarations.
+
+	Never run by a deploy. A society runs it once its legal officer has approved
+	the wording::
+
+		bench --site <site> execute vmmsx.registration.services.declarations.adopt_shipped
+
+	A declaration still carrying the wording it first shipped with gets the new
+	wording as a new version; one a society rewrote is left alone and reported.
+	Nobody who accepted the old wording is asked again, and a declaration this
+	adds is asked of new applicants only. Safe to run twice.
+	"""
+	result = {"created": [], "published": [], "kept": []}
+
+	for declaration in seeds.DECLARATIONS:
+		key = declaration["declaration_key"]
+		held = frappe.db.get_value(DECLARATION_DOCTYPE, key, ["title", "body"], as_dict=True)
+
+		if not held:
+			_create(declaration, new_applicants_only=True)
+			result["created"].append(key)
+			continue
+
+		if _fingerprint(held.body) == _fingerprint(declaration["body"]):
+			continue
+
+		first_title, first_wording = seeds.FIRST_SHIPPED.get(key, (None, None))
+
+		if _fingerprint(held.body) != first_wording:
+			result["kept"].append(key)
+			continue
+
+		if held.title == first_title:
+			document = frappe.get_doc(DECLARATION_DOCTYPE, key)
+			document.title = declaration["title"]
+			document.save(ignore_permissions=True)
+
+		publish(key, _next_label(key), body=declaration["body"])
+		result["published"].append(key)
+
+	return result
+
+
+def _fingerprint(body: str | None) -> str:
+	"""The words alone, so markup the editor tidied does not count as a rewrite."""
+	words = " ".join(strip_html((body or "").replace("<", " <")).split())
+
+	return hashlib.sha256(words.encode()).hexdigest()
+
+
+def _next_label(key: str) -> str:
+	"""The first whole number from 2 that no version of this declaration has worn."""
+	used = set(frappe.get_all(VERSION_DOCTYPE, filters={"declaration": key}, pluck="version"))
+	label = 2
+
+	while str(label) in used:
+		label += 1
+
+	return str(label)

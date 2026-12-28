@@ -1,7 +1,7 @@
 # Copyright (c) 2026, Nigel and contributors
 # For license information, please see license.txt
 
-"""The four things an applicant agrees to, and why they cannot move afterwards.
+"""The things an applicant agrees to, and why they cannot move afterwards.
 
 The tests that matter here are the last three. Anybody can check that a required
 box has to be ticked; what makes a consent register worth keeping is that the
@@ -10,9 +10,12 @@ society has rewritten it, after they have saved the form again, and after the
 application has been decided.
 """
 
+from unittest.mock import patch
+
 import frappe
 
-from vmmsx.registration.services import declarations
+from vmmsx.registration.seeds import declarations as seeds
+from vmmsx.registration.services import consent, declarations
 from vmmsx.registration.tests import fixtures
 from vmmsx.registration.tests.base import RegistrationTestCase
 
@@ -45,12 +48,12 @@ class DeclarationTestCase(RegistrationTestCase):
 
 
 class TestDeclarationsAreRequired(DeclarationTestCase):
-	def test_the_society_ships_four_of_them_against_the_application(self):
+	def test_the_shipped_ones_are_asked_on_the_application(self):
 		"""The installer ran, and it pointed them at the volunteer application."""
-		shown = declarations.shown_on(fixtures.APPLICATION_DOCTYPE)
+		shown = {row["name"]: row for row in declarations.shown_on(fixtures.APPLICATION_DOCTYPE)}
 
-		self.assertEqual(len(shown), 4)
-		self.assertTrue(all(row["is_required"] for row in shown))
+		for key in (seeds.PRIVACY, seeds.CONTACT, seeds.PERSONAL_DATA, seeds.ACCURACY):
+			self.assertTrue(shown[key]["is_required"])
 
 	def test_an_application_with_nothing_accepted_cannot_be_submitted(self):
 		user = fixtures.website_account("declines.everything")
@@ -60,7 +63,8 @@ class TestDeclarationsAreRequired(DeclarationTestCase):
 
 		# The message names what is missing, because the applicant is the one
 		# who has to go and fix it.
-		self.assertIn("How we will use your information", str(refusal.exception))
+		title = frappe.db.get_value(DECLARATION_DOCTYPE, seeds.PRIVACY, "title")
+		self.assertIn(title, str(refusal.exception))
 
 	def test_accepting_only_some_of_them_is_still_refused(self):
 		user = fixtures.website_account("declines.one")
@@ -90,12 +94,13 @@ class TestAcceptancesAreSnapshots(DeclarationTestCase):
 		_, application = self.register_as_volunteer("snapshot.applicant")
 
 		accepted = declarations.accepted_of(application)
-		privacy = next(row for row in accepted if "How we will use" in row["title"])
+		privacy = next(row for row in accepted if row["declaration"] == seeds.PRIVACY)
+		published = frappe.db.get_value(DECLARATION_DOCTYPE, seeds.PRIVACY, ["version", "body"], as_dict=True)
 
 		self.assertTrue(privacy["accepted"])
 		self.assertTrue(privacy["accepted_on"])
-		self.assertEqual(privacy["version"], "1")
-		self.assertIn("consider your application", privacy["body"])
+		self.assertEqual(privacy["version"], published.version)
+		self.assertEqual(privacy["body"], published.body)
 
 	def test_rewriting_the_declaration_does_not_rewrite_what_was_agreed(self):
 		"""The whole point of the doctype. A consent nobody can restate.
@@ -106,12 +111,8 @@ class TestAcceptancesAreSnapshots(DeclarationTestCase):
 		"""
 		_, application = self.register_as_volunteer("before.the.rewrite")
 
-		key = next(
-			row["declaration"]
-			for row in declarations.accepted_of(application)
-			if "How we will use" in row["title"]
-		)
-
+		key = seeds.PRIVACY
+		before = next(row for row in declarations.accepted_of(application) if row["declaration"] == key)
 		self.restore_later(key)
 
 		document = frappe.get_doc(DECLARATION_DOCTYPE, key)
@@ -122,8 +123,8 @@ class TestAcceptancesAreSnapshots(DeclarationTestCase):
 		application.reload()
 		stored = next(row for row in declarations.accepted_of(application) if row["declaration"] == key)
 
-		self.assertEqual(stored["version"], "1")
-		self.assertIn("consider your application", stored["body"])
+		self.assertEqual(stored["version"], before["version"])
+		self.assertEqual(stored["body"], before["body"])
 		self.assertNotIn("agreed to by nobody", stored["body"])
 
 	def test_saving_the_draft_again_does_not_move_the_acceptance(self):
@@ -216,7 +217,7 @@ class TestVersionDiscipline(DeclarationTestCase):
 		document.version = "99"
 		document.save()
 
-		self.assertEqual(frappe.db.get_value(DECLARATION_DOCTYPE, key, "version"), "1")
+		self.assertNotEqual(frappe.db.get_value(DECLARATION_DOCTYPE, key, "version"), "99")
 
 	def test_publishing_a_version_is_what_changes_the_wording(self):
 		"""Against a declaration of this test's own, and deliberately not a shipped one.
@@ -259,3 +260,68 @@ class TestVersionDiscipline(DeclarationTestCase):
 		document.save()
 
 		self.assertEqual(frappe.db.get_value(DECLARATION_DOCTYPE, key, "sequence"), 99)
+
+
+class TestAdoptingShippedWording(DeclarationTestCase):
+	"""A deploy never changes what people are asked; running `adopt_shipped` does."""
+
+	KEYS = (seeds.CONDUCT, seeds.PRIVACY, seeds.CONTACT)
+
+	def setUp(self):
+		super().setUp()
+		frappe.db.savepoint("adopting")
+		self.addCleanup(frappe.clear_cache, doctype=DECLARATION_DOCTYPE)
+		self.addCleanup(frappe.db.rollback, save_point="adopting")
+
+		for key in self.KEYS:
+			frappe.db.delete("VMMS Declaration Version", {"declaration": key})
+			frappe.db.delete(DECLARATION_DOCTYPE, {"name": key})
+
+	def hold(self, key: str, title: str, body: str):
+		seed = next(row for row in seeds.DECLARATIONS if row["declaration_key"] == key)
+		declarations._create({**seed, "title": title, "body": body})
+
+	def test_a_migrate_does_not_add_a_new_undertaking_to_a_site_in_use(self):
+		created = declarations.install()["created"]
+
+		self.assertIn(seeds.PRIVACY, created)
+		self.assertNotIn(seeds.CONDUCT, created)
+
+	def test_untouched_wording_is_republished_and_a_rewrite_is_kept(self):
+		title = seeds.FIRST_SHIPPED[seeds.PRIVACY][0]
+		old = "<p>As first shipped.</p>"
+		first = {**seeds.FIRST_SHIPPED, seeds.PRIVACY: (title, declarations._fingerprint(old))}
+		self.hold(seeds.PRIVACY, title, old)
+		self.hold(seeds.CONTACT, "Our own title", "<p>Our own words.</p>")
+
+		with patch.object(seeds, "FIRST_SHIPPED", first):
+			result = declarations.adopt_shipped()
+			again = declarations.adopt_shipped()
+
+		privacy = frappe.get_doc(DECLARATION_DOCTYPE, seeds.PRIVACY)
+		self.assertEqual((privacy.title, privacy.version), ("Privacy notice", "2"))
+		self.assertIn(seeds.CONDUCT, result["created"])
+		self.assertIn(seeds.CONTACT, result["kept"])
+		self.assertEqual(frappe.db.get_value(DECLARATION_DOCTYPE, seeds.CONTACT, "title"), "Our own title")
+		self.assertEqual((again["created"], again["published"]), ([], []))
+
+	def test_somebody_already_registered_is_not_asked_for_an_added_one(self):
+		profile = fixtures.make_profile("Already", "Registered")
+		user = fixtures.website_account("already.registered")
+		frappe.db.set_value("Red Profile", profile, "user", user)
+		frappe.get_doc(
+			{
+				"doctype": "VMMS Volunteer",
+				"red_profile": profile,
+				"status": "Active",
+				"home_geo_node": self.branch(),
+			}
+		).insert(ignore_permissions=True)
+		declarations.adopt_shipped()
+
+		asked = [row["name"] for row in consent.outstanding(user)]
+		self.assertNotIn(seeds.CONDUCT, asked)
+		self.assertIn(seeds.CONDUCT, fixtures.required_declarations())
+
+		frappe.db.set_value(DECLARATION_DOCTYPE, seeds.CONDUCT, "new_applicants_only", 0)
+		self.assertIn(seeds.CONDUCT, [row["name"] for row in consent.outstanding(user)])

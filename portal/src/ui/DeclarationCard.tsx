@@ -86,7 +86,7 @@ export function DeclarationCard({
 					onChange={(event) => onToggle(event.target.checked)}
 				/>
 				<span className="text-[13px] font-semibold text-ink">
-					I have read and agree to this declaration
+					I have read and agree
 				</span>
 			</label>
 		</section>

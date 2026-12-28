@@ -493,7 +493,6 @@
     "I can be asked on public holidays": "Ninaweza kuulizwa siku za likizo",
     "I cannot take part": "Siwezi kushiriki",
     "I currently work here": "Kwa sasa ninafanya kazi hapa",
-    "I have read and agree to this declaration": "Nimesoma na kukubaliana na tamko hili",
     "I have read and understood the Terms of Reference for this deployment.": "Nimesoma na kuelewa Sheria na Masharti ya utumaji huu.",
     "ID number": "Nambari ya kitambulisho",
     "ID type": "Aina ya kitambulisho",
@@ -2886,7 +2885,14 @@
     "Enter a LinkedIn profile link, like https://linkedin.com/in/your-profile": "Weka kiungo cha wasifu wa LinkedIn, kama https://linkedin.com/in/your-profile",
     "Enter a valid LinkedIn profile link": "Weka kiungo sahihi cha wasifu wa LinkedIn",
     "Enter a GitHub profile link, like https://github.com/username": "Weka kiungo cha wasifu wa GitHub, kama https://github.com/username",
-    "Enter a valid GitHub profile link": "Weka kiungo sahihi cha wasifu wa GitHub"
+    "Enter a valid GitHub profile link": "Weka kiungo sahihi cha wasifu wa GitHub",
+    "Fundamental Principles and conduct": "Kanuni za Msingi na maadili",
+    "Confidentiality": "Usiri",
+    "Privacy notice": "Ilani ya faragha",
+    "Consent to be contacted": "Idhini ya kuwasiliana nawe",
+    "Use of personal information": "Matumizi ya taarifa binafsi",
+    "Declaration of accuracy": "Tamko la usahihi",
+    "I have read and agree": "Nimesoma na ninakubali"
   },
   "ar": {
     "% complete": "٪ مكتمل",
@@ -3382,7 +3388,6 @@
     "I can be asked on public holidays": "يمكن أن يتم سؤالي في أيام العطل الرسمية",
     "I cannot take part": "لا أستطيع المشاركة",
     "I currently work here": "أعمل حاليا هنا",
-    "I have read and agree to this declaration": "لقد قرأت ووافقت على هذا الإعلان",
     "I have read and understood the Terms of Reference for this deployment.": "لقد قرأت وفهمت الشروط المرجعية لهذا النشر.",
     "ID number": "رقم الهوية",
     "ID type": "نوع الهوية",
@@ -5775,7 +5780,14 @@
     "Enter a LinkedIn profile link, like https://linkedin.com/in/your-profile": "أدخل رابط ملف شخصي على LinkedIn، مثل https://linkedin.com/in/your-profile",
     "Enter a valid LinkedIn profile link": "أدخل رابطًا صحيحًا لملف شخصي على LinkedIn",
     "Enter a GitHub profile link, like https://github.com/username": "أدخل رابط ملف شخصي على GitHub، مثل https://github.com/username",
-    "Enter a valid GitHub profile link": "أدخل رابطًا صحيحًا لملف شخصي على GitHub"
+    "Enter a valid GitHub profile link": "أدخل رابطًا صحيحًا لملف شخصي على GitHub",
+    "Fundamental Principles and conduct": "المبادئ الأساسية والسلوك",
+    "Confidentiality": "السرية",
+    "Privacy notice": "إشعار الخصوصية",
+    "Consent to be contacted": "الموافقة على التواصل",
+    "Use of personal information": "استخدام المعلومات الشخصية",
+    "Declaration of accuracy": "إقرار بصحة المعلومات",
+    "I have read and agree": "لقد قرأت وأوافق"
   },
   "pt": {
     "% complete": "% completo",
@@ -6271,7 +6283,6 @@
     "I can be asked on public holidays": "Posso ser questionado em feriados",
     "I cannot take part": "não posso participar",
     "I currently work here": "Atualmente trabalho aqui",
-    "I have read and agree to this declaration": "Eu li e concordo com esta declaração",
     "I have read and understood the Terms of Reference for this deployment.": "Li e compreendi os Termos de Referência para esta implantação.",
     "ID number": "Número de identificação",
     "ID type": "Tipo de identificação",
@@ -8664,7 +8675,14 @@
     "Enter a LinkedIn profile link, like https://linkedin.com/in/your-profile": "Introduza um link de perfil do LinkedIn, como https://linkedin.com/in/your-profile",
     "Enter a valid LinkedIn profile link": "Introduza um link válido de perfil do LinkedIn",
     "Enter a GitHub profile link, like https://github.com/username": "Introduza um link de perfil do GitHub, como https://github.com/username",
-    "Enter a valid GitHub profile link": "Introduza um link válido de perfil do GitHub"
+    "Enter a valid GitHub profile link": "Introduza um link válido de perfil do GitHub",
+    "Fundamental Principles and conduct": "Princípios Fundamentais e conduta",
+    "Confidentiality": "Confidencialidade",
+    "Privacy notice": "Aviso de privacidade",
+    "Consent to be contacted": "Consentimento para contacto",
+    "Use of personal information": "Utilização de informações pessoais",
+    "Declaration of accuracy": "Declaração de exatidão",
+    "I have read and agree": "Li e concordo"
   },
   "fr": {
     "% complete": "% complet",
@@ -9160,7 +9178,6 @@
     "I can be asked on public holidays": "On peut me demander les jours fériés",
     "I cannot take part": "je ne peux pas participer",
     "I currently work here": "Je travaille actuellement ici",
-    "I have read and agree to this declaration": "J'ai lu et j'accepte cette déclaration",
     "I have read and understood the Terms of Reference for this deployment.": "J'ai lu et compris les termes de référence de ce déploiement.",
     "ID number": "Numéro d'identification",
     "ID type": "Type d'identification",
@@ -11553,6 +11570,13 @@
     "Enter a LinkedIn profile link, like https://linkedin.com/in/your-profile": "Saisissez un lien de profil LinkedIn, comme https://linkedin.com/in/your-profile",
     "Enter a valid LinkedIn profile link": "Saisissez un lien de profil LinkedIn valide",
     "Enter a GitHub profile link, like https://github.com/username": "Saisissez un lien de profil GitHub, comme https://github.com/username",
-    "Enter a valid GitHub profile link": "Saisissez un lien de profil GitHub valide"
+    "Enter a valid GitHub profile link": "Saisissez un lien de profil GitHub valide",
+    "Fundamental Principles and conduct": "Principes fondamentaux et conduite",
+    "Confidentiality": "Confidentialité",
+    "Privacy notice": "Avis de confidentialité",
+    "Consent to be contacted": "Consentement à être contacté",
+    "Use of personal information": "Utilisation des informations personnelles",
+    "Declaration of accuracy": "Déclaration d’exactitude",
+    "I have read and agree": "J’ai lu et j’accepte"
   }
 }

@@ -16,7 +16,8 @@ nothing here: the registration form already asks them.
 version of it — everybody brought over from the old system starts here, because
 the old consent was not imported — or when a version newer than every one they
 accepted was published with "Ask everyone to accept again". A version published
-without that tick (a typo fixed) asks nobody.
+without that tick (a typo fixed) asks nobody. A declaration marked "New Applicants Only"
+is never put to somebody who registered without it.
 
 **What counts as accepted.** The acceptances on the person's own applications
 and memberships, made while registering, and the `VMMS Consent` records this
@@ -62,6 +63,8 @@ def outstanding(user: str | None) -> list[dict]:
 
 	names = [row["name"] for row in shown]
 	accepted = _accepted(profile, names)
+	applicants_only = _applicants_only(names)
+	shown = [row for row in shown if row["name"] not in applicants_only or accepted.get(row["name"])]
 	thresholds = _thresholds(names)
 	published = _published_on(
 		[row["declaration_version"] for rows in accepted.values() for row in rows if row["declaration_version"]]
@@ -189,6 +192,20 @@ def _accepted(profile: str, names: list[str]) -> dict[str, list[dict]]:
 		)
 
 	return found
+
+
+def _applicants_only(names: list[str]) -> set[str]:
+	"""The ones a society added for new applicants, and does not ask of people already registered."""
+	if not frappe.get_meta(declarations.DECLARATION_DOCTYPE).has_field("new_applicants_only"):
+		return set()
+
+	return set(
+		frappe.get_all(
+			declarations.DECLARATION_DOCTYPE,
+			filters={"name": ("in", names), "new_applicants_only": 1},
+			pluck="name",
+		)
+	)
 
 
 def _thresholds(names: list[str]) -> dict[str, tuple[str, object]]:

@@ -796,7 +796,7 @@ describe("what a volunteer agrees to", () => {
 		).toBeTruthy();
 		expect(screen.getByText("Version 1")).toBeTruthy();
 		expect(screen.getByText("Version 3")).toBeTruthy();
-		expect(screen.getAllByRole("checkbox", { name: /I have read and agree to this declaration/ })).toHaveLength(
+		expect(screen.getAllByRole("checkbox", { name: /I have read and agree/ })).toHaveLength(
 			2,
 		);
 	});
@@ -806,7 +806,7 @@ describe("what a volunteer agrees to", () => {
 
 		await walkTo("Declarations and consent");
 
-		const boxes = screen.getAllByRole("checkbox", { name: /I have read and agree to this declaration/ });
+		const boxes = screen.getAllByRole("checkbox", { name: /I have read and agree/ });
 
 		expect(held()).toBe(true);
 
@@ -831,7 +831,7 @@ describe("what a volunteer agrees to", () => {
 		expect(link.getAttribute("target")).toBe("_blank");
 		expect(screen.getByText("Version 4")).toBeTruthy();
 		expect(
-			screen.getAllByRole("checkbox", { name: /I have read and agree to this declaration/ }),
+			screen.getAllByRole("checkbox", { name: /I have read and agree/ }),
 		).toHaveLength(1);
 	});
 
@@ -840,7 +840,7 @@ describe("what a volunteer agrees to", () => {
 
 		await walkTo("Declarations and consent");
 
-		for (const box of screen.getAllByRole("checkbox", { name: /I have read and agree to this declaration/ })) {
+		for (const box of screen.getAllByRole("checkbox", { name: /I have read and agree/ })) {
 			fireEvent.click(box);
 		}
 

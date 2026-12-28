@@ -15,6 +15,7 @@
   "sequence",
   "is_required",
   "is_active",
+  "new_applicants_only",
   "source",
   "text_section",
   "body",
@@ -91,6 +92,13 @@
    "label": "Active"
   },
   {
+   "default": "0",
+   "description": "Ticked, only people registering from now on are asked. People already registered are not asked to accept it when they sign in.",
+   "fieldname": "new_applicants_only",
+   "fieldtype": "Check",
+   "label": "New Applicants Only"
+  },
+  {
    "default": "Text",
    "description": "Whether the published version holds its wording here or points at a page on the society's own website. Mirrored from VMMS Declaration Version.",
    "fieldname": "source",
@@ -125,7 +133,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-08-30 09:00:00.000000",
+ "modified": "2026-12-28 23:30:00.000000",
  "modified_by": "Administrator",
  "module": "VMMS Registration",
  "name": "VMMS Declaration",
