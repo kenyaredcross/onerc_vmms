@@ -229,7 +229,10 @@
 
 	.auth-form-inner { width: 100%; max-width: 440px; }
 
-	.auth-switch {
+	/* One bar on every panel, with the way home at its start. The switch between
+	   signing in and signing up lies over its other end, on the panels that have
+	   one, and lets clicks through to the bar everywhere but its own link. */
+	.auth-bar, .auth-switch {
 		position: fixed;
 		top: 0;
 		right: 0;
@@ -237,16 +240,41 @@
 		min-height: 74px;
 		display: flex;
 		align-items: center;
+		padding: 0 42px;
+	}
+
+	.auth-bar { z-index: 2; border-bottom: 1px solid #EDF0F4; background: #fff; }
+
+	.auth-home {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		padding: 9px 16px;
+		border: 1px solid #D5D8DC;
+		border-radius: 999px;
+		color: var(--vm-authority);
+		font-size: 13px;
+		font-weight: 700;
+		text-decoration: none;
+	}
+
+	.auth-home:hover { border-color: var(--vm-authority); color: var(--vm-authority); text-decoration: none; }
+
+	.auth-home:focus-visible {
+		outline: none;
+		box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--vm-action);
+	}
+
+	.auth-switch {
+		z-index: 3;
 		justify-content: flex-end;
 		gap: 13px;
-		padding: 0 42px;
-		border-bottom: 1px solid #EDF0F4;
-		background: #fff;
+		pointer-events: none;
 		color: var(--vm-body);
 		font-size: 13px;
 	}
 
-	.auth-switch a { color: var(--vm-authority); font-weight: 700; text-decoration: none; }
+	.auth-switch a { pointer-events: auto; color: var(--vm-authority); font-weight: 700; text-decoration: none; }
 
 	.page-card { width: 100%; }
 
@@ -582,7 +610,7 @@
 	   above the field somebody opened the page to type in. */
 
 	@media (max-width: 860px) {
-		.auth { display: block; }
+		.auth { display: block; padding-top: 60px; }
 
 		.auth-brand {
 			max-width: none;
@@ -597,8 +625,8 @@
 		.auth-brand-headline { font-size: 42px; }
 		.auth-lockup img { height: 26px; }
 
-		.auth-form { padding: 102px 24px 56px; align-items: flex-start; }
-		.auth-switch { left: 0; min-height: 60px; padding: 0 24px; }
+		.auth-form { padding: 44px 24px 56px; align-items: flex-start; }
+		.auth-bar, .auth-switch { left: 0; min-height: 60px; padding: 0 24px; }
 		.auth-form-inner { margin: 0 auto; }
 		.auth-title { font-size: 32px; }
 	}
@@ -609,7 +637,7 @@
 		.auth-brand-headline { font-size: 35px; }
 		.auth-lockup span { font-size: 15px; }
 		.auth-form { padding-inline: 18px; }
-		.auth-switch { padding-inline: 18px; }
+		.auth-bar, .auth-switch { padding-inline: 18px; }
 		.auth-switch span { display: none; }
 	}
 </style>

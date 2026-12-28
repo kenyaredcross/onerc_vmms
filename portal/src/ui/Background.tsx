@@ -476,6 +476,7 @@ export function BackgroundFields({
 	onChange,
 	openEducationByDefault = false,
 	requireEducation = false,
+	requireProfession = false,
 	profiles,
 	onProfiles,
 }: {
@@ -496,6 +497,8 @@ export function BackgroundFields({
 	openEducationByDefault?: boolean;
 	/** Registration asks for one education entry, with its level (`educationGaps`). */
 	requireEducation?: boolean;
+	/** At least one profession must be chosen. */
+	requireProfession?: boolean;
 }) {
 	const {
 		professions: chosenProfessions,
@@ -578,6 +581,7 @@ export function BackgroundFields({
 						<MultiCombo
 							id="bg-profession"
 							label="Professions"
+							required={requireProfession}
 							options={professions}
 							selected={chosenProfessions}
 							onToggle={onProfession}
@@ -885,101 +889,105 @@ export function BackgroundFields({
 				)}
 			/>
 
-			<RowList
-				title="Licences and registrations"
-				noun="Licence"
-				description="Add professional licences, registrations, or certifications."
-				rows={licences}
-				onRows={onLicences}
-				blank={blankLicence}
-				add="Add a licence"
-				renderRow={(row, index, set, patch) => (
-					<>
-						<Field label="Licence type" htmlFor={`lc-type-${index}`}>
-							<VocabularySelect
-								id={`lc-type-${index}`}
-								value={row.license_type}
-								onChange={(value) => set("license_type", value)}
-								options={licenceTypes}
-								placeholder="Select a type"
-							/>
-						</Field>
+			{/* Every licence names its type, so with no types set up there is no
+			    licence anybody could finish adding. */}
+			{(licenceTypes.length > 0 || licences.length > 0) && (
+				<RowList
+					title="Licences and registrations"
+					noun="Licence"
+					description="Add professional licences, registrations, or certifications."
+					rows={licences}
+					onRows={onLicences}
+					blank={blankLicence}
+					add="Add a licence"
+					renderRow={(row, index, set, patch) => (
+						<>
+							<Field label="Licence type" required htmlFor={`lc-type-${index}`}>
+								<VocabularySelect
+									id={`lc-type-${index}`}
+									value={row.license_type}
+									onChange={(value) => set("license_type", value)}
+									options={licenceTypes}
+									placeholder="Select a type"
+								/>
+							</Field>
 
-						<Field label="Licence or registration name" required htmlFor={`lc-name-${index}`}>
-							<TextInput
-								id={`lc-name-${index}`}
-								value={row.license_name}
-								onChange={(value) => set("license_name", value)}
-							/>
-						</Field>
+							<Field label="Licence or registration name" required={row.license_type === OTHER_LICENCE} htmlFor={`lc-name-${index}`}>
+								<TextInput
+									id={`lc-name-${index}`}
+									value={row.license_name}
+									onChange={(value) => set("license_name", value)}
+								/>
+							</Field>
 
-						<Field label="Issuing authority" htmlFor={`lc-issuer-${index}`}>
-							<TextInput
-								id={`lc-issuer-${index}`}
-								value={row.institution}
-								onChange={(value) => set("institution", value)}
-							/>
-						</Field>
+							<Field label="Issuing authority" required htmlFor={`lc-issuer-${index}`}>
+								<TextInput
+									id={`lc-issuer-${index}`}
+									value={row.institution}
+									onChange={(value) => set("institution", value)}
+								/>
+							</Field>
 
-						<Field label="Licence qualification" htmlFor={`lc-qual-${index}`}>
-							<TextInput id={`lc-qual-${index}`} value={row.qualification ?? ""} onChange={(value) => set("qualification", value)} />
-						</Field>
-						<Field label="Licence description" htmlFor={`lc-description-${index}`}>
-							<TextArea id={`lc-description-${index}`} value={row.description ?? ""} onChange={(value) => set("description", value)} rows={2} />
-						</Field>
+							<Field label="Licence qualification" required htmlFor={`lc-qual-${index}`}>
+								<TextInput id={`lc-qual-${index}`} value={row.qualification ?? ""} onChange={(value) => set("qualification", value)} />
+							</Field>
+							<Field label="Licence description" htmlFor={`lc-description-${index}`}>
+								<TextArea id={`lc-description-${index}`} value={row.description ?? ""} onChange={(value) => set("description", value)} rows={2} />
+							</Field>
 
-						<Field label="Registration number" htmlFor={`lc-no-${index}`}>
-							<TextInput
-								id={`lc-no-${index}`}
-								value={row.registration_no}
-								onChange={(value) => set("registration_no", value)}
-							/>
-						</Field>
+							<Field label="Registration number" htmlFor={`lc-no-${index}`}>
+								<TextInput
+									id={`lc-no-${index}`}
+									value={row.registration_no}
+									onChange={(value) => set("registration_no", value)}
+								/>
+							</Field>
 
-						<Field label="Valid from" htmlFor={`lc-from-${index}`}>
-							<TextInput
-								id={`lc-from-${index}`}
-								type="date"
-								value={row.valid_from}
-								onChange={(value) => set("valid_from", value)}
-							/>
-						</Field>
+							<Field label="Valid from" required htmlFor={`lc-from-${index}`}>
+								<TextInput
+									id={`lc-from-${index}`}
+									type="date"
+									value={row.valid_from}
+									onChange={(value) => set("valid_from", value)}
+								/>
+							</Field>
 
-						<Field label="Valid until" htmlFor={`lc-to-${index}`}>
-							<TextInput
-								id={`lc-to-${index}`}
-								type="date"
-								min={row.valid_from || undefined}
-								invalid={!row.does_not_expire && endsBefore(row.valid_from, row.valid_to)}
-								value={row.valid_to}
-								onChange={(value) => set("valid_to", value)}
-								disabled={row.does_not_expire}
-							/>
-							<EndBeforeStart when={!row.does_not_expire && endsBefore(row.valid_from, row.valid_to)} />
-						</Field>
+							<Field label="Valid until" required={!row.does_not_expire} htmlFor={`lc-to-${index}`}>
+								<TextInput
+									id={`lc-to-${index}`}
+									type="date"
+									min={row.valid_from || undefined}
+									invalid={!row.does_not_expire && endsBefore(row.valid_from, row.valid_to)}
+									value={row.valid_to}
+									onChange={(value) => set("valid_to", value)}
+									disabled={row.does_not_expire}
+								/>
+								<EndBeforeStart when={!row.does_not_expire && endsBefore(row.valid_from, row.valid_to)} />
+							</Field>
 
-						<div className="sm:col-span-2">
-							<Check
-								id={`lc-forever-${index}`}
-								checked={row.does_not_expire}
-								onChange={(on) =>
-									patch(on ? { does_not_expire: true, valid_to: "" } : { does_not_expire: false })
-								}
-								label="Does not expire"
-							/>
-						</div>
+							<div className="sm:col-span-2">
+								<Check
+									id={`lc-forever-${index}`}
+									checked={row.does_not_expire}
+									onChange={(on) =>
+										patch(on ? { does_not_expire: true, valid_to: "" } : { does_not_expire: false })
+									}
+									label="Does not expire"
+								/>
+							</div>
 
-						<Field label="Licence copy" htmlFor={`lc-file-${index}`}>
-							<PrivateUpload
-								id={`lc-file-${index}`}
-								value={row.attachment ?? ""}
-								onChange={(value) => set("attachment", value)}
-								choose="Attach a copy"
-							/>
-						</Field>
-					</>
-				)}
-			/>
+							<Field label="Licence copy" htmlFor={`lc-file-${index}`}>
+								<PrivateUpload
+									id={`lc-file-${index}`}
+									value={row.attachment ?? ""}
+									onChange={(value) => set("attachment", value)}
+									choose="Attach a copy"
+								/>
+							</Field>
+						</>
+					)}
+				/>
+			)}
 
 			<RowList
 				title="Driving licences"
@@ -1143,6 +1151,55 @@ function EndBeforeStart({ when, text = "This date cannot be before the start dat
 			{text}
 		</p>
 	);
+}
+
+/** The licence type that has to be named, because the type itself does not say. */
+const OTHER_LICENCE = "Other";
+
+/**
+ * Every started row that is missing something its record insists on.
+ *
+ * A row nobody has touched is dropped on save and asks for nothing. One with
+ * anything in it is saved, and the server refuses the whole save if a required
+ * part is blank, so the same parts carry the asterisk and are reported here by
+ * the box they belong to.
+ */
+export function backgroundRowGaps(value: BackgroundValues): Array<{ anchor: string; note: string }> {
+	const gaps: Array<{ anchor: string; note: string }> = [];
+	function check<Row extends object>(
+		rows: Row[],
+		noun: string,
+		needs: (row: Row) => Array<[met: boolean, id: string, what: string]>,
+	) {
+		rows.forEach((row, index) => {
+			if (!rowIsUsable(row)) return;
+			for (const [met, id, what] of needs(row))
+				if (!met) gaps.push({ anchor: `${id}-${index}`, note: `${noun} ${index + 1}: ${what}` });
+		});
+	}
+	const given = (text?: string | null) => Boolean(text?.trim());
+
+	check(value.education, "Education", (row) => [[given(row.institution), "ed-place", "enter the institution"]]);
+	check(value.training, "Course", (row) => [[given(row.course_name), "tr-name", "enter the course"]]);
+	check(value.certifications ?? [], "Certification", (row) => [
+		[given(row.certification_name), "cert-name", "enter the certification name"],
+	]);
+	check(value.work_experience, "Experience", (row) => [
+		[given(row.organization), "we-org", "enter the organization"],
+	]);
+	check(value.licences, "Licence", (row) => [
+		[given(row.license_type), "lc-type", "choose the licence type"],
+		[row.license_type !== OTHER_LICENCE || given(row.license_name), "lc-name", "enter the licence name"],
+		[given(row.institution), "lc-issuer", "enter the issuing authority"],
+		[given(row.qualification), "lc-qual", "enter the qualification"],
+		[given(row.valid_from), "lc-from", "enter the date it is valid from"],
+		[row.does_not_expire || given(row.valid_to), "lc-to", "enter the date it is valid until"],
+	]);
+	check(value.driving_licences, "Driving licence", (row) => [
+		[given(row.licence_class), "dl-class", "choose the class"],
+	]);
+	check(value.references, "Reference", (row) => [[given(row.reference_name), "rf-name", "enter the name"]]);
+	return gaps;
 }
 
 /**

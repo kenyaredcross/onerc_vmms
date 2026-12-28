@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { API } from "../lib/api";
 import { mount } from "../test/harness";
@@ -305,40 +305,40 @@ function held(): boolean {
 }
 
 describe("the guest registration hand-off", () => {
-	it("keeps a declared volunteer path visible through authentication", () => {
-		openAsGuest("/join?path=volunteer");
+	const replace = vi.fn();
+	const real = window.location;
 
-		expect(screen.getByText("Volunteer registration")).toBeTruthy();
-		expect(screen.getByText("Sign in to continue your volunteer registration.")).toBeTruthy();
-		expect(screen.getByText("Account").closest("li")?.getAttribute("aria-current")).toBe("step");
-		expect(screen.getByRole("link", { name: "Sign in" }).getAttribute("href")).toBe(
-			"/login?redirect-to=%2Fjoin%3Fpath%3Dvolunteer",
-		);
-		expect(screen.getByRole("link", { name: "Create an account" }).getAttribute("href")).toBe(
-			"/login?redirect-to=%2Fjoin%3Fpath%3Dvolunteer#signup",
-		);
+	beforeEach(() => {
+		replace.mockClear();
+		Object.defineProperty(window, "location", {
+			configurable: true,
+			value: { pathname: "/home/join", search: "", hash: "", href: real.href, origin: real.origin, replace },
+		});
 	});
 
-	it("names a declared member path instead of showing a generic bridge", () => {
+	afterEach(() => {
+		Object.defineProperty(window, "location", { configurable: true, value: real });
+	});
+
+	it("sends a declared path straight to sign-up, and remembers it", () => {
+		window.location.search = "?path=member&type=annual";
 		openAsGuest("/join?path=member&type=annual");
 
-		expect(screen.getByText("Member registration")).toBeTruthy();
-		expect(screen.getByText("Sign in to continue your membership registration.")).toBeTruthy();
-		expect(screen.getByRole("link", { name: "Sign in" }).getAttribute("href")).toBe(
-			"/login?redirect-to=%2Fjoin%3Fpath%3Dmember%26type%3Dannual",
+		expect(replace).toHaveBeenCalledWith(
+			"/login?redirect-to=%2Fhome%2Fjoin%3Fpath%3Dmember%26type%3Dannual#signup",
 		);
+		expect(screen.queryByText("Sign in to continue")).toBeNull();
 	});
 
-	it("asks for a path before handing a bare entry to authentication", async () => {
+	it("asks for a path before handing a bare entry to sign-up", async () => {
 		openAsGuest("/join");
 
 		expect(screen.getByRole("heading", { name: "How would you like to join?" })).toBeTruthy();
-		expect(screen.queryByRole("heading", { name: "Sign in to continue" })).toBeNull();
+		expect(replace).not.toHaveBeenCalled();
 
 		fireEvent.click(screen.getByRole("radio", { name: /Volunteer/ }));
 
-		expect(await screen.findByText("Volunteer registration")).toBeTruthy();
-		expect(screen.getByRole("heading", { name: "Sign in to continue" })).toBeTruthy();
+		await waitFor(() => expect(replace).toHaveBeenCalledTimes(1));
 	});
 });
 
@@ -692,12 +692,13 @@ const IDENTIFIED: Partial<RedProfile> = {
 const YOUNG: Partial<RedProfile> = { ...IDENTIFIED, date_of_birth: "2014-01-01" };
 
 /** Walk forward until a named step is drawn, pressing Continue as it goes. */
-async function walkTo(heading: string) {
+async function walkTo(heading: string, onEachStep: () => void = () => undefined) {
 	open();
 	await onTheIdentityStep();
 
 	for (let press = 0; press < 8; press += 1) {
 		if (screen.queryByRole("heading", { name: heading })) return;
+		onEachStep();
 
 		if (screen.queryByRole("heading", { name: "Additional Info" })) {
 			for (const [picker, choice] of [
@@ -1804,5 +1805,54 @@ describe("membership on one page, for somebody already known", () => {
 
 		expect(await screen.findByRole("button", { name: "Continue" })).toBeTruthy();
 		expect(screen.queryByRole("button", { name: "Send payment prompt" })).toBeNull();
+	});
+});
+
+describe("a field that holds Continue carries the asterisk", () => {
+	const marked = (id: string) => {
+		const label = document.querySelector(`label[for="${id}"]`);
+		if (!label) throw new Error(`no label for ${id}`);
+		return label.textContent?.includes("*") ?? false;
+	};
+	const strict = (on: boolean) =>
+		reads.set(API.identityOptions, {
+			...(reads.get(API.identityOptions) as Record<string, unknown>),
+			collect_legacy_details: on,
+		});
+
+	it.each([true, false])("phone, gender and internet access, with the society asking for them: %s", async (on) => {
+		strict(on);
+		open();
+		await onTheIdentityStep();
+
+		for (const id of ["join-phone", "join-gender", "join-details-access_to_internet"])
+			expect(marked(id), id).toBe(on);
+		expect(held()).toBe(on);
+		for (const id of ["join-first", "join-last", "join-dob"]) expect(marked(id), id).toBe(true);
+	});
+
+	it("county, sub-county and profession, once the society asks for them", async () => {
+		strict(true);
+		reads.set(API.myProfile, {
+			...IDENTIFIED,
+			phone: "+254700000001",
+			gender: "Female",
+			personal_details: { access_to_internet: "Yes" },
+		});
+		const typed: string[] = [];
+		await walkTo("Education and experience", () => {
+			// Typed, because this society's own hierarchy has no county to pick.
+			for (const id of ["residence-county", "residence-sub_county"]) {
+				const box = document.getElementById(id);
+				if (!box) continue;
+				expect(marked(id), id).toBe(true);
+				fireEvent.change(box, { target: { value: "Nairobi" } });
+				typed.push(id);
+			}
+		});
+
+		expect(typed).toHaveLength(2);
+		expect(marked("bg-profession")).toBe(true);
+		expect(screen.getByText(/Profession and education are required/)).toBeTruthy();
 	});
 });

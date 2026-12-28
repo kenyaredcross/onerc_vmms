@@ -67,7 +67,7 @@ describe("registration background parity", () => {
 		fireEvent.change(screen.getByLabelText("Grade or percentage"), { target: { value: "A-" } });
 		fireEvent.change(screen.getByLabelText("Major or subjects"), { target: { value: "Nursing" } });
 		fireEvent.change(screen.getByLabelText("Work location"), { target: { value: "Nakuru" } });
-		fireEvent.change(screen.getByLabelText("Licence qualification"), {
+		fireEvent.change(screen.getByLabelText(/Licence qualification/), {
 			target: { value: "Registered nurse" },
 		});
 		fireEvent.change(screen.getByLabelText("Licence description"), {

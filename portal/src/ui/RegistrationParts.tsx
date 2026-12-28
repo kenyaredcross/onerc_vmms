@@ -841,6 +841,13 @@ export function EmergencyContactsFields({
 								<span>
 									<span className="block text-[13px] font-semibold leading-snug text-ink">
 										Permission to contact in an emergency
+										{/* One contact we may call is what the form needs, so the
+										    marker goes once another contact has allowed it. */}
+										{!contacts.some((other, at) => at !== index && other.may_contact_in_emergency) && (
+											<span className="ml-1 text-danger" aria-hidden="true">
+												*
+											</span>
+										)}
 									</span>
 									<span className="mt-1 block text-[11.5px] leading-relaxed text-slate-faint">
 										Clear this checkbox if this person may not be contacted.

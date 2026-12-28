@@ -9,6 +9,7 @@ import { formatDate, geoPath } from "../lib/format";
 import {
 	BackgroundFields,
 	backgroundDateGaps,
+	backgroundRowGaps,
 	profileLinkGaps,
 	type ProfileLinks,
 	backgroundFrom,
@@ -636,7 +637,7 @@ function BackgroundCard({
 	}, [openOnArrival, opened, person]);
 
 	const save = async () => {
-		const dateGap = [...profileLinkGaps(links), ...backgroundDateGaps(draft)][0];
+		const dateGap = [...profileLinkGaps(links), ...backgroundRowGaps(draft), ...backgroundDateGaps(draft)][0];
 		if (dateGap) {
 			setFailure(`${dateGap.note}.`);
 			document.getElementById(dateGap.anchor)?.focus();

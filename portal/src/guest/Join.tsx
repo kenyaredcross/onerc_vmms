@@ -33,7 +33,7 @@ import {
 import { ContentProvider } from "../content/ContentProvider";
 import { API, errorMessage } from "../lib/api";
 import { formatDate, formatMoney } from "../lib/format";
-import { loginUrl, signupUrl, useSession } from "../lib/session";
+import { signupUrl, useSession } from "../lib/session";
 import { BrandLockup } from "../ui/brand";
 import { LanguageSwitcher } from "../i18n/LanguageSwitcher";
 import { fileNameOf } from "../ui/FilePreview";
@@ -44,6 +44,7 @@ import { Modal } from "../portal/ui/overlays";
 import {
 	BackgroundFields,
 	backgroundDateGaps,
+	backgroundRowGaps,
 	backgroundIsCoherent,
 	profileLinkGaps,
 	backgroundFrom,
@@ -1241,7 +1242,7 @@ function JoinBody() {
 			);
 			gaps.push(...profileLinkGaps({ linkedin: personalDetails.linkedin ?? "", github: personalDetails.github ?? "" }));
 			gaps.push(...educationGaps(background));
-			gaps.push(...backgroundDateGaps(background));
+			gaps.push(...backgroundRowGaps(background), ...backgroundDateGaps(background));
 
 			return gaps;
 		}
@@ -1898,7 +1899,7 @@ function JoinBody() {
 				{!sessionLoading && isGuest && (
 					<div className="mx-auto max-w-2xl">
 						{declared ? (
-							<SignInFirst path={path} />
+							<ToSignUp />
 						) : (
 							<ChoosePathFirst onChoose={declarePath} />
 						)}
@@ -2128,6 +2129,7 @@ function JoinBody() {
 										{step.id === "identity" && (<>
 											<IdentityStep
 												requireIdentity={requiresMemberIdentity}
+												requireContact={collectLegacy || (path === "member" && requiresMemberIdentity)}
 												profile={profile}
 												accountEmail={user ?? ""}
 												genders={genders}
@@ -2156,7 +2158,7 @@ function JoinBody() {
 												requireDateOfBirth={Boolean(identityOptions.data?.message?.member_min_age || identityOptions.data?.message?.member_max_age || chosenType?.requires_age_requirement)}
 												onPhoto={setPhoto}
 											/>
-<Sheet><RegistrationDetails bloodGroups={identityOptions.data?.message?.blood_groups} value={personalDetails} onChange={setPersonalDetails} documents={false} showOtherNames={false} showProfileLinks={path !== "volunteer"} idPrefix="join-details"
+<Sheet><RegistrationDetails bloodGroups={identityOptions.data?.message?.blood_groups} value={personalDetails} onChange={setPersonalDetails} documents={false} showOtherNames={false} showProfileLinks={path !== "volunteer"} idPrefix="join-details" requireInternet={path === "volunteer" && collectLegacy}
 	health={(path === "volunteer" || requiresMemberIdentity) && (
 		<DisabilityQuestion
 			disability={disability}
@@ -2207,7 +2209,7 @@ function JoinBody() {
 												onChain={setServingChain}
 												allowedLevels={allowedLevels}
 											/>
-<ResidenceFields branchChain={servingChain} recordedHome={recordedHome} residency={residency} onResidency={setResidency} sameHome={sameHome} onSameHome={setSameHome} chain={homeChain} onChain={changeHomeChain} country={residenceCountry} onCountry={setResidenceCountry} address={residenceAddress} onAddress={setResidenceAddress} details={personalDetails} onDetails={setPersonalDetails} />
+<ResidenceFields requireArea={collectLegacy || requiresMemberIdentity} branchChain={servingChain} recordedHome={recordedHome} residency={residency} onResidency={setResidency} sameHome={sameHome} onSameHome={setSameHome} chain={homeChain} onChain={changeHomeChain} country={residenceCountry} onCountry={setResidenceCountry} address={residenceAddress} onAddress={setResidenceAddress} details={personalDetails} onDetails={setPersonalDetails} />
 </>
 										)}
 
@@ -2248,7 +2250,12 @@ function JoinBody() {
 												onProfiles={(patch) => setPersonalDetails((current) => ({ ...current, ...patch }))}
 												openEducationByDefault
 												requireEducation
-												lead="Education is required. Everything else in this section is optional."
+												requireProfession={collectLegacy}
+												lead={
+													collectLegacy
+														? "Profession and education are required. Everything else in this section is optional."
+														: "Education is required. Everything else in this section is optional."
+												}
 												value={background}
 												onChange={(patch) =>
 													setBackground((held) => ({ ...held, ...patch }))
@@ -3050,59 +3057,21 @@ function ChoosePathFirst({ onChoose }: { onChoose: (path: Path) => void }) {
 	);
 }
 
-function SignInFirst({ path }: { path: Path }) {
-	const volunteering = path === "volunteer";
-	const registration = volunteering ? "Volunteer registration" : "Member registration";
+/**
+ * A guest who has said which registration they want goes straight to the sign-up
+ * page, which names that registration and offers "Sign in" to anybody who has an
+ * account. Every join control on the site links there already; this is for a
+ * shared or saved address, so that all of them arrive at one page.
+ *
+ * Replaced rather than pushed: Back returns to where they came from and not to
+ * a page that sends them away again.
+ */
+function ToSignUp() {
+	useEffect(() => {
+		window.location.replace(signupUrl(here()));
+	}, []);
 
-	return (
-		<Card className="p-7 sm:p-9">
-			<p className="eyebrow">{registration}</p>
-			<nav className="mt-3" aria-label={`${registration} progress`}>
-				<ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px] text-slate-faint">
-					<li className="font-bold text-ink" aria-current="step">
-						Account
-					</li>
-					<li aria-hidden="true">→</li>
-					<li>Your details</li>
-					<li aria-hidden="true">→</li>
-					<li>Branch review</li>
-				</ol>
-			</nav>
-
-			<div className="mb-4 mt-7 grid h-11 w-11 place-items-center rounded-xl bg-rail/5 text-ink">
-				<Icon.user size={21} />
-			</div>
-			<h1 className="text-[24px] font-semibold tracking-tight text-ink">
-				Sign in to continue
-			</h1>
-			<p className="mt-2.5 max-w-lg text-[13.5px] leading-relaxed text-muted">
-				Sign in to continue your {volunteering ? "volunteer" : "membership"} registration.
-			</p>
-			{/* Said plainly, because it is the step people are surprised by. Creating
-			    an account does not sign anybody in: Frappe mails a link to set a
-			    password, and the account cannot be used until it is opened. A screen
-			    that promised "you will come straight back here" and then sent
-				    somebody to their inbox was the reason that felt like being thrown
-				    out. `signupUrl` is what makes the sentence below true. */}
-			<p className="mb-6 mt-3 max-w-lg text-[12.5px] leading-relaxed text-muted">
-				New users will receive an email to set a password after creating an account.
-			</p>
-			<div className="flex flex-wrap gap-2.5">
-				<a
-					href={loginUrl(here())}
-					className="movement-primary inline-flex items-center rounded-xl bg-action px-5 py-2.5 text-[13px] font-bold text-white transition hover:bg-action-press"
-				>
-					Sign in
-				</a>
-				<a
-					href={signupUrl(here())}
-					className="inline-flex items-center rounded-xl border border-card-line bg-white px-5 py-2.5 text-[13px] font-bold text-slate-strong transition hover:border-blue hover:text-ink"
-				>
-					Create an account
-				</a>
-			</div>
-		</Card>
-	);
+	return <Spinner label="Taking you to registration…" />;
 }
 
 /** This exact page, path and query, so the way back is the way they came. */
@@ -3177,6 +3146,7 @@ function PathSwitch({ path, onChange }: { path: Path; onChange: (p: Path) => voi
  */
 function IdentityStep({
 	requireIdentity = false,
+	requireContact = false,
 	profile,
 	accountEmail,
 	genders,
@@ -3206,6 +3176,8 @@ function IdentityStep({
 	onPhoto,
 }: {
 	requireIdentity?: boolean;
+	/** Phone and gender must be answered: the same rule the step's gaps apply. */
+	requireContact?: boolean;
 	profile: RedProfile | null;
 	accountEmail: string;
 	genders: string[];
@@ -3263,7 +3235,7 @@ function IdentityStep({
 						<TextInput id="join-middle" value={middleName} onChange={onMiddleName} />
 					</Field>
 
-					<Field label="Phone number" htmlFor="join-phone">
+					<Field label="Phone number" required={requireContact} htmlFor="join-phone">
 						<TextInput
 							id="join-phone"
 							type="tel"
@@ -3289,13 +3261,13 @@ function IdentityStep({
 						</div>
 					</Field>
 
-					<Field label="Gender" htmlFor="join-gender">
+					<Field label="Gender" required={requireContact} htmlFor="join-gender">
 						<SelectInput
 							id="join-gender"
 							value={gender}
 							options={genders}
 							onChange={onGender}
-							placeholder="Prefer not to say"
+							placeholder={requireContact ? "Choose an answer" : "Prefer not to say"}
 						/>
 					</Field>
 
@@ -3826,7 +3798,7 @@ function QuestionField({
 				<span>
 					<span className="block text-[13px] font-semibold leading-snug text-ink">
 						{question.label}
-						{question.is_required && <span className="ml-1 text-brand">*</span>}
+						{question.is_required && <span className="ml-1 text-danger" aria-hidden="true">*</span>}
 					</span>
 					{question.help_text && (
 						<span className="mt-1 block text-[11.5px] leading-relaxed text-slate-faint">

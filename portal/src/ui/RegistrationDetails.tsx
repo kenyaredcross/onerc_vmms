@@ -67,6 +67,7 @@ export function RegistrationDetails({
 	idPrefix = "registration-details",
 	showOtherNames = true,
 	showProfileLinks = true,
+	requireInternet = false,
 	health,
 }: {
 	value: PersonalDetails;
@@ -79,6 +80,8 @@ export function RegistrationDetails({
 	showOtherNames?: boolean;
 	/** False where LinkedIn and GitHub are asked under Professional profiles. */
 	showProfileLinks?: boolean;
+	/** The internet question must be answered before continuing. */
+	requireInternet?: boolean;
 	/**
 	 * More questions for the Health and Wellness section, drawn after blood
 	 * group and allergies — the registration form's disability question, which
@@ -123,7 +126,12 @@ export function RegistrationDetails({
 								</Field>
 							))}
 							{CHOICE_FIELDS.map(([key, label, options]) => (
-								<Field key={key} label={label} htmlFor={`${idPrefix}-${key}`}>
+								<Field
+									key={key}
+									label={label}
+									required={requireInternet && key === "access_to_internet"}
+									htmlFor={`${idPrefix}-${key}`}
+								>
 									<SelectInput
 										id={`${idPrefix}-${key}`}
 										value={String(value[key] ?? "")}

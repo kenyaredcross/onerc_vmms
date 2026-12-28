@@ -34,7 +34,7 @@ export function DeclarationCard({
 				<h3 className="text-[14.5px] font-bold text-ink">
 					{declaration.title}
 					{declaration.is_required && (
-						<span className="ml-1 text-blue" aria-hidden="true">
+						<span className="ml-1 text-danger" aria-hidden="true">
 							*
 						</span>
 					)}

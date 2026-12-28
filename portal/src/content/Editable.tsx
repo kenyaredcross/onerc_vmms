@@ -13,6 +13,7 @@ import { useFrappeFileUpload } from "frappe-react-sdk";
 import { errorMessage } from "../lib/api";
 import { useContent, type Block, type BlockPatch } from "./ContentProvider";
 import { useLanguage } from "../i18n/LanguageProvider";
+import { signupUrl, useSession } from "../lib/session";
 
 /** Which controls the dialog offers for a given slot. */
 type EditableField = "text" | "href" | "image" | "alt" | "credit";
@@ -406,6 +407,9 @@ export function EditableText({
 	);
 }
 
+/** The registration wizard, under either address the portal answers. */
+const REGISTRATION = /^\/(portal|home)\/join(?=$|[?#])/;
+
 /**
  * A link whose words *and* destination are both configuration.
  *
@@ -427,7 +431,12 @@ export function EditableLink({
 	const { t } = useLanguage();
 	const resolved = resolve(block?.text || fallback);
 	const value = /^(chrome|portal\.nav|admin\.nav)\./.test(k) ? t(resolved) : resolved;
-	const href = block?.href;
+	const { isGuest, isLoading } = useSession();
+	// A link to registration opens the sign-up page for somebody signed out, the
+	// same as every `JoinLink`: one address for a society to type, one page for a
+	// visitor to land on.
+	const href =
+		block?.href && !isLoading && isGuest && REGISTRATION.test(block.href) ? signupUrl(block.href) : block?.href;
 
 	if (!value && !editing) return null;
 

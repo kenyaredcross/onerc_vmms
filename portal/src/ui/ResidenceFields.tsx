@@ -19,6 +19,7 @@ export function ResidenceFields({
 	details,
 	onDetails,
 	branchChain = [],
+	requireArea = false,
 }: {
 	residency: string;
 	onResidency: (value: string) => void;
@@ -34,6 +35,8 @@ export function ResidenceFields({
 	recordedHome?: string | null;
 	details: PersonalDetails;
 	onDetails: (value: PersonalDetails) => void;
+	/** County and sub-county must be answered, where they are typed rather than picked. */
+	requireArea?: boolean;
 }) {
 	const ladder = useFrappeGetCall<{ message: { levels: GeoLevel[] } }>(API.geoLadder, undefined, "geo:ladder");
 	const hasCounty = ladder.data?.message?.levels.some((level) => level.name.toLowerCase() === "county");
@@ -81,10 +84,10 @@ export function ResidenceFields({
 				</Field>
 				{residency === "Abroad" ? (
 					<>
-						<Field label="Country of residence" htmlFor="join-residence-country">
+						<Field label="Country of residence" required htmlFor="join-residence-country">
 							<TextInput id="join-residence-country" value={country} onChange={onCountry} />
 						</Field>
-						<Field label="Address abroad" htmlFor="join-residence-address">
+						<Field label="Address abroad" required htmlFor="join-residence-address">
 							<TextArea id="join-residence-address" value={address} onChange={onAddress} />
 						</Field>
 					</>
@@ -101,7 +104,12 @@ export function ResidenceFields({
 						<div id="join-home" className="grid gap-4 sm:grid-cols-2">
 							{!sameHome && <RegistrationGeoSelects chain={chain} onChain={onChain} idPrefix="home" inline />}
 							{fields.filter(([key]) => !hasCounty || !["county", "sub_county", "ward"].includes(key)).map(([key, label]) => (
-								<Field key={key} label={label} htmlFor={`residence-${key}`}>
+								<Field
+									key={key}
+									label={label}
+									required={requireArea && (key === "county" || key === "sub_county")}
+									htmlFor={`residence-${key}`}
+								>
 									<TextInput
 										id={`residence-${key}`}
 										value={details[key] ?? ""}

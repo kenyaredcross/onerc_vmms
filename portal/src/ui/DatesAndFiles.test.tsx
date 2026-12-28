@@ -40,6 +40,28 @@ describe("date order", () => {
 	});
 });
 
+describe("a started row", () => {
+	it("says which of its required parts is missing, and asks nothing of an untouched one", async () => {
+		const { backgroundRowGaps, blankLicence, blankReference, blankTraining } = await import("./Background");
+		const value = {
+			...emptyBackground(),
+			licences: [{ ...blankLicence(), license_name: "Nursing" }, blankLicence()],
+			training: [{ ...blankTraining(), institution: "Red Cross" }],
+			references: [blankReference()],
+		};
+
+		expect(backgroundRowGaps(value).map((gap) => gap.anchor)).toEqual([
+			"tr-name-0", "lc-type-0", "lc-issuer-0", "lc-qual-0", "lc-from-0", "lc-to-0",
+		]);
+		expect(
+			backgroundRowGaps({
+				...emptyBackground(),
+				licences: [{ ...blankLicence(), license_type: "Nursing", institution: "Council", qualification: "RN", valid_from: "2026-01-01", does_not_expire: true }],
+			}),
+		).toEqual([]);
+	});
+});
+
 describe("an attached file", () => {
 	it("is shown by its name and, for a picture, as itself", () => {
 		render(<PrivateUpload id="doc" value="/private/files/good%20conduct.png" onChange={() => {}} />);

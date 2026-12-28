@@ -1,4 +1,3 @@
-import { googleMapsUrl } from "../lib/maps";
 import { useMemo, useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useFrappeGetCall } from "frappe-react-sdk";
@@ -916,8 +915,8 @@ function Card({
 
 /**
  * One event's own page, for somebody signed in and for a visitor alike. A
- * visitor reads the same details and can register; telling a branch they are
- * coming needs an account, so it is not offered to them.
+ * visitor reads the same details and can register, and is not shown how many
+ * people are going.
  *
  * **Same records, same boundary, more room.** `vmmsx.api.events.detail` re-asks
  * `is_published` rather than trusting the docname somebody arrived with, so a
@@ -1098,12 +1097,6 @@ export function Event() {
 										Register for this event →
 									</a>
 									<p className="mt-2 text-[12px] text-muted">You will complete your registration on the next page.</p>
-									{!isGuest && (
-										<div className="mt-6 border-t border-card-line pt-5">
-											<p className="mb-3 text-[12px] font-semibold text-ink">Optional: let your branch know you plan to attend</p>
-											<Attend row={row} />
-										</div>
-									)}
 								</>
 							) : (
 								<p className="rounded-xl bg-surface px-4 py-3 text-[12.5px] italic text-slate-faint">
@@ -1176,180 +1169,6 @@ function Fact({
 				<dd className="mt-1 text-[13.5px] leading-relaxed text-slate-strong [overflow-wrap:anywhere]">
 					{children}
 				</dd>
-			</div>
-		</div>
-	);
-}
-
-
-/**
- * Saying you are coming, and everything you need in order to.
- *
- * The panel a person opens from an event, and it does the two things somebody
- * standing on a page about an event actually wants: it confirms the details
- * they will need on the day — where, when, how to get there — and it gives them
- * a way to keep those details rather than remembering them.
- *
- * **It is careful about what it claims.** It never says a place has been held
- * or a seat reserved, because that is a statement about the society's records
- * and this screen does not write one. What it says is what is true: this is the
- * event, this is where it is, this is when, and here is a way to carry that
- * with you. A person is never told something the system cannot back up.
- *
- * The calendar file is built here rather than fetched, because everything in it
- * is already on the page — and it is the one thing that genuinely puts the
- * event somewhere a person will see it again.
- *
- * **The answer used to live in `localStorage` and now lives on the society's
- * record.** The old note here said the browser key was the seam a doctype would
- * slot into; `VMMS Event Attendance` is that doctype, and what a person notices
- * is that saying yes on a laptop is still true on their phone, and that their
- * branch can see they are expected. The claim the panel makes is unchanged and
- * has to stay unchanged: it says the society has been told, never that a place
- * has been held.
- */
-function Attend({ row }: { row: EventCard & { venue_address: string } }) {
-	const { answered, pending, toggle } = useAttendance();
-
-	const going = answered.has(row.event);
-	const busy = pending === row.event;
-
-	const when = row.multi_day
-		? `${formatDate(row.start_date)} to ${formatDate(row.end_date)}`
-		: formatDate(row.start_date);
-
-	const time = row.start_time
-		? `${formatClock(row.start_time)}${row.end_time ? ` to ${formatClock(row.end_time)}` : ""}`
-		: "";
-
-	const place = [row.venue, row.venue_address].filter(Boolean).join(", ");
-
-	const calendar = () => {
-		const stamp = (date: string, clock: string) =>
-			`${date.replace(/-/g, "")}T${(clock || "09:00:00").replace(/:/g, "")}`;
-
-		const ics = [
-			"BEGIN:VCALENDAR",
-			"VERSION:2.0",
-			"BEGIN:VEVENT",
-			`DTSTART:${stamp(row.start_date, row.start_time)}`,
-			`DTEND:${stamp(row.end_date || row.start_date, row.end_time || row.start_time)}`,
-			`SUMMARY:${row.title}`,
-			place ? `LOCATION:${place}` : "",
-			"END:VEVENT",
-			"END:VCALENDAR",
-		]
-			.filter(Boolean)
-			.join("\r\n");
-
-		const url = URL.createObjectURL(new Blob([ics], { type: "text/calendar" }));
-		const link = document.createElement("a");
-		link.href = url;
-		link.download = `${row.title.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}.ics`;
-		link.click();
-		URL.revokeObjectURL(url);
-	};
-
-	if (!going) {
-		return (
-			<button
-				type="button"
-				onClick={() => void toggle(row.event)}
-				disabled={busy}
-				className="movement-primary inline-flex items-center justify-center rounded-full bg-action px-6 py-3 text-[13.5px] font-bold text-white transition hover:bg-action-press disabled:opacity-50"
-			>
-				{busy ? (
-					<EditableText k="portal.events.attending.saving" fallback="Saving…" />
-				) : (
-					"Tell your branch"
-				)}
-			</button>
-		);
-	}
-
-	return (
-		<div className="rounded-xl border border-card-line bg-surface/60 p-5 sm:p-6">
-			<div className="flex flex-wrap items-center gap-2">
-				<span className="inline-flex items-center gap-1.5 rounded-full bg-blue/10 px-3 py-1 text-[11.5px] font-bold text-blue">
-					<Icon.check size={13} />
-					Branch notified
-				</span>
-			</div>
-
-			<h3 className="mt-4 text-[15px] font-bold tracking-tight text-ink">
-				<EditableText k="portal.events.attend.heading" fallback="What to bring" />
-			</h3>
-
-			<dl className="mt-4 grid gap-3 sm:grid-cols-2">
-				<div>
-					<dt className="text-[10px] font-bold uppercase tracking-wider text-slate-faint">Date</dt>
-					<dd className="mt-1 text-[13.5px] font-semibold text-ink">
-						{when}
-						{time && <span className="block font-normal text-muted">{time}</span>}
-						{row.time_zone && (
-							<span className="block text-[12px] font-normal text-slate-faint">{row.time_zone}</span>
-						)}
-					</dd>
-				</div>
-
-				<div>
-					<dt className="text-[10px] font-bold uppercase tracking-wider text-slate-faint">Location</dt>
-					<dd className="mt-1 text-[13.5px] font-semibold text-ink">
-						{row.venue || row.medium || "To be confirmed"}
-						{row.venue_address && (
-							<span className="block font-normal text-muted">{row.venue_address}</span>
-						)}
-					</dd>
-				</div>
-			</dl>
-
-			<div className="mt-5 flex flex-wrap gap-2.5">
-				<button
-					type="button"
-					onClick={calendar}
-					className="inline-flex items-center gap-2 rounded-full bg-rail px-4 py-2.5 text-[12.5px] font-bold text-white transition hover:bg-blue"
-				>
-					<Icon.calendar size={15} />
-					<EditableText k="portal.events.attend.calendar" fallback="Add to calendar" />
-				</button>
-
-				{row.venue_address && (
-					<a
-						href={googleMapsUrl(row.venue_address)}
-						target="_blank"
-						rel="noreferrer"
-						className="inline-flex items-center gap-2 rounded-full border border-card-line bg-white px-4 py-2.5 text-[12.5px] font-bold text-slate-strong transition hover:border-blue hover:text-ink"
-					>
-						<Icon.map size={15} />
-						<EditableText k="portal.events.attend.directions" fallback="Find the venue" />
-					</a>
-				)}
-			</div>
-
-			{/* Taking it back, and set apart from the two controls above it because
-			    it undoes what they are for. A branch that is expecting somebody
-			    needs to be told when they cannot come, so this is as reachable as
-			    saying yes was; it is quieter, not hidden. */}
-			<div className="mt-5 flex flex-wrap items-center gap-3 border-t border-card-line pt-4">
-				<button
-					type="button"
-					onClick={() => void toggle(row.event)}
-					disabled={busy}
-					className="text-[12px] font-bold text-slate-faint underline underline-offset-2 transition hover:text-blue disabled:opacity-50"
-				>
-					{busy ? (
-						<EditableText k="portal.events.attending.saving" fallback="Saving…" />
-					) : (
-						"Withdraw notice"
-					)}
-				</button>
-
-				<span className="text-[11.5px] text-slate-faint">
-					<EditableText
-						k="portal.events.attend.claim"
-						fallback="Your branch has been told to expect you. This does not hold a place."
-					/>
-				</span>
 			</div>
 		</div>
 	);

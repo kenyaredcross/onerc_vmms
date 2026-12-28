@@ -2849,7 +2849,9 @@
     "You will complete your registration on the next page.": "Utakamilisha usajili wako kwenye ukurasa unaofuata.",
     "across all 47 counties": "katika kaunti zote 47",
     "registered on this platform": "waliosajiliwa kwenye mfumo huu",
-    "Show up for Kenya.": "Jitokeze kwa ajili ya Kenya."
+    "Show up for Kenya.": "Jitokeze kwa ajili ya Kenya.",
+    "Taking you to registration…": "Tunakupeleka kwenye usajili…",
+    "Profession and education are required. Everything else in this section is optional.": "Taaluma na elimu zinahitajika. Mengine yote katika sehemu hii ni ya hiari."
   },
   "ar": {
     "% complete": "٪ مكتمل",
@@ -5701,7 +5703,9 @@
     "You will complete your registration on the next page.": "ستُكمل تسجيلك في الصفحة التالية.",
     "across all 47 counties": "في جميع المقاطعات الـ47",
     "registered on this platform": "مسجلون على هذه المنصة",
-    "Show up for Kenya.": "كن حاضرًا من أجل كينيا."
+    "Show up for Kenya.": "كن حاضرًا من أجل كينيا.",
+    "Taking you to registration…": "جارٍ نقلك إلى التسجيل…",
+    "Profession and education are required. Everything else in this section is optional.": "المهنة والتعليم مطلوبان. كل ما عدا ذلك في هذا القسم اختياري."
   },
   "pt": {
     "% complete": "% completo",
@@ -8553,7 +8557,9 @@
     "You will complete your registration on the next page.": "Concluirá a sua inscrição na página seguinte.",
     "across all 47 counties": "em todos os 47 condados",
     "registered on this platform": "registados nesta plataforma",
-    "Show up for Kenya.": "Faça a sua parte pelo Quénia."
+    "Show up for Kenya.": "Faça a sua parte pelo Quénia.",
+    "Taking you to registration…": "A encaminhar para o registo…",
+    "Profession and education are required. Everything else in this section is optional.": "A profissão e a formação são obrigatórias. Tudo o resto nesta secção é opcional."
   },
   "fr": {
     "% complete": "% complet",
@@ -11405,6 +11411,8 @@
     "You will complete your registration on the next page.": "Vous terminerez votre inscription à la page suivante.",
     "across all 47 counties": "dans les 47 comtés",
     "registered on this platform": "inscrits sur cette plateforme",
-    "Show up for Kenya.": "Mobilisez-vous pour le Kenya."
+    "Show up for Kenya.": "Mobilisez-vous pour le Kenya.",
+    "Taking you to registration…": "Redirection vers l'inscription…",
+    "Profession and education are required. Everything else in this section is optional.": "La profession et les études sont obligatoires. Tout le reste de cette section est facultatif."
   }
 }

@@ -103,6 +103,10 @@ class TestBothPagesRenderForAStranger(IntegrationTestCase):
 	def test_the_password_page_renders(self):
 		self.assertTrue(render("update-password"))
 
+	def test_both_pages_have_a_way_back_to_the_home_page(self):
+		for route in ("login", "update-password"):
+			self.assertIn('class="auth-home" href="/home"', render(route), route)
+
 	def test_the_sign_up_form_is_on_the_page(self):
 		"""The path that was reported broken. Signing up is a section of the sign-in
 		page rather than a page of its own, so a 500 here is a 500 for everybody."""
