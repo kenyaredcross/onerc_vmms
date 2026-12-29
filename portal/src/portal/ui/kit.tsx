@@ -801,20 +801,27 @@ export function Meter({
 /* ------------------------------------------------------------------ notice */
 
 /**
- * The concept's side-ruled note — a standing explanation, never an error and
+ * A white card with a small round icon — a standing explanation, never an error and
  * never dismissible. `ErrorNote` is the other thing and stays separate.
  */
 export function Notice({ tone = "info", children }: { tone?: "info" | "success"; children: ReactNode }) {
 	return (
 		<div
 			className={cx(
-				"rounded-r-xl border-l-[3px] px-4 py-3 text-[12px] leading-relaxed",
-				tone === "success"
-					? "border-l-success bg-success-soft text-success"
-					: "border-l-blue bg-blue-soft text-slate-strong",
+				"flex items-center gap-3.5 rounded-xl border bg-white px-4 py-3.5 text-[12.5px] leading-relaxed",
+				tone === "success" ? "border-success/30 text-success" : "border-card-line text-slate-strong",
 			)}
 		>
-			{children}
+			<span
+				className={cx(
+					"grid h-8 w-8 flex-none place-items-center rounded-full",
+					tone === "success" ? "bg-success-soft text-success" : "bg-blue-soft text-blue-press",
+				)}
+				aria-hidden="true"
+			>
+				{tone === "success" ? <Icon.check size={16} /> : <Icon.info size={16} />}
+			</span>
+			<div className="min-w-0 flex-1">{children}</div>
 		</div>
 	);
 }

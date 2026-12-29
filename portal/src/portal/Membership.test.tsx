@@ -189,6 +189,32 @@ describe("a membership that can no longer change type", () => {
 
 		expect(screen.queryByRole("button", { name: "Switch to this type" })).toBeNull();
 		expect(screen.queryByRole("link", { name: /change membership type/i })).toBeNull();
-		expect(screen.getAllByText("Application in").length).toBeGreaterThan(0);
+	});
+
+	it("shows a status only on the type applied for", () => {
+		reads.set(API.membershipTypes, {
+			types: [
+				plan("ordinary-member", "Ordinary Member", 10),
+				plan("life-member", "Life Member", 5000),
+				{
+					...plan("youth-in-school", "Youth In School", 100),
+					requires_age_requirement: true,
+					lower_age_limit: 7,
+					upper_age_limit: 17,
+				},
+			],
+			declarations: [],
+		});
+		reads.set(API.myProfile, { date_of_birth: "1990-01-01" });
+		reads.set(API.myMemberships, [
+			membership({ membership_status: "Awaiting Approval", awaits_gateway_payment: false, can_change_type: false }),
+		]);
+		show();
+
+		expect(screen.getAllByText("Awaiting approval")).toHaveLength(1);
+		expect(screen.getAllByText("Wait for approval")).toHaveLength(1);
+		// Waiting would not make this one possible, so it keeps its own reason.
+		expect(screen.getByRole("button", { name: "Not eligible" })).toBeTruthy();
+		expect(screen.queryByRole("button", { name: "Join" })).toBeNull();
 	});
 });

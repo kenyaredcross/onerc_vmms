@@ -184,8 +184,10 @@ export default function Membership() {
 					// The act, inside the price panel. Nothing to choose while
 					// something is undecided: choosing would open a wizard that can
 					// only say the application is already in.
-					action={(plan) =>
-						switchable ? (
+					action={(plan) => {
+						const applied = pending.find((row) => row.membership_type === plan.membership_type);
+
+						return switchable ? (
 							plan.membership_type === switchable.membership_type ? (
 								<span className="grid min-h-[38px] place-items-center rounded-lg bg-white text-[12.5px] font-semibold text-muted">
 									Your choice
@@ -208,12 +210,18 @@ export default function Membership() {
 									Switch to this type
 								</Button>
 							)
-						) : pending.length > 0 ? (
-							<span className="grid min-h-[38px] place-items-center rounded-lg bg-white text-[12.5px] font-semibold text-muted">
-								Application in
+						) : applied ? (
+							// Only the type applied for carries the application's status.
+							<span className="grid min-h-[38px] place-items-center rounded-lg bg-blue-soft px-2 text-center text-[12.5px] font-semibold text-blue-press">
+								{applied.membership_status === "Awaiting Payment" ? "Awaiting payment" : "Awaiting approval"}
 							</span>
 						) : whyNotEligible(plan, age) ? (
+							// Before "wait": waiting does not change somebody's age.
 							<NotOpenButton plan={plan} onPress={setRuledOut} />
+						) : pending.length > 0 ? (
+							<span className="grid min-h-[38px] place-items-center rounded-lg bg-white px-2 text-center text-[12.5px] font-semibold text-muted">
+								Wait for approval
+							</span>
 						) : (
 							<Button className="w-full" onClick={() => join(plan.membership_type)}>
 								{/* The concept says "Join" whether or not the type is
@@ -222,8 +230,8 @@ export default function Membership() {
 								    than on four buttons. */}
 								Join
 							</Button>
-						)
-					}
+						);
+					}}
 					footer={(plan) => (
 						<>
 							<button
@@ -267,9 +275,7 @@ export default function Membership() {
 				{priced.length > 0 && (
 					<div className="mt-5">
 						<Notice>
-							<strong className="font-semibold text-ink">Joining another branch?</strong> A new
-							branch application creates another membership record. Your existing memberships remain
-							unchanged.
+							You need a separate membership for each branch you join.
 						</Notice>
 					</div>
 				)}

@@ -15,7 +15,6 @@
     "A draft campaign to": "Rasimu ya kampeni ya",
     "A line telling people how to stop receiving these is added underneath.": "Mstari unaowaambia watu jinsi ya kuacha kupokea hizi umeongezwa chini.",
     "A name, or a record number": "Jina, au nambari ya rekodi",
-    "A new branch application creates another membership record. Your existing memberships remain unchanged.": "Ombi jipya la tawi huunda rekodi nyingine ya uanachama. Uanachama wako uliopo bado haujabadilika.",
     "A path beginning with /, or an http, https, mailto or tel address. Anything else is refused when you save.": "Njia inayoanza na /, au http, https, mailto au anwani ya simu. Kitu kingine chochote kinakataliwa unapohifadhi.",
     "A payment form hangs off a progress report and records who attended on which day. It inherits the report's place and period, because the two describe one period of work in one place.": "Fomu ya malipo hutegemea ripoti ya maendeleo na rekodi za waliohudhuria siku gani. Inarithi mahali na kipindi cha ripoti, kwa sababu zote mbili zinaelezea kipindi kimoja cha kazi katika sehemu moja.",
     "A progress report covers one period of work in one place and lists the volunteers it is about. Start one above. If you hold no geo assignment, this list is empty by design rather than by accident.": "Ripoti ya maendeleo inajumuisha kipindi kimoja cha kazi katika sehemu moja na kuorodhesha watu wa kujitolea inayowahusu. Anza moja hapo juu. Ikiwa huna mgawo wa kijiografia, orodha hii ni tupu kwa muundo badala ya bahati mbaya.",
@@ -103,7 +102,6 @@
     "Anything to say (optional)": "Chochote cha kusema (hiari)",
     "Anywhere": "Popote",
     "Applicant": "Mwombaji",
-    "Application in": "Maombi katika",
     "Application in progress": "Maombi yanaendelea",
     "Application progress": "Maendeleo ya maombi",
     "Application under review": "Ombi linakaguliwa",
@@ -533,7 +531,6 @@
     "Join us today": "Jiunge nasi leo",
     "Joined": "Imejiunga",
     "Joined this month": "Umejiunga mwezi huu",
-    "Joining another branch?": "Je, unajiunga na tawi lingine?",
     "Justification": "Kuhesabiwa haki",
     "Keep going down to a": "Endelea kwenda chini kwa a",
     "Keep it": "Iweke",
@@ -2891,7 +2888,9 @@
     "Consent to be contacted": "Idhini ya kuwasiliana nawe",
     "Use of personal information": "Matumizi ya taarifa binafsi",
     "Declaration of accuracy": "Tamko la usahihi",
-    "I have read and agree": "Nimesoma na ninakubali"
+    "I have read and agree": "Nimesoma na ninakubali",
+    "Wait for approval": "Subiri idhini",
+    "You need a separate membership for each branch you join.": "Unahitaji uanachama tofauti kwa kila tawi unalojiunga nalo."
   },
   "ar": {
     "% complete": "٪ مكتمل",
@@ -2909,7 +2908,6 @@
     "A draft campaign to": "مشروع حملة ل",
     "A line telling people how to stop receiving these is added underneath.": "تمت إضافة سطر يخبر الأشخاص بكيفية التوقف عن تلقي هذه الرسائل بالأسفل.",
     "A name, or a record number": "اسم، أو رقم سجل",
-    "A new branch application creates another membership record. Your existing memberships remain unchanged.": "يقوم تطبيق فرع جديد بإنشاء سجل عضوية آخر. عضوياتك الحالية تبقى دون تغيير.",
     "A path beginning with /, or an http, https, mailto or tel address. Anything else is refused when you save.": "مسار يبدأ بـ /، أو http، أو https، أو mailto، أو عنوان الهاتف. يتم رفض أي شيء آخر عند الحفظ.",
     "A payment form hangs off a progress report and records who attended on which day. It inherits the report's place and period, because the two describe one period of work in one place.": "يتضمن نموذج الدفع تقريرًا مرحليًا ويسجل الأشخاص الذين حضروا في أي يوم. ويورث مكان التقرير ومدته، لأن الاثنين يصفان فترة عمل واحدة في مكان واحد.",
     "A progress report covers one period of work in one place and lists the volunteers it is about. Start one above. If you hold no geo assignment, this list is empty by design rather than by accident.": "يغطي التقرير المرحلي فترة عمل واحدة في مكان واحد ويسرد المتطوعين المعنيين. ابدأ واحدًا أعلاه. إذا لم يكن لديك أي تعيين جغرافي، فستكون هذه القائمة فارغة حسب التصميم وليس عن طريق الصدفة.",
@@ -2997,7 +2995,6 @@
     "Anything to say (optional)": "أي شيء لتقوله (اختياري)",
     "Anywhere": "في أي مكان",
     "Applicant": "مقدم الطلب",
-    "Application in": "التطبيق في",
     "Application in progress": "التطبيق قيد التقدم",
     "Application progress": "تقدم التطبيق",
     "Application under review": "التطبيق قيد المراجعة",
@@ -3427,7 +3424,6 @@
     "Join us today": "انضم إلينا اليوم",
     "Joined": "انضم",
     "Joined this month": "انضم هذا الشهر",
-    "Joining another branch?": "الانضمام إلى فرع آخر؟",
     "Justification": "التبرير",
     "Keep going down to a": "استمر في النزول إلى أ",
     "Keep it": "احتفظ بها",
@@ -5785,7 +5781,9 @@
     "Consent to be contacted": "الموافقة على التواصل",
     "Use of personal information": "استخدام المعلومات الشخصية",
     "Declaration of accuracy": "إقرار بصحة المعلومات",
-    "I have read and agree": "لقد قرأت وأوافق"
+    "I have read and agree": "لقد قرأت وأوافق",
+    "Wait for approval": "انتظر الموافقة",
+    "You need a separate membership for each branch you join.": "تحتاج إلى عضوية منفصلة لكل فرع تنضم إليه."
   },
   "pt": {
     "% complete": "% completo",
@@ -5803,7 +5801,6 @@
     "A draft campaign to": "Um projecto de campanha para",
     "A line telling people how to stop receiving these is added underneath.": "Uma linha dizendo às pessoas como parar de recebê-los é adicionada abaixo.",
     "A name, or a record number": "Um nome ou um número de registro",
-    "A new branch application creates another membership record. Your existing memberships remain unchanged.": "Uma nova solicitação de filial cria outro registro de membro. Suas assinaturas existentes permanecem inalteradas.",
     "A path beginning with /, or an http, https, mailto or tel address. Anything else is refused when you save.": "Um caminho que começa com / ou um endereço http, https, mailto ou tel. Qualquer outra coisa é recusada quando você salva.",
     "A payment form hangs off a progress report and records who attended on which day. It inherits the report's place and period, because the two describe one period of work in one place.": "Um formulário de pagamento exibe um relatório de progresso e registra quem compareceu em que dia. Herda o local e o período do relatório, porque os dois descrevem um período de trabalho em um só lugar.",
     "A progress report covers one period of work in one place and lists the volunteers it is about. Start one above. If you hold no geo assignment, this list is empty by design rather than by accident.": "Um relatório de progresso cobre um período de trabalho num local e lista os voluntários de que se trata. Comece um acima. Se você não tiver nenhuma atribuição geográfica, esta lista estará vazia por design e não por acidente.",
@@ -5891,7 +5888,6 @@
     "Anything to say (optional)": "Qualquer coisa a dizer (opcional)",
     "Anywhere": "Em qualquer lugar",
     "Applicant": "Requerente",
-    "Application in": "Aplicação em",
     "Application in progress": "Aplicação em andamento",
     "Application progress": "Progresso da inscrição",
     "Application under review": "Solicitação em análise",
@@ -6321,7 +6317,6 @@
     "Join us today": "Junte-se a nós hoje",
     "Joined": "Ingressou",
     "Joined this month": "Inscreveu-se este mês",
-    "Joining another branch?": "Ingressando em outro ramo?",
     "Justification": "Justificação",
     "Keep going down to a": "Continue descendo até um",
     "Keep it": "Mantenha-o",
@@ -8679,7 +8674,9 @@
     "Consent to be contacted": "Consentimento para contacto",
     "Use of personal information": "Utilização de informações pessoais",
     "Declaration of accuracy": "Declaração de exatidão",
-    "I have read and agree": "Li e concordo"
+    "I have read and agree": "Li e concordo",
+    "Wait for approval": "Aguarde a aprovação",
+    "You need a separate membership for each branch you join.": "Você precisa de uma filiação separada para cada filial em que ingressar."
   },
   "fr": {
     "% complete": "% complet",
@@ -8697,7 +8694,6 @@
     "A draft campaign to": "Un projet de campagne pour",
     "A line telling people how to stop receiving these is added underneath.": "Une ligne indiquant aux gens comment arrêter de les recevoir est ajoutée en dessous.",
     "A name, or a record number": "Un nom ou un numéro d'enregistrement",
-    "A new branch application creates another membership record. Your existing memberships remain unchanged.": "Une nouvelle application de branche crée un autre enregistrement de membre. Vos adhésions existantes restent inchangées.",
     "A path beginning with /, or an http, https, mailto or tel address. Anything else is refused when you save.": "Un chemin commençant par /, ou une adresse http, https, mailto ou tel. Tout le reste est refusé lors de la sauvegarde.",
     "A payment form hangs off a progress report and records who attended on which day. It inherits the report's place and period, because the two describe one period of work in one place.": "Un formulaire de paiement est accroché à un rapport d'avancement et indique qui a assisté à quel jour. Il hérite du lieu et de la période du rapport, car les deux décrivent une période de travail en un seul endroit.",
     "A progress report covers one period of work in one place and lists the volunteers it is about. Start one above. If you hold no geo assignment, this list is empty by design rather than by accident.": "Un rapport d'avancement couvre une période de travail en un seul lieu et répertorie les bénévoles concernés. Commencez-en un ci-dessus. Si vous ne détenez aucune attribution géographique, cette liste est vide par conception plutôt que par accident.",
@@ -8785,7 +8781,6 @@
     "Anything to say (optional)": "Quelque chose à dire (facultatif)",
     "Anywhere": "N'importe où",
     "Applicant": "Demandeur",
-    "Application in": "Demande en",
     "Application in progress": "Candidature en cours",
     "Application progress": "Progression de la candidature",
     "Application under review": "Demande en cours d'examen",
@@ -9215,7 +9210,6 @@
     "Join us today": "Rejoignez-nous aujourd'hui",
     "Joined": "Rejoint",
     "Joined this month": "Inscrit ce mois-ci",
-    "Joining another branch?": "Rejoindre une autre agence ?",
     "Justification": "Justification",
     "Keep going down to a": "Continuez à descendre vers un",
     "Keep it": "Gardez-le",
@@ -11573,6 +11567,8 @@
     "Consent to be contacted": "Consentement à être contacté",
     "Use of personal information": "Utilisation des informations personnelles",
     "Declaration of accuracy": "Déclaration d’exactitude",
-    "I have read and agree": "J’ai lu et j’accepte"
+    "I have read and agree": "J’ai lu et j’accepte",
+    "Wait for approval": "Attendez l'approbation",
+    "You need a separate membership for each branch you join.": "Il vous faut une adhésion distincte pour chaque branche que vous rejoignez."
   }
 }
