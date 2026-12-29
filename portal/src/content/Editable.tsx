@@ -485,6 +485,7 @@ export function EditableImage({
 	creditSide = "right",
 	eager = false,
 	fill = false,
+	underHeader = false,
 }: {
 	k: string;
 	className?: string;
@@ -518,6 +519,11 @@ export function EditableImage({
 	 * string says nothing; only the order in the stylesheet does.
 	 */
 	fill?: boolean;
+	/**
+	 * The page's header lies over the top of this picture. The pencil then sits
+	 * below the header, which would otherwise be on top of it and take its clicks.
+	 */
+	underHeader?: boolean;
 }) {
 	const { block, editing, open, setOpen } = useSlot(k);
 	const src = block?.image;
@@ -561,7 +567,7 @@ export function EditableImage({
 			)}
 
 			{editing && block && (
-				<div className="absolute right-4 top-4">
+				<div className={cx("absolute right-4", underHeader ? "top-[104px]" : "top-4")}>
 					<Pencil label={block.label} onClick={() => setOpen(true)} />
 				</div>
 			)}

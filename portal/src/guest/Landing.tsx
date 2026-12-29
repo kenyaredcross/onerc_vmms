@@ -161,6 +161,7 @@ function Hero() {
 				showCredit
 				eager
 				fill
+				underHeader
 			/>
 			<div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(90deg,rgba(1,30,65,.98)_0%,rgba(1,30,65,.88)_38%,rgba(1,30,65,.25)_76%,rgba(1,30,65,.18)_100%),linear-gradient(0deg,rgba(1,20,46,.35),transparent_50%)]" />
 			<div className="relative z-10 mx-auto w-full max-w-[1200px] px-4 pt-[82px] sm:px-6">
