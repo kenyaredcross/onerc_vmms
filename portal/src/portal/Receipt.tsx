@@ -58,10 +58,7 @@ export function ReceiptSheet({ receipt }: { receipt: MembershipReceipt }) {
 			aria-label={`Receipt ${receipt.receipt_number}`}
 			className="relative mx-auto max-w-[720px] overflow-hidden rounded-2xl border border-card-line bg-white shadow-[0_18px_50px_rgba(10,18,27,0.08)] print:max-w-none print:rounded-none print:border-0 print:shadow-none"
 		>
-			{/* The brand's band across the top: the one splash of colour, and it prints. */}
-			<div aria-hidden="true" className="h-1.5 bg-action [print-color-adjust:exact]" />
-
-			<header className="flex flex-wrap items-start justify-between gap-6 px-8 pb-6 pt-7">
+			<header className="flex flex-wrap items-start justify-between gap-6 border-b border-card-line px-8 py-7">
 				<div className="flex min-w-0 items-center gap-3">
 					{receipt.logo ? (
 						<img src={receipt.logo} alt="" className="h-14 w-auto max-w-[160px] object-contain" />
@@ -79,7 +76,7 @@ export function ReceiptSheet({ receipt }: { receipt: MembershipReceipt }) {
 				</div>
 			</header>
 
-			<section className="mx-8 flex flex-wrap items-end justify-between gap-4 rounded-xl bg-surface px-6 py-5 [print-color-adjust:exact]">
+			<section className="mx-8 mt-7 flex flex-wrap items-end justify-between gap-4 rounded-xl bg-surface px-6 py-5 [print-color-adjust:exact]">
 				<div>
 					<p className="text-[11px] font-bold uppercase tracking-wider text-slate-faint">Amount received</p>
 					<p className="mt-1 text-[30px] font-semibold leading-none tracking-tight text-ink">{paid}</p>
