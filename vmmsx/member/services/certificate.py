@@ -97,7 +97,7 @@ def context_for(membership, absolute_assets: bool = False) -> dict:
 		**_enrolled(membership.valid_from),
 		# Who signs it. A picture that is not uploaded leaves its line blank, to
 		# be signed by hand.
-		**_signatures(absolute_assets),
+		**_signatures(),
 		"blackletter_font": _blackletter_font(absolute_assets),
 		# Present only when a gateway actually produced them. A template asking
 		# for a receipt that never arrived renders the row away rather than an
@@ -121,12 +121,16 @@ def _enrolled(valid_from) -> dict:
 	}
 
 
-def _signatures(absolute_assets: bool) -> dict:
-	"""The two signature pictures and titles, made printable for the PDF."""
+def _signatures() -> dict:
+	"""The two signature pictures and titles.
+
+	Always embedded, on screen as in the PDF: a signature is kept as a private
+	file, which the member reading their own certificate could not fetch.
+	"""
 	context = {}
 
 	for side, (picture, title) in society.certificate_signatures().items():
-		context[f"signature_{side}"] = printable_asset(picture) if absolute_assets else picture
+		context[f"signature_{side}"] = printable_asset(picture)
 		context[f"signatory_{side}"] = title
 
 	return context

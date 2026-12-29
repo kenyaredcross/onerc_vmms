@@ -4,6 +4,7 @@
 """A society that issues no volunteer cards (Kenya), and the certificate that
 carries the Fundamental Principles and the signatures a society uploads."""
 
+from base64 import b64decode
 from pathlib import Path
 
 import frappe
@@ -15,6 +16,9 @@ from vmmsx.templating.services import render
 from vmmsx.volunteer.services import card, society
 
 EXTRA_TEST_RECORD_DEPENDENCIES = []
+
+# A one-pixel PNG.
+PIXEL = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
 
 SETTINGS = "National Society Settings"
 SEED = Path(frappe.get_app_path("vmmsx")) / "templating" / "seeds" / "membership_certificate_principles.html"
@@ -110,7 +114,23 @@ class TestPrinciplesCertificate(MemberTestCase):
 		frappe.db.set_single_value(SETTINGS, "vmms_certificate_signatory_left", "The Governor")
 		self.addCleanup(frappe.db.set_single_value, SETTINGS, "vmms_certificate_signatory_left", None)
 
-		context = certificate._signatures(absolute_assets=False)
+		context = certificate._signatures()
 
 		self.assertEqual(context["signatory_left"], "The Governor")
 		self.assertEqual(context["signature_left"], "")
+
+	def test_a_private_signature_is_embedded_so_the_member_can_see_it(self):
+		settings_patch.install_fields()
+		picture = frappe.get_doc(
+			{
+				"doctype": "File",
+				"file_name": "test-signature.png",
+				"content": b64decode(PIXEL),
+				"is_private": 1,
+			}
+		).insert(ignore_permissions=True)
+		frappe.db.set_single_value(SETTINGS, "vmms_certificate_signature_left", picture.file_url)
+		self.addCleanup(frappe.db.set_single_value, SETTINGS, "vmms_certificate_signature_left", None)
+
+		self.assertTrue(picture.file_url.startswith("/private/"))
+		self.assertTrue(certificate._signatures()["signature_left"].startswith("data:image/png;base64,"))
