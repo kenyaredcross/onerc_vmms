@@ -397,7 +397,7 @@ describe("membership payment choice", () => {
 		await onTheIdentityStep();
 		await goOn();
 
-		const popup = await screen.findByRole("dialog", { name: "Youth is not open to you" });
+		const popup = await screen.findByRole("dialog", { name: "Not eligible for Youth" });
 		fireEvent.click(within(popup).getByRole("button", { name: "Choose another type" }));
 		expect(screen.getByRole("heading", { name: "Membership type" })).toBeTruthy();
 		expect(held()).toBe(true);
@@ -1792,7 +1792,7 @@ describe("membership on one page, for somebody already known", () => {
 
 		fireEvent.click(screen.getAllByRole("radio").find((row) => row.textContent?.includes("Youth in school"))!);
 
-		const popup = await screen.findByRole("dialog", { name: "Youth in school is not open to you" });
+		const popup = await screen.findByRole("dialog", { name: "Not eligible for Youth in school" });
 		expect(popup.textContent).toMatch(/for ages 7 to 17\. You are \d+\./);
 		expect(popup.textContent).toContain("For pupils and students in school.");
 		// Not chosen: the type section still offers every type.
@@ -1802,20 +1802,20 @@ describe("membership on one page, for somebody already known", () => {
 	it("does not keep a type a link chose when their age rules it out, and says why", async () => {
 		mount(<Join />, { route: "/join?path=member&type=youth" });
 
-		const popup = await screen.findByRole("dialog", { name: "Youth in school is not open to you" });
+		const popup = await screen.findByRole("dialog", { name: "Not eligible for Youth in school" });
 		expect(popup.textContent).toMatch(/for ages 7 to 17\. You are \d+\./);
 		fireEvent.click(within(popup).getByRole("button", { name: "Choose another type" }));
 
 		const card = (name: string) => screen.getAllByRole("radio").find((row) => row.textContent?.includes(name))!;
 		expect(card("Youth in school").getAttribute("aria-checked")).toBe("false");
-		expect(card("Youth in school").textContent).toContain("Not open to you");
+		expect(card("Youth in school").textContent).toContain("Not eligible");
 		expect(card("Youth in school").getAttribute("aria-disabled")).toBe("true");
 		expect(card("Ordinary").textContent).toContain("Select plan");
 		expect(card("Ordinary").getAttribute("aria-disabled")).toBeNull();
 
 		// Grey, and pressing it still says why.
 		fireEvent.click(card("Youth in school"));
-		expect(await screen.findByRole("dialog", { name: "Youth in school is not open to you" })).toBeTruthy();
+		expect(await screen.findByRole("dialog", { name: "Not eligible for Youth in school" })).toBeTruthy();
 		fireEvent.click(screen.getByRole("button", { name: "Choose another type" }));
 
 		fireEvent.click(screen.getByRole("button", { name: "Send payment prompt" }));

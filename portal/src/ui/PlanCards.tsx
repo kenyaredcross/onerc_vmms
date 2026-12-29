@@ -297,7 +297,7 @@ function PlanCard({
 								<Tick size={12} /> Selected
 							</>
 						) : notOpen ? (
-							"Not open to you"
+							"Not eligible"
 						) : (
 							<>
 								{actionLabel} <span aria-hidden="true">→</span>

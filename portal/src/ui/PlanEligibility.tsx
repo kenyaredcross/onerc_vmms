@@ -51,7 +51,7 @@ export function NotOpenButton({ plan, onPress }: { plan: PricedType; onPress: (p
 			onClick={() => onPress(plan)}
 			className="min-h-[38px] w-full cursor-not-allowed rounded-lg bg-card-line px-2 text-[12.5px] font-bold text-muted"
 		>
-			Not open to you
+			Not eligible
 		</button>
 	);
 }
@@ -70,7 +70,7 @@ export function NotOpenPopup({
 		<Modal
 			open={Boolean(plan)}
 			onClose={onClose}
-			title={plan ? `${plan.membership_type_name} is not open to you` : ""}
+			title={plan ? `Not eligible for ${plan.membership_type_name}` : ""}
 			footer={<Button onClick={onClose}>Choose another type</Button>}
 		>
 			{plan && (

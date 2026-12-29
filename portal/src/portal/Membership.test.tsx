@@ -148,7 +148,7 @@ describe("a type the applicant is not eligible for", () => {
 		show();
 
 		expect(screen.getAllByRole("button", { name: "Switch to this type" })).toHaveLength(1);
-		expect(screen.getByText("Not open to you")).toBeTruthy();
+		expect(screen.getByText("Not eligible")).toBeTruthy();
 	});
 });
 
@@ -171,11 +171,11 @@ describe("joining a type for another age", () => {
 		show();
 
 		expect(screen.getAllByRole("button", { name: "Join" })).toHaveLength(1);
-		const grey = screen.getByRole("button", { name: "Not open to you" });
+		const grey = screen.getByRole("button", { name: "Not eligible" });
 		expect(grey.getAttribute("aria-disabled")).toBe("true");
 
 		fireEvent.click(grey);
-		const popup = await screen.findByRole("dialog", { name: "Youth In School is not open to you" });
+		const popup = await screen.findByRole("dialog", { name: "Not eligible for Youth In School" });
 		expect(popup.textContent).toMatch(/for ages 7 to 17\. You are \d+\./);
 	});
 });

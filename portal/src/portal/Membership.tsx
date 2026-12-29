@@ -196,7 +196,7 @@ export default function Membership() {
 								// Closed to new members, or an age this page does not know:
 								// the server's list, so nothing is offered it would refuse.
 								<span className="grid min-h-[38px] place-items-center rounded-lg bg-white px-2 text-center text-[12px] font-semibold text-muted">
-									Not open to you
+									Not eligible
 								</span>
 							) : (
 								<Button
