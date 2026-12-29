@@ -168,7 +168,7 @@ describe("a draft an approver sent back", () => {
 	it("says the branch has asked for something, and shows what", () => {
 		mount(<Dashboard />);
 
-		expect(screen.getByText("Your branch has asked for changes")).toBeTruthy();
+		expect(screen.getByRole("heading", { name: "Your branch has asked for changes" })).toBeTruthy();
 		expect(screen.getByText("Update your volunteer application and send it again.")).toBeTruthy();
 		expect(screen.getByText("Send us your first-aid certificate.")).toBeTruthy();
 	});
@@ -262,6 +262,29 @@ describe("separate membership and volunteer paths", () => {
 		expect(screen.getByText("Your membership application is under review")).toBeTruthy();
 		expect(screen.getByRole("heading", { name: /your membership application is with your branch/i })).toBeTruthy();
 		expect(screen.getByRole("link", { name: /register as a volunteer/i }).getAttribute("href")).toBe("/join?path=volunteer");
+	});
+
+	it("does not show a membership under review as one already held", () => {
+		const row = { name: "MEM-00017", member: "M-1", membership_type_name: "Life Member", is_lifetime: true, geo_path: "Nairobi" };
+		reads.set(API.myOpenRegistrations, {
+			member: registration({ name: "MEM-00017", path: "member", state: "In Review" }),
+			volunteer: registration({ state: "In Review" }),
+		});
+		reads.set(API.myMemberships, [{ ...row, is_active: false, membership_status: "Awaiting Approval" }]);
+
+		const view = mount(<Dashboard />);
+
+		expect(screen.getByText("Life Member")).toBeTruthy();
+		// The volunteer line and the membership line say the same thing.
+		expect(screen.getAllByText("Your application is with your branch for review.")).toHaveLength(2);
+		expect(screen.queryByText(/lifetime/)).toBeNull();
+
+		view.unmount();
+		reads.set(API.myOpenRegistrations, { member: null, volunteer: null });
+		reads.set(API.myMemberships, [{ ...row, is_active: true, membership_status: "Active" }]);
+		mount(<Dashboard />);
+		expect(screen.getByText("Active")).toBeTruthy();
+		expect(screen.getByText(/lifetime/)).toBeTruthy();
 	});
 
 	it("shows each open application by kind without offering either path again", () => {

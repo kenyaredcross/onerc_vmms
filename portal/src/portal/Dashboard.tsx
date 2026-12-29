@@ -310,12 +310,12 @@ export default function Dashboard() {
 						<SectionHead title="Your record" />
 						<RecordVolunteer
 							profile={profile}
-							applied={Boolean(openVolunteer)}
+							application={openVolunteer}
 							loading={volunteer.isLoading}
 						/>
 						<RecordMembership
 							rows={rows}
-							applied={Boolean(openMember)}
+							application={openMember}
 							loading={memberships.isLoading}
 						/>
 						<RecordHours time={time} loading={logs.isLoading} />
@@ -884,13 +884,22 @@ function RecordBlock({ label, children }: { label: string; children: ReactNode }
 	);
 }
 
+/** Where an undecided application stands, in one line. The same for both paths. */
+function applicationLine(row: OpenRegistration): string {
+	if (row.awaiting_payment) return "Your membership fee is not paid yet";
+	if (row.state === "Draft") {
+		return row.reviewed ? "Your branch has asked for changes" : "Your application is not finished";
+	}
+	return "Your application is with your branch for review.";
+}
+
 function RecordVolunteer({
 	profile,
-	applied,
+	application,
 	loading,
 }: {
 	profile: VolunteerProfile | null;
-	applied: boolean;
+	application: OpenRegistration | null;
 	loading: boolean;
 }) {
 	if (loading) {
@@ -901,11 +910,11 @@ function RecordVolunteer({
 		);
 	}
 
-	if (!profile && applied) {
+	if (!profile && application) {
 		return (
 			<RecordBlock label="Volunteer">
 				<p className="text-[12.5px] leading-relaxed text-slate-body">
-					Your application is with your branch for review.
+					{applicationLine(application)}
 				</p>
 			</RecordBlock>
 		);
@@ -942,11 +951,11 @@ function RecordVolunteer({
 
 function RecordMembership({
 	rows,
-	applied,
+	application,
 	loading,
 }: {
 	rows: MembershipRow[];
-	applied: boolean;
+	application: OpenRegistration | null;
 	loading: boolean;
 }) {
 	if (loading) {
@@ -961,11 +970,9 @@ function RecordMembership({
 		return (
 			<RecordBlock label="Memberships">
 				<p className="text-[12.5px] leading-relaxed text-slate-body">
-					{applied
-						? "Your membership application is with your branch."
-						: "You do not hold a membership yet."}
+					{application ? applicationLine(application) : "You do not hold a membership yet."}
 				</p>
-				{!applied && (
+				{!application && (
 					<Link
 						to="/membership"
 						className="mt-2 inline-block text-[12px] font-bold text-blue hover:text-blue-hover"
@@ -978,25 +985,40 @@ function RecordMembership({
 	}
 
 	const primary = rows.find((row) => row.is_active) ?? rows[0];
+	// Being applied for, not held: say so, and promise no term until it is approved.
+	const undecided = !primary.is_active && application?.name === primary.name ? application : null;
+	const refused = ["Rejected", "Withdrawn"].includes(primary.approval_state ?? "");
 
 	return (
 		<RecordBlock label="Memberships">
-			<div className="text-[13px] font-semibold text-ink">
-				{primary.membership_type_name || primary.membership_type}
+			<div className="flex flex-wrap items-center gap-2">
+				<span className="text-[13px] font-semibold text-ink">
+					{primary.membership_type_name || primary.membership_type}
+				</span>
+				{!undecided && (
+					<StatusBadge state={refused ? primary.approval_state : primary.membership_status} />
+				)}
 			</div>
 			<div className="mt-0.5 text-[12px] text-slate-body">
 				{[
 					branchPath(primary.geo_path),
-					primary.is_lifetime
-						? "lifetime"
-						: primary.valid_to
-							? `valid to ${formatDate(primary.valid_to)}`
-							: null,
+					undecided || refused
+						? null
+						: primary.is_lifetime
+							? "lifetime"
+							: primary.valid_to
+								? `valid to ${formatDate(primary.valid_to)}`
+								: null,
 					rows.length > 1 ? `+${rows.length - 1} more` : null,
 				]
 					.filter(Boolean)
 					.join(" · ")}
 			</div>
+			{undecided && (
+				<p className="mt-1.5 text-[12.5px] leading-relaxed text-slate-body">
+					{applicationLine(undecided)}
+				</p>
+			)}
 			{primary.is_active && primary.certificate_available && (
 				<HomeDocument kind="member" number={primary.member} membership={primary.name} />
 			)}
