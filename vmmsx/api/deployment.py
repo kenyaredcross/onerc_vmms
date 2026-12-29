@@ -990,6 +990,96 @@ def branch_requests(limit: int | None = None) -> dict:
 	return {"count": len(rows), "requests": rows}
 
 
+# --- who was asked --------------------------------------------------------
+
+ASKED_PAGE = 25
+
+
+def _page(limit: int | str | None, offset: int | str | None) -> tuple[int, int]:
+	"""A page size within bounds and an offset that is never negative."""
+	size = min(max(frappe.utils.cint(limit) or ASKED_PAGE, 1), PAGE)
+
+	return size, max(frappe.utils.cint(offset), 0)
+
+
+@frappe.whitelist()
+def sent_requests(
+	search: str | None = None, limit: int | None = None, offset: int | None = None
+) -> dict:
+	"""Deployments in the caller's area that people were asked onto, newest asks first.
+
+	One row per deployment and never one per person: a single request can go to
+	hundreds. `request_people` is the list of them.
+	"""
+	from vmmsx.deployment.services import assignment as assignment_service
+
+	size, start = _page(limit, offset)
+	asked = assignment_service.deployments_asked()
+	needle = (search or "").strip()
+
+	names = frappe.get_list(
+		DEPLOYMENT_DOCTYPE,
+		filters={"name": ("in", list(asked))},
+		or_filters=(
+			{
+				"name": ("like", f"%{needle}%"),
+				"title": ("like", f"%{needle}%"),
+				"terms_of_reference": ("like", f"%{needle}%"),
+			}
+			if needle
+			else None
+		),
+		limit_page_length=0,
+		pluck="name",
+	) if asked else []
+
+	names.sort(key=lambda name: (str(asked[name]), name), reverse=True)
+
+	return {
+		"total": len(names),
+		"requests": [
+			{**row, "sent_on": asked[row["name"]]} for row in _status_rows(names[start : start + size])
+		],
+	}
+
+
+@frappe.whitelist()
+def request_people(
+	name: str,
+	reply: str | None = None,
+	search: str | None = None,
+	limit: int | None = None,
+	offset: int | None = None,
+) -> dict:
+	"""One page of the people a deployment's request went to, and what each replied.
+
+	`reply` is a key of `assignment.REPLIES`; an unknown one is refused.
+	`counts` is by the same keys and ignores the filters, so it labels them.
+	"""
+	from vmmsx.deployment.services import assignment as assignment_service
+
+	deployment = _readable(DEPLOYMENT_DOCTYPE, name)
+
+	if reply and reply not in assignment_service.REPLIES:
+		frappe.throw(_("{0} is not a reply people can be listed by.").format(frappe.bold(reply)))
+
+	size, start = _page(limit, offset)
+	people, total = assignment_service.people_asked(
+		name, reply=reply or None, search=(search or "").strip() or None, limit=size, offset=start
+	)
+	tally = assignment_service.counts_for(name)
+
+	return {
+		"deployment": deployment_service.status_dto(deployment, counts=tally),
+		"counts": {
+			key: sum(tally[status] for status in statuses)
+			for key, statuses in assignment_service.REPLIES.items()
+		},
+		"total": total,
+		"people": people,
+	}
+
+
 # --- requests -------------------------------------------------------------
 
 

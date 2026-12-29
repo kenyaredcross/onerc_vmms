@@ -51,7 +51,7 @@ nothing.
 
 import frappe
 from frappe import _
-from frappe.query_builder.functions import Count
+from frappe.query_builder.functions import Coalesce, Count, Max
 from frappe.utils import getdate, now_datetime
 
 from vmmsx.deployment.services import terms as terms_service
@@ -122,6 +122,17 @@ TERMINAL_STATUSES = (
 	STATUS_REPLACED,
 	*OUTCOMES,
 )
+
+# What came of asking somebody, in the words a coordinator filters by. Every
+# status is in exactly one group: a status in none is a person no list shows.
+REPLIES = {
+	"asked": (STATUS_PENDING,),
+	"going": (STATUS_ASSIGNED, STATUS_ACCEPTED),
+	"attended": ATTENDED,
+	"expired": (STATUS_EXPIRED,),
+	"absent": (STATUS_NO_SHOW,),
+	"settled": (STATUS_DECLINED, STATUS_WITHDRAWN, STATUS_REPLACED),
+}
 
 # The whole grammar, in the same shape as `deployment.py`'s own table and for
 # the same reason: every legal move is written down once, and every move not
@@ -1071,12 +1082,39 @@ _ROW_FIELDS = (
 )
 
 
-def _row(row: dict) -> dict:
+def _faces(volunteers: list[str]) -> dict[str, tuple[str, str | None]]:
+	"""{volunteer: (name, photo)} in one query, for a roster of hundreds.
+
+	The same answers as `volunteer_label` and `volunteer_photo`, which each cost
+	two reads per person until the cache is warm.
+	"""
+	if not volunteers:
+		return {}
+
+	volunteer = frappe.qb.DocType(VOLUNTEER_DOCTYPE)
+	profile = frappe.qb.DocType("Red Profile")
+
+	rows = (
+		frappe.qb.from_(volunteer)
+		.left_join(profile)
+		.on(profile.name == volunteer.red_profile)
+		.select(volunteer.name, profile.full_name, profile.profile_photo)
+		.where(volunteer.name.isin(volunteers))
+		.run()
+	)
+
+	return {name: (full_name or name, photo or None) for name, full_name, photo in rows}
+
+
+def _row(row: dict, faces: dict | None = None) -> dict:
 	"""One listing row in the same shape `dto` returns, from a `get_all` dict."""
+	volunteer = row.get("volunteer")
+	full_name, photo = (faces or {}).get(volunteer) or (volunteer_label(volunteer), volunteer_photo(volunteer))
+
 	return {
 		**{field: row.get(field) for field in _ROW_FIELDS},
-		"full_name": volunteer_label(row.get("volunteer")),
-		"photo": volunteer_photo(row.get("volunteer")),
+		"full_name": full_name,
+		"photo": photo,
 		"is_on_deployment": row.get("status") in ON_DEPLOYMENT,
 		"is_open": row.get("status") in OPEN_STATUSES,
 		"is_settled": row.get("status") in TERMINAL_STATUSES,
@@ -1113,8 +1151,80 @@ def roster_of(deployment: str, include_settled: bool = True) -> list[dict]:
 	# Leaders first, everybody else in the order they were raised. Sorted here
 	# rather than in the query because ordering by a *value* of a column takes a
 	# SQL function, and Frappe validates `order_by` against plain field names. A
-	# roster is tens of rows, so the sort is free.
-	return sorted((_row(row) for row in rows), key=lambda row: 0 if row["is_leader"] else 1)
+	# roster is tens of rows, so the sort is cheap.
+	faces = _faces([row["volunteer"] for row in rows if row["volunteer"]])
+
+	return sorted((_row(row, faces) for row in rows), key=lambda row: 0 if row["is_leader"] else 1)
+
+
+def deployments_asked() -> dict[str, object]:
+	"""{deployment: when somebody was last asked onto it}, for every deployment with anybody on it.
+
+	Unscoped on its own. The caller lists deployments through `get_list`, which
+	is what decides who sees which.
+	"""
+	table = frappe.qb.DocType(ASSIGNMENT_DOCTYPE)
+
+	return dict(
+		frappe.qb.from_(table)
+		.select(table.deployment, Max(Coalesce(table.invited_on, table.creation)))
+		.where(table.deployment.isnotnull())
+		.groupby(table.deployment)
+		.run()
+	)
+
+
+def people_asked(
+	deployment: str, reply: str | None = None, search: str | None = None, limit: int = 25, offset: int = 0
+) -> tuple[list[dict], int]:
+	"""One page of the people on a deployment, by name, and how many match in all.
+
+	Paged and named in the query, because one request can go to hundreds of
+	people. The permission that matters is the deployment's, checked by the
+	caller, for the reason `roster_of` gives.
+	"""
+	assignment = frappe.qb.DocType(ASSIGNMENT_DOCTYPE)
+	volunteer = frappe.qb.DocType(VOLUNTEER_DOCTYPE)
+	profile = frappe.qb.DocType("Red Profile")
+	full_name = Coalesce(profile.full_name, assignment.volunteer)
+
+	query = (
+		frappe.qb.from_(assignment)
+		.left_join(volunteer)
+		.on(volunteer.name == assignment.volunteer)
+		.left_join(profile)
+		.on(profile.name == volunteer.red_profile)
+		.where(assignment.deployment == deployment)
+	)
+
+	if reply:
+		query = query.where(assignment.status.isin(REPLIES[reply]))
+
+	if search:
+		like = f"%{search}%"
+		query = query.where(full_name.like(like) | assignment.volunteer.like(like))
+
+	total = query.select(Count(assignment.name)).run()[0][0]
+	rows = (
+		query.select(
+			assignment.name,
+			assignment.volunteer,
+			full_name.as_("full_name"),
+			profile.profile_photo.as_("photo"),
+			assignment.status,
+			assignment.invited_on,
+			assignment.responded_on,
+			assignment.response_note,
+			assignment.decline_reason,
+		)
+		.orderby(full_name)
+		.orderby(assignment.name)
+		.limit(limit)
+		.offset(offset)
+		.run(as_dict=True)
+	)
+
+	return [dict(row) for row in rows], total
 
 
 def assignments_of(volunteer: str, statuses: tuple | None = None) -> list[dict]:

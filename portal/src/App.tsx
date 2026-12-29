@@ -228,7 +228,10 @@ const DeploymentDetail = lazy(() =>
 	import("./admin/Deployments").then((module) => ({ default: module.DeploymentDetail })),
 );
 const DeploymentRequestList = lazy(() =>
-	import("./admin/Deployments").then((module) => ({ default: module.RequestList })),
+	import("./admin/deployments/Requests").then((module) => ({ default: module.RequestList })),
+);
+const DeploymentRequestPeople = lazy(() =>
+	import("./admin/deployments/Requests").then((module) => ({ default: module.RequestPeople })),
 );
 const ProjectList = lazy(() =>
 	import("./admin/Projects").then((module) => ({ default: module.ProjectList })),
@@ -510,6 +513,7 @@ export default function App() {
 					<Route path="deployments/past" element={<DeploymentsPast />} />
 					<Route path="deployments/new" element={<DeploymentCreate />} />
 					<Route path="deployments/requests" element={<DeploymentRequestList />} />
+					<Route path="deployments/requests/:name" element={<DeploymentRequestPeople />} />
 					<Route path="deployments/documents" element={<OperationsDocuments />} />
 					<Route path="deployments/surge" element={<SurgeRosterOperations />} />
 					{/* Last: `deployments/:name` is one segment shorter than every route

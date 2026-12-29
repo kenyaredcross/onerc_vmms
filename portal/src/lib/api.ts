@@ -309,7 +309,8 @@ export const API = {
 	// on the screen widens it. A coordinator holding no assignment sees an empty
 	// console, which is the honest answer rather than an error.
 	branchDeployments: "vmmsx.api.deployment.branch_deployments",
-	branchRequests: "vmmsx.api.deployment.branch_requests",
+	sentRequests: "vmmsx.api.deployment.sent_requests",
+	requestPeople: "vmmsx.api.deployment.request_people",
 	getDeployment: "vmmsx.api.deployment.get_deployment",
 	setDeploymentStatus: "vmmsx.api.deployment.set_deployment_status",
 	addParticipant: "vmmsx.api.deployment.add_participant",

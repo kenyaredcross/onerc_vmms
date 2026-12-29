@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { API } from "../lib/api";
 import { mount } from "../test/harness";
-import type { DeploymentSite, DeploymentSummary, TermsOfReference } from "../portal/types";
+import type { DeploymentDetail, DeploymentSite, DeploymentSummary, TermsOfReference } from "../portal/types";
 
 /**
  * The Operations workspace.
@@ -71,8 +71,9 @@ const {
 	DeploymentsOngoing,
 	OperationsDocuments,
 	PastDeployments,
-	RequestList,
+	Roster,
 } = await import("./Deployments");
+const { RequestList, RequestPeople } = await import("./deployments/Requests");
 const { TermsList } = await import("./Projects");
 
 function deployment(over: Partial<DeploymentSummary> = {}): DeploymentSummary {
@@ -497,94 +498,59 @@ describe("past deployments", () => {
 /* ------------------------------------------------------ deployment requests */
 
 describe("deployment requests", () => {
-	const request = (over: Record<string, unknown> = {}) => ({
-		name: "DREQ-00001",
-		terms_of_reference: "Tana River Flood Response",
-		geo_node: "GEO-1",
-		geo_path: "Geita — Tanzania Red Cross Society",
-		volunteers_requested: 30,
-		needed_from: "2026-09-14",
-		needed_until: "2026-09-25",
-		justification: "Three wards flooded; households need health and relief support.",
-		is_published: false,
-		approval_mode: "routed",
-		requires_approver: true,
-		approval_settled: false,
-		is_refused: false,
-		deployment: null,
-		is_fulfilled: false,
-		approval: null,
+	const sent = (over: Record<string, unknown> = {}) => ({
+		...deployment(),
+		title: "Tana River floods",
+		sent_on: "2026-10-14 09:00:00",
+		assignment_counts: {
+			Pending: 141, Expired: 7, Declined: 2, Withdrawn: 1, Replaced: 0, "No Show": 3,
+			on_deployment: 58, total: 212,
+		},
 		...over,
 	});
 
-	it("shows the request's own fields, including why it was raised", () => {
-		reads.set(API.branchRequests, { count: 1, requests: [request()] });
+	const lastCall = (path: string) => calls.filter((call) => call.path === path).at(-1)?.params;
+
+	it("is one row per request, which opens its own page of people", () => {
+		reads.set(API.sentRequests, { total: 1, requests: [sent()] });
 
 		show(<RequestList />, "/admin/deployments/requests");
 
-		expect(screen.getByText("Volunteers requested")).toBeTruthy();
-		expect(screen.getByText("30")).toBeTruthy();
-		expect(
-			screen.getByText("Three wards flooded; households need health and relief support."),
-		).toBeTruthy();
-		// Whether volunteers can see the ask at all — otherwise an approved,
-		// unpublished request looks identical to one nobody wants.
-		expect(screen.getByText("Not published")).toBeTruthy();
+		expect(screen.getByText("Tana River floods")).toBeTruthy();
+		expect(screen.getByText("212")).toBeTruthy();
+		expect(screen.getByText("141")).toBeTruthy();
+		// Declined, withdrawn and no-shows together.
+		expect(screen.getByText("6")).toBeTruthy();
+		expect(screen.getByLabelText("Open Tana River floods")).toBeTruthy();
 	});
 
-	it("says a request needs no approver where its terms ask for none", () => {
-		reads.set(API.branchRequests, { count: 1, requests: [request({ approval: null })] });
+	const people = {
+		deployment: sent(),
+		counts: { asked: 141, going: 58, attended: 0, expired: 7, absent: 3, settled: 3 },
+		total: 212,
+		people: [
+			{
+				name: "DPA-1", volunteer: "VOL-26-000001", full_name: "Njeri Test", photo: null,
+				status: "Expired", invited_on: "2026-10-14 09:00:00", responded_on: null,
+				response_note: null, decline_reason: null,
+			},
+		],
+	};
 
-		show(<RequestList />, "/admin/deployments/requests");
+	it("asks the server for the people a page at a time", () => {
+		reads.set(API.requestPeople, people);
 
-		expect(screen.getByText("No approver required")).toBeTruthy();
-		expect(screen.getByText(/Needs no approver/)).toBeTruthy();
-	});
+		show(<RequestPeople />, "/admin/deployments/requests/DEP-0001");
+		expect(lastCall(API.requestPeople)).toMatchObject({ limit: 25, offset: 0 });
+		expect(screen.getByText("Njeri Test")).toBeTruthy();
+		expect(screen.getByText("Page 1 of 9 · 212 people")).toBeTruthy();
 
-	it("sends an approver to the review queue rather than offering a second decision", () => {
-		reads.set(API.branchRequests, {
-			count: 1,
-			requests: [
-				request({
-					approval: {
-						state: "In Review",
-						is_open: true,
-						can_act: true,
-						stage: { label: "County approval", entered_on: "2026-08-30" },
-						decisions: [],
-					},
-				}),
-			],
-		});
+		fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+		expect(lastCall(API.requestPeople)).toMatchObject({ offset: 25 });
 
-		show(<RequestList />, "/admin/deployments/requests");
-
-		// The person-gate lives in `api/approvals.py`. A decision control here
-		// would be a second door into the same decision.
-		expect(screen.queryByRole("button", { name: /Approve/ })).toBeNull();
-		expect(
-			screen.getByRole("link", { name: "Decide this in your review queue →" }).getAttribute("href"),
-		).toBe("/admin/queue/volunteers");
-		// The stage label is displayed. It is never compared.
-		expect(screen.getByText("County approval")).toBeTruthy();
-	});
-
-	it("reports a refused request and a fulfilled one differently", () => {
-		reads.set(API.branchRequests, {
-			count: 2,
-			requests: [
-				request({ name: "DREQ-1", is_refused: true, approval_settled: true }),
-				request({ name: "DREQ-2", is_fulfilled: true, deployment: "DEP-0001" }),
-			],
-		});
-
-		show(<RequestList />, "/admin/deployments/requests");
-
-		expect(screen.getByText(/Refused/)).toBeTruthy();
-		expect(screen.getByText("Fulfilled by a deployment")).toBeTruthy();
-		expect(
-			screen.getByRole("link", { name: /Open deployment DEP-0001/ }).getAttribute("href"),
-		).toBe("/admin/deployments/DEP-0001");
+		// Filtering goes back to the first page.
+		fireEvent.change(screen.getByRole("combobox", { name: "Reply" }), { target: { value: "asked" } });
+		expect(lastCall(API.requestPeople)).toMatchObject({ reply: "asked", offset: 0 });
 	});
 });
 
@@ -991,5 +957,49 @@ describe("creating a deployment", () => {
 		pick(container, "Cholera");
 
 		expect(dates(container)).toEqual(["2026-09-16", "2026-10-20"]);
+	});
+});
+
+/* -------------------------------------------------------- a deployment's roster */
+
+describe("a deployment's roster", () => {
+	// Every status in `assignment.STATUSES`, on the server.
+	const STATUSES = [
+		"Assigned", "Pending", "Accepted", "Declined", "Withdrawn",
+		"Expired", "Participated", "Partial Attendance", "No Show", "Replaced",
+	];
+
+	const roster = (statuses: string[]) => {
+		const participants = statuses.map((status) => ({
+			name: `DPA-${status}`,
+			full_name: `Person ${status}`,
+			status,
+			invited_on: "2026-10-14 09:00:00",
+			joined_on: null,
+		}));
+
+		show(
+			<Roster
+				deployment={{ ...deployment(), can_write: true, participants } as unknown as DeploymentDetail}
+				busy={null}
+				onAct={() => Promise.resolve()}
+				onFind={() => {}}
+				finding={false}
+			/>,
+			"/admin/deployments/list/DEP-0001",
+		);
+	};
+
+	it("shows everybody who was asked, whatever came of it", () => {
+		roster(STATUSES);
+
+		for (const status of STATUSES) expect(screen.getByText(`Person ${status}`)).toBeTruthy();
+	});
+
+	it("says who never replied, and when they were asked", () => {
+		roster(["Expired"]);
+
+		expect(screen.getByText("No reply (1)")).toBeTruthy();
+		expect(screen.getByText(/^asked .*2026/)).toBeTruthy();
 	});
 });

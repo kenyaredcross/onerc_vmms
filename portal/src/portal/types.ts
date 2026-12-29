@@ -1277,11 +1277,11 @@ export interface RosterRow {
 	/** The exact submitted document this person was asked to accept. */
 	terms_of_reference: string;
 	geo_node: string | null;
-	/** `Assigned`, `Pending`, `Accepted`, `Declined` or `Withdrawn`. */
+	/** One of the ten in `assignment.STATUSES`, from Assigned to Replaced. */
 	status: string;
 	/**
 	 * The three derived answers, so no screen holds its own copy of what the
-	 * five statuses mean. `is_on_deployment` is Assigned or Accepted — the two
+	 * statuses mean. `is_on_deployment` is Assigned or Accepted — the two
 	 * that fill a place and let time be logged.
 	 */
 	is_on_deployment: boolean;
@@ -1344,6 +1344,9 @@ export interface AssignmentCounts {
 	Accepted: number;
 	Declined: number;
 	Withdrawn: number;
+	Expired: number;
+	Replaced: number;
+	"No Show": number;
 	/** Assigned + Accepted: who is actually going. */
 	on_deployment: number;
 	open: number;
@@ -1837,30 +1840,33 @@ export interface CandidateSearch {
 	pending_criteria: Array<Record<string, unknown>>;
 }
 
-/** `deployment/services/request.py::status`. */
-export interface DeploymentRequestRow {
+/** `api/deployment.py::sent_requests` — one deployment people were asked onto. */
+export interface SentRequest extends DeploymentSummary {
+	/** When somebody was last asked. */
+	sent_on: string | null;
+}
+
+/** `assignment.people_asked` — one person, and what they replied. */
+export interface AskedPerson {
 	name: string;
-	terms_of_reference: string | null;
-	geo_node: string | null;
-	geo_path: string | null;
-	volunteers_requested: number | null;
-	needed_from: string | null;
-	needed_until: string | null;
-	/** Why the branch is asking. The substance of the request, not a note on it. */
-	justification: string | null;
-	/**
-	 * Whether volunteers can see this ask. An approved, unpublished request has
-	 * nobody applying to it and looks identical to one nobody wants, so the flag
-	 * is on the row rather than left to be inferred.
-	 */
-	is_published: boolean;
-	approval_mode: string | null;
-	requires_approver: boolean;
-	approval_settled: boolean;
-	is_refused: boolean;
-	deployment: string | null;
-	is_fulfilled: boolean;
-	approval: ApprovalStatus | null;
+	volunteer: string;
+	full_name: string;
+	photo: string | null;
+	status: string;
+	/** Null for somebody placed without being asked. */
+	invited_on: string | null;
+	responded_on: string | null;
+	response_note: string | null;
+	decline_reason: string | null;
+}
+
+/** `api/deployment.py::request_people` — one page of them. */
+export interface RequestPeopleAnswer {
+	deployment: DeploymentSummary;
+	/** By `ROSTER_GROUPS` key, over everybody asked rather than the page. */
+	counts: Record<string, number>;
+	total: number;
+	people: AskedPerson[];
 }
 
 /* -------------------------------------------------------------- stipends */

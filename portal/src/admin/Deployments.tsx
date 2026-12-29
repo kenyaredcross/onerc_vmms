@@ -12,7 +12,6 @@ import type {
 	DeploymentDetail as DeploymentDetailDto,
 	DeploymentFeed,
 	DeploymentPlace,
-	DeploymentRequestRow,
 	DeploymentSite,
 	DeploymentSites,
 	DeploymentSummary,
@@ -24,6 +23,7 @@ import type {
 import { INPUT, Labelled } from "./Projects";
 import { PinTools } from "./deployments/PinTools";
 import { CandidatePane, formatSendTime } from "./deployments/candidates";
+import { ROSTER_GROUPS } from "./deployments/replies";
 
 export { DeploymentCreate } from "./deployments/NewDeployment";
 import { SMS_READY } from "./deployments/NewDeployment";
@@ -188,7 +188,7 @@ export function DeploymentsHub() {
 			)}
 
 			{/* ------------------------------------------------------ metric cards */}
-			<StatGrid className="mb-5">
+			<StatGrid className="mb-5 xl:!grid-cols-3">
 				<StatTile
 					label="Ongoing deployments"
 					value={summary.isLoading ? "—" : (figures?.ongoing ?? "—")}
@@ -223,19 +223,6 @@ export function DeploymentsHub() {
 					}
 					icon={Icon.hourglass}
 					tint="amber"
-				/>
-				<StatTile
-					label="Requests awaiting an outcome"
-					value={summary.isLoading ? "—" : (figures?.requests_open ?? "—")}
-					hint={
-						figures?.requests === null
-							? "Not in your permissions"
-							: figures
-								? `${figures.requests} in your area in total`
-								: "Asks for volunteers against a terms of reference"
-					}
-					icon={Icon.inbox}
-					tint="teal"
 					to="/admin/deployments/requests"
 				/>
 			</StatGrid>
@@ -270,8 +257,8 @@ export function DeploymentsHub() {
 				{!sites.isLoading && rows.length === 0 && (
 					<div className="p-5">
 						<Empty title="Nothing to plot">
-							No deployment in your area matches this filter. Clear it, or raise one under
-							Requests.
+							No deployment in your area matches this filter. Clear it, or create a
+							deployment.
 						</Empty>
 					</div>
 				)}
@@ -378,7 +365,7 @@ export function DeploymentsHub() {
 					<div className="px-5 pb-3 pt-4">
 						<SectionTitle>Needs attention</SectionTitle>
 						<p className="mt-0.5 text-[11.5px] text-muted">
-							Terms of reference, requests and rosters.
+							Terms of reference, rosters and close-out.
 						</p>
 					</div>
 
@@ -401,18 +388,6 @@ export function DeploymentsHub() {
 						/>
 						<AttentionLink
 							to="/admin/deployments/requests"
-							tag="REQ"
-							title={
-								figures?.requests_open
-									? `${figures.requests_open} requests awaiting an outcome`
-									: figures?.requests === null
-										? "Deployment requests are not in your permissions"
-										: "No requests awaiting an outcome"
-							}
-							lead="Asks for volunteers against a terms of reference"
-						/>
-						<AttentionLink
-							to="/admin/deployments/ongoing"
 							tag="ROS"
 							title={
 								figures?.pending
@@ -2558,7 +2533,8 @@ function Staffing({ deployment }: { deployment: DeploymentDetailDto }) {
 			)}
 
 			<p className="mt-2 text-[11.5px] text-slate-faint">
-				{counts?.Pending ?? 0} asked and waiting · {counts?.Declined ?? 0} declined ·{" "}
+				{counts?.Pending ?? 0} asked and waiting · {counts?.Expired ?? 0} no reply ·{" "}
+				{counts?.Declined ?? 0} declined ·{" "}
 				{counts?.Withdrawn ?? 0} withdrawn
 			</p>
 		</div>
@@ -2592,38 +2568,16 @@ function Leadership({ deployment }: { deployment: DeploymentDetailDto }) {
 	);
 }
 
-/** The five statuses, grouped into the three things a coordinator does about them. */
-const ROSTER_GROUPS = [
-	{
-		key: "going",
-		title: "Going",
-		statuses: ["Assigned", "Accepted"],
-		lead: "On the deployment. These fill the places and these are whose time can be logged against it.",
-	},
-	{
-		key: "asked",
-		title: "Asked, waiting",
-		statuses: ["Pending"],
-		lead: "Asked. Waiting for a reply.",
-	},
-	{
-		key: "settled",
-		title: "Not going",
-		statuses: ["Declined", "Withdrawn"],
-		lead: "Kept, never deleted — so the same person is not asked again next week having been forgotten.",
-	},
-] as const;
-
 /**
  * Who is on this deployment, grouped by what each of them said.
  *
- * **Three groups rather than one list.** A flat roster with a status pill made
+ * **Groups rather than one list.** A flat roster with a status pill made
  * "who is actually coming" a thing a coordinator had to count by eye, and that
  * is the one number they need. Grouping also stops a declined row from looking
  * like a mistake: it is there on purpose, because a register that erased the
  * people who said no would have the same coordinator ask them again next week.
  */
-function Roster({
+export function Roster({
 	deployment,
 	busy,
 	onAct,
@@ -2734,7 +2688,11 @@ function RosterEntry({
 						{row.is_leader && row.is_on_deployment && <Pill tone="signal">Leader</Pill>}
 					</div>
 					<span className="text-[11.5px] text-slate-faint">
-						{row.joined_on ? `joined ${formatDate(row.joined_on)}` : "no join date"}
+						{row.joined_on
+							? `joined ${formatDate(row.joined_on)}`
+							: row.invited_on
+								? `asked ${formatDate(row.invited_on)}`
+								: "no join date"}
 						{row.left_on ? ` · left ${formatDate(row.left_on)}` : ""}
 						{row.responded_on ? ` · answered ${formatDate(row.responded_on)}` : ""}
 					</span>
@@ -2751,7 +2709,7 @@ function RosterEntry({
 					<Pill tone="navy">{row.verified_hours}h verified</Pill>
 				) : null}
 
-				{canWrite && row.is_on_deployment && !row.is_leader && (
+				{canWrite && row.is_on_deployment && !row.has_outcome && !row.is_leader && (
 					<Button
 						variant="quiet"
 						disabled={busy !== null}
@@ -3093,251 +3051,5 @@ function FeedRow({ entry }: { entry: FeedEntry }) {
 				)}
 			</div>
 		</li>
-	);
-}
-
-/* ---------------------------------------------------------------- requests */
-
-/**
- * Deployment requests: a branch asking for volunteers against a terms of
- * reference, and where each ask stands.
- *
- * **This is `VMMS Deployment Request`, not an invitation response.** The two
- * were once conflated on this screen and they are different records with
- * different lifecycles: a request is a branch asking a higher level for people,
- * and an invitation is one volunteer being asked whether they will go. The
- * volunteer's answer lives on `VMMS Deployment Assignment` and is shown on the
- * deployment's own page.
- *
- * **Deciding one is not here, and that is deliberate.** A routed request is
- * acted on from the review queue, through `api/approvals.py::decide`, because
- * the person-gate lives there — holding the role is not the same as being *this*
- * request's approver — and a second door into the same decision would be a
- * second place to get it wrong. This screen says which of five things is true of
- * a request and sends you to the queue when you are the one it is waiting on.
- */
-export function RequestList() {
-	const [search, setSearch] = useState("");
-
-	const { data, error, isLoading } = useFrappeGetCall<{
-		message: { count: number; requests: DeploymentRequestRow[] };
-	}>(API.branchRequests, undefined, "admin:deployment_requests");
-
-	const all = data?.message?.requests ?? [];
-	const needle = search.trim().toLowerCase();
-
-	// Narrowing what has already arrived, and labelled as such: the endpoint
-	// returns one page of the caller's scoped register and this is a find within
-	// it, never presented as a search of the register.
-	const rows = needle
-		? all.filter((row) =>
-				[row.name, row.terms_of_reference, row.geo_path]
-					.filter(Boolean)
-					.some((value) => (value as string).toLowerCase().includes(needle)),
-			)
-		: all;
-
-	return (
-		<>
-			<PageHeading
-				title="Deployment requests"
-				lead="Asks for volunteers against a terms of reference, and where each one's approval stands."
-				trail={[
-					{ label: "Operations", to: "/admin/deployments" },
-					{ label: "Deployment requests" },
-				]}
-			/>
-
-			<Card className="mb-5">
-				<div className="relative">
-					<span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-faint">
-						<Icon.search size={15} />
-					</span>
-					<input
-						type="search"
-						value={search}
-						onChange={(event) => setSearch(event.target.value)}
-						placeholder="Find a request by reference, terms or area"
-						aria-label="Find a request by reference, terms or area"
-						className="w-full rounded-full border border-card-line bg-white py-2.5 pl-11 pr-4 text-[13.5px] outline-none transition placeholder:text-slate-faint focus:border-blue"
-					/>
-				</div>
-				{all.length > 0 && (
-					<p className="mt-2.5 text-[11px] text-muted">
-						Searching the {all.length} most recent requests in your area, not the whole
-						register.
-					</p>
-				)}
-			</Card>
-
-			{isLoading && <Spinner label="Loading requests…" />}
-			{error && <ErrorNote>{errorMessage(error)}</ErrorNote>}
-
-			{data && rows.length === 0 && (
-				<Empty title={needle ? "No request matches" : "No requests in your area"}>
-					A deployment request asks for volunteers against a terms of reference. Once raised, it
-					appears here and routes to whoever its terms name.
-				</Empty>
-			)}
-
-			<RecordCollection as="div" className="space-y-3">
-				{rows.map((row) => (
-					<RequestCard key={row.name} row={row} />
-				))}
-			</RecordCollection>
-		</>
-	);
-}
-
-/**
- * One request, and the one true sentence about where it stands.
- *
- * **Five states, and the screen never derives which one from a stage label.**
- * `requires_approver`, `approval.state`, `approval.can_act`, `is_refused` and
- * `is_fulfilled` are all the server's own answers; this only chooses which of
- * five sentences to print from them. That is the difference between a screen
- * that shows the workflow and one that re-implements it.
- */
-function RequestCard({ row }: { row: DeploymentRequestRow }) {
-	const standing = standingOf(row);
-
-	return (
-		<Card>
-			<div className="flex flex-wrap items-start justify-between gap-3">
-				<div className="min-w-0">
-					<SectionTitle>{row.terms_of_reference || row.name}</SectionTitle>
-					<p className="tabular mt-0.5 font-mono text-[11px] text-slate-faint">{row.name}</p>
-					<p className="mt-1 text-[12px] text-muted">{geoPath(row.geo_path)}</p>
-				</div>
-
-				<div className="flex flex-wrap items-center gap-2">
-					{row.approval ? (
-						// One of the seven states in `states.py`. Shown, never compared
-						// to decide what the controls are — `can_act` does that.
-						<StateBadge state={row.approval.state} />
-					) : (
-						<Pill tone="quiet">No approver required</Pill>
-					)}
-					{row.is_published ? (
-						<Pill tone="page">Published to volunteers</Pill>
-					) : (
-						<Pill tone="quiet">Not published</Pill>
-					)}
-				</div>
-			</div>
-
-			<dl className="mt-3 grid gap-x-5 gap-y-2 border-t border-card-line pt-3 text-[12px] sm:grid-cols-2 lg:grid-cols-4">
-				<RequestFact label="Volunteers requested" value={row.volunteers_requested ?? "—"} />
-				<RequestFact label="Needed from" value={formatDate(row.needed_from)} />
-				<RequestFact label="Needed until" value={formatDate(row.needed_until)} />
-				<RequestFact
-					label="Current stage"
-					// Displayed only. A society names its own stages and this app
-					// holds no table of them.
-					value={row.approval?.stage?.label ?? "—"}
-					detail={
-						row.approval?.stage?.entered_on
-							? `Since ${formatDate(row.approval.stage.entered_on)}`
-							: undefined
-					}
-				/>
-			</dl>
-
-			{row.justification && (
-				<div className="mt-3 border-t border-card-line pt-3">
-					<h4 className="mb-1 text-[10.5px] font-bold uppercase tracking-[0.08em] text-muted">
-						Justification
-					</h4>
-					<p className="whitespace-pre-line text-[12.5px] leading-relaxed text-slate-strong">
-						{row.justification}
-					</p>
-				</div>
-			)}
-
-			<div className="mt-3 flex flex-wrap items-center gap-3 border-t border-card-line pt-3">
-				<span
-					className={cx(
-						"flex items-center gap-1.5 text-[12px] font-semibold",
-						standing.tone,
-					)}
-				>
-					{/* A dot as well as the colour: a state is never a hue alone. */}
-					<span aria-hidden="true" className="h-1.5 w-1.5 flex-none rounded-full bg-current" />
-					{standing.text}
-				</span>
-
-				{row.is_fulfilled && row.deployment && (
-					<Link
-						to={`/admin/deployments/${encodeURIComponent(row.deployment)}`}
-						className="ml-auto text-[12px] font-semibold text-blue-press hover:underline"
-					>
-						Open deployment {row.deployment} →
-					</Link>
-				)}
-
-				{/* The way to act on it, and it goes to the queue rather than
-				    offering a second decision control here. */}
-				{row.approval?.can_act && (
-					<Link
-						to="/admin/queue/volunteers"
-						className="ml-auto text-[12px] font-semibold text-blue-press hover:underline"
-					>
-						Decide this in your review queue →
-					</Link>
-				)}
-			</div>
-		</Card>
-	);
-}
-
-/**
- * Which of the five things is true of this request.
- *
- * Ordered by finality: an outcome that has happened outranks one that is still
- * being waited for. Every input is a server-computed boolean or an exact state,
- * so nothing here re-implements the workflow.
- */
-function standingOf(row: DeploymentRequestRow): { text: string; tone: string } {
-	if (row.is_fulfilled) {
-		return { text: "Fulfilled by a deployment", tone: "text-success" };
-	}
-
-	if (row.is_refused) {
-		return { text: "Refused — no deployment will be raised from this", tone: "text-danger" };
-	}
-
-	if (!row.approval) {
-		return {
-			text: "Needs no approver — its terms are handled directly",
-			tone: "text-muted",
-		};
-	}
-
-	if (row.approval.can_act) {
-		return { text: "Waiting on you, in your review queue", tone: "text-blue-press" };
-	}
-
-	if (row.approval.is_open) {
-		return { text: "In review with another approver", tone: "text-warning" };
-	}
-
-	return { text: `Decided: ${row.approval.state}`, tone: "text-muted" };
-}
-
-function RequestFact({
-	label,
-	value,
-	detail,
-}: {
-	label: string;
-	value: ReactNode;
-	detail?: string;
-}) {
-	return (
-		<div>
-			<dt className="text-slate-faint">{label}</dt>
-			<dd className="font-semibold text-ink">{value}</dd>
-			{detail && <dd className="text-[11px] text-slate-faint">{detail}</dd>}
-		</div>
 	);
 }

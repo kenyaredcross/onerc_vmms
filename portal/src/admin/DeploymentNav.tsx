@@ -96,6 +96,7 @@ export const DEPLOYMENT_NAV: Destination[] = [
 		groupFallback: "Manage",
 	},
 	{
+		// Who was asked onto each deployment, and what they replied.
 		to: "/admin/deployments/requests",
 		labelKey: "admin.deployments.nav.requests",
 		fallback: "Deployment requests",
