@@ -1,5 +1,5 @@
 import { Route, Routes } from "react-router-dom";
-import { act, fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { API } from "../lib/api";
@@ -20,6 +20,12 @@ import type { DeploymentDetail, DeploymentSite, DeploymentSummary, TermsOfRefere
 
 const calls: Array<{ path: string; params: Record<string, unknown> | undefined }> = [];
 const reads = new Map<string, unknown>();
+
+/** A read is one answer, or a function of what was asked. */
+function answerTo(path: string, params?: Record<string, unknown>) {
+	const answer = reads.get(path);
+	return typeof answer === "function" ? answer(params) : answer;
+}
 
 vi.mock("frappe-react-sdk", async (importOriginal) => {
 	const actual = (await importOriginal()) as { default: Record<string, unknown> };
@@ -45,7 +51,7 @@ vi.mock("frappe-react-sdk", async (importOriginal) => {
 			calls.push({ path, params });
 
 			return {
-				data: { message: reads.get(path) },
+				data: { message: answerTo(path, params) },
 				error: null,
 				isLoading: false,
 				isValidating: false,
@@ -67,6 +73,7 @@ vi.mock("./OperationsMap", () => ({
 
 const {
 	DeploymentCreate,
+	DeploymentList,
 	DeploymentsHub,
 	DeploymentsOngoing,
 	OperationsDocuments,
@@ -334,82 +341,102 @@ describe("the operations overview", () => {
 
 /* ----------------------------------------------------- ongoing deployments */
 
+/** Answers `branch_deployments` as the server does: the status asked for, and one page of it. */
+function register(all: DeploymentSummary[]) {
+	return ({ status, statuses, limit, offset }: Record<string, any>) => {
+		const wanted = statuses ?? (status ? [status] : null);
+		const matching = all.filter((row) => !wanted || wanted.includes(row.status));
+		return { total: matching.length, deployments: matching.slice(offset, offset + limit) };
+	};
+}
+
+const many = (count: number, over: Partial<DeploymentSummary> = {}) =>
+	Array.from({ length: count }, (_, index) =>
+		deployment({ name: `DEP-${index + 1}`, title: `Response ${index + 1}`, ...over }),
+	);
+
 describe("ongoing deployments", () => {
+	const column = (name: string) => screen.getByRole("heading", { name }).closest("section")!;
+
 	it("asks for the four ongoing statuses and excludes the two that are over", () => {
-		reads.set(API.branchDeployments, { count: 0, total: 0, deployments: [], open_count: 0 });
+		reads.set(API.branchDeployments, register([]));
 
 		show(<DeploymentsOngoing />, "/admin/deployments/ongoing");
 
-		const args = argsFor(API.branchDeployments) as { statuses: string[] };
-
-		expect(args.statuses).toEqual(["Planned", "Active", "Suspended", "Completed"]);
-		expect(args.statuses).not.toContain("Closed Out");
-		expect(args.statuses).not.toContain("Cancelled");
+		const asked = calls.filter((call) => call.path === API.branchDeployments).map((call) => call.params?.status);
+		expect([...new Set(asked)]).toEqual(["Planned", "Active", "Suspended", "Completed"]);
+		expect(screen.getByText("Nothing is running")).toBeTruthy();
 	});
 
-	it("groups rows into the four operational columns by their real status", () => {
-		reads.set(API.branchDeployments, {
-			count: 4,
-			total: 4,
-			deployments: [
-				deployment({ name: "DEP-1", status: "Planned" }),
-				deployment({ name: "DEP-2", status: "Active" }),
-				deployment({ name: "DEP-3", status: "Suspended", is_open: true }),
-				deployment({
-					name: "DEP-4",
-					status: "Completed",
-					is_open: false,
-					is_settled: true,
-					is_closed_out: false,
-				}),
-			],
-			open_count: 3,
-		});
+	it("puts each deployment in the column of its real status", () => {
+		reads.set(API.branchDeployments, register([
+			deployment({ name: "DEP-1", title: "One", status: "Planned" }),
+			deployment({ name: "DEP-2", title: "Two", status: "Active" }),
+			deployment({ name: "DEP-3", title: "Three", status: "Suspended" }),
+			deployment({ name: "DEP-4", title: "Four", status: "Completed" }),
+			deployment({ name: "DEP-5", title: "Five", status: "Closed Out" }),
+		]));
 
 		show(<DeploymentsOngoing />, "/admin/deployments/ongoing");
 
-		// Suspended is a column of its own, drawn as a warning rather than folded
-		// into "running" or dropped.
-		for (const column of ["Mobilising", "Running", "Suspended", "Close-out"]) {
-			expect(screen.getByRole("heading", { name: column })).toBeTruthy();
-		}
+		expect(within(column("Mobilising")).getByText("One")).toBeTruthy();
+		expect(within(column("Running")).getByText("Two")).toBeTruthy();
+		expect(within(column("Suspended")).getByText("Three")).toBeTruthy();
+		expect(within(column("Close-out")).getByText("Four")).toBeTruthy();
+		// The paperwork is filed. Its place is Past deployments.
+		expect(screen.queryByText("Five")).toBeNull();
 	});
 
-	it("keeps a closed-out deployment out of the close-out column", () => {
-		reads.set(API.branchDeployments, {
-			count: 1,
-			total: 1,
-			deployments: [
-				deployment({
-					name: "DEP-9",
-					terms_of_reference: "Kibera Fire Response",
-					status: "Completed",
-					is_open: false,
-					is_settled: true,
-					// The paperwork is filed. Its place is Past deployments.
-					is_closed_out: true,
-				}),
-			],
-			open_count: 0,
-		});
+	it("counts the whole column and reaches the last deployment in it", () => {
+		reads.set(API.branchDeployments, register([...many(179, { status: "Planned" }), deployment({ title: "Out now" })]));
 
 		show(<DeploymentsOngoing />, "/admin/deployments/ongoing");
 
-		expect(screen.queryByText("Kibera Fire Response")).toBeNull();
-		expect(screen.getAllByText("Nothing here").length).toBe(4);
+		expect(screen.getByText("180 ongoing")).toBeTruthy();
+		const mobilising = within(column("Mobilising"));
+		expect(mobilising.getByText("179")).toBeTruthy();
+		for (let press = 0; press < 17; press += 1) fireEvent.click(mobilising.getByRole("button", { name: "Next page" }));
+		expect(mobilising.getByText("Response 179")).toBeTruthy();
+		// The other columns stay where they were.
+		expect(within(column("Running")).getByText("Out now")).toBeTruthy();
+	});
+});
+
+/* --------------------------------------------------------- all deployments */
+
+describe("all deployments", () => {
+	it("lists every status, a page at a time to the end", () => {
+		reads.set(API.branchDeployments, register(many(130, { status: "Closed Out" })));
+
+		show(<DeploymentList />, "/admin/deployments/list");
+
+		expect(screen.getByText("Page 1 of 6 · 130 deployments")).toBeTruthy();
+		fireEvent.click(screen.getByRole("button", { name: "6" }));
+		expect(screen.getByText("Response 130")).toBeTruthy();
 	});
 
-	it("reports how much of the band is on screen rather than calling a page a total", () => {
-		reads.set(API.branchDeployments, {
-			count: 1,
-			total: 42,
-			deployments: [deployment()],
-			open_count: 1,
+	it("sends the search and status to the server and starts again at page one", () => {
+		reads.set(API.branchDeployments, register(many(130)));
+
+		show(<DeploymentList />, "/admin/deployments/list");
+
+		fireEvent.click(screen.getByRole("button", { name: "3" }));
+		fireEvent.change(screen.getByRole("searchbox"), { target: { value: "Nairobi" } });
+		expect(argsFor(API.branchDeployments)).toEqual({ search: "Nairobi", limit: 25, offset: 0 });
+		fireEvent.change(screen.getByRole("combobox", { name: "Status" }), { target: { value: "Suspended" } });
+		expect(argsFor(API.branchDeployments)).toEqual({
+			status: "Suspended", search: "Nairobi", limit: 25, offset: 0,
 		});
+	});
 
-		show(<DeploymentsOngoing />, "/admin/deployments/ongoing");
+	it("goes back to the last page when the list gets shorter", () => {
+		reads.set(API.branchDeployments, register(many(30)));
+		show(<DeploymentList />, "/admin/deployments/list");
 
-		expect(screen.getByText("1 of 42 ongoing")).toBeTruthy();
+		reads.set(API.branchDeployments, register(many(20)));
+		fireEvent.click(screen.getByRole("button", { name: "2" }));
+
+		expect(screen.getByText("Response 20")).toBeTruthy();
 	});
 });
 
@@ -427,6 +454,16 @@ describe("past deployments", () => {
 		// appeared in no register at all — the worst way for a filter to fail,
 		// because the list still looks complete.
 		expect(args.statuses).toEqual(["Completed", "Closed Out", "Cancelled"]);
+	});
+
+	it("reaches every mission file, not only the first hundred", () => {
+		reads.set(API.branchDeployments, register(many(150, { status: "Closed Out" })));
+
+		show(<PastDeployments />, "/admin/deployments/past");
+
+		expect(screen.getByText("150 mission files")).toBeTruthy();
+		fireEvent.click(screen.getByRole("button", { name: "7" }));
+		expect(screen.getByText("DEP-150")).toBeTruthy();
 	});
 
 	it("files each mission as a folder under the year it was closed", () => {

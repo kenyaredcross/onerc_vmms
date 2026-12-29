@@ -164,6 +164,58 @@ class TestTheOngoingBand(OperationsTestCase):
 		self.assertEqual(answer["deployments"], [])
 
 
+class TestPagingAndSearch(OperationsTestCase):
+	def ask(self, **asked) -> dict:
+		with fixtures.acting_as(self.here):
+			return deployment_api.branch_deployments(**asked)
+
+	def test_the_pages_together_are_the_whole_register(self):
+		made = {self.at(deployment_service.STATUS_SUSPENDED).name for _ in range(5)}
+		total = self.ask(status="Suspended")["total"]
+		seen = []
+
+		for offset in range(0, total, 2):
+			seen += [row["name"] for row in self.ask(status="Suspended", limit=2, offset=offset)["deployments"]]
+
+		self.assertEqual(len(seen), total)
+		self.assertEqual(len(set(seen)), total)
+		self.assertLessEqual(made, set(seen))
+
+	def test_a_search_finds_the_title_and_counts_only_what_matched(self):
+		wanted = self.at(deployment_service.STATUS_CLOSED_OUT, title="Zebra crossing patrol")
+		self.at(deployment_service.STATUS_CLOSED_OUT)
+
+		answer = self.ask(search=" zebra crossing ")
+
+		self.assertEqual(self.names_in(answer), {wanted.name})
+		self.assertEqual(answer["total"], 1)
+		self.assertEqual(self.ask(search="zebra crossing", status="Active")["total"], 0)
+
+	def test_a_place_finds_what_is_inside_it(self):
+		inside = self.at(deployment_service.STATUS_ACTIVE)
+		branch = frappe.db.get_value("Geo Node", self.society_a["branch"], "geo_node_name")
+
+		self.assertIn(inside.name, self.names_in(self.ask(search=branch)))
+
+	def test_the_society_s_own_name_is_not_a_place(self):
+		self.at(deployment_service.STATUS_ACTIVE)
+		top = frappe.db.get_value("Geo Node", self.society_a["region"], "geo_node_name")
+
+		self.assertEqual(self.ask(search=top)["total"], 0)
+
+	def test_a_search_never_reaches_outside_the_reader_s_area(self):
+		there = self.elsewhere_at(deployment_service.STATUS_ACTIVE, title="Quokka count")
+		district = frappe.db.get_value("Geo Node", self.society_b["district"], "geo_node_name")
+
+		self.assertEqual(self.ask(search="quokka")["total"], 0)
+		self.assertNotIn(there.name, self.names_in(self.ask(search=district)))
+
+		# The same searches do find it for somebody whose area it is in.
+		with fixtures.acting_as(self.elsewhere):
+			for wanted in ("quokka", district):
+				self.assertIn(there.name, self.names_in(deployment_api.branch_deployments(search=wanted)))
+
+
 class TestTheMap(OperationsTestCase):
 	def test_a_located_deployment_carries_its_own_coordinates(self):
 		located = self.at(

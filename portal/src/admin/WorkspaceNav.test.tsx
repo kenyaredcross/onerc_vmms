@@ -95,6 +95,8 @@ describe("focused coordinator workspaces", () => {
 
 		expect(screen.getByRole("link", { name: "Operations overview" }).getAttribute("href")).toBe("/admin/deployments");
 		expect(screen.getByRole("link", { name: "Terms of Reference" }).getAttribute("href")).toBe("/admin/deployments/terms");
+		expect(screen.getByRole("link", { name: "Deployments" }).getAttribute("href")).toBe("/admin/deployments/list");
+		expect(screen.getByRole("link", { name: "Deployments" }).getAttribute("aria-current")).toBeNull();
 		expect(screen.getByRole("link", { name: "Ongoing deployments" }).getAttribute("aria-current")).toBe("page");
 		expect(screen.getByRole("link", { name: "Deployment requests" }).getAttribute("href")).toBe("/admin/deployments/requests");
 		expect(screen.getByRole("link", { name: "Documents" }).getAttribute("href")).toBe("/admin/deployments/documents");

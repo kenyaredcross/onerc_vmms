@@ -1,5 +1,5 @@
 import { googleMapsUrl } from "../lib/maps";
-import { useRecordPage, RecordPager, RecordCollection } from "../ui/RecordPagination";
+import { RecordPager, RecordCollection } from "../ui/RecordPagination";
 import { OperationsFileLibrary } from "./projects/OperationsFileLibrary";
 import { useContext, useEffect, useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -38,6 +38,7 @@ import {
 	ErrorNote,
 	Meter,
 	PageHeading,
+	Pager,
 	Pill,
 	SectionLabel,
 	SectionLink,
@@ -55,6 +56,8 @@ import { DeploymentArchiveCard } from "../ui/DeploymentArchiveCard";
 import { DeploymentJourney } from "../ui/DeploymentJourney";
 import { exceptionsFor } from "./counts";
 import { useCanCreate } from "./creates";
+import { useDeploymentPage } from "./deployments/useDeploymentPage";
+import { Cell, FilterSelect, NameCell, Row, SearchBox, Table, Toolbar } from "./ui/kit";
 
 /**
  * The deployments console — who is going, who was asked, and who could go.
@@ -1034,30 +1037,11 @@ function shortDoctype(doctype: string): string {
 
 /* ------------------------------------------------------------- deployments */
 
-const STATUSES = ["", "Planned", "Active", "Completed", "Cancelled"];
-
 /**
- * Which statuses each routed view of the register covers.
- *
- * Two addresses over one register rather than a filter somebody has to set
- * again after every reload — "ongoing" and "past" are different questions a
- * coordinator asks, and each deserves a link they can send a colleague.
- *
- * **Cancelled is in `past`, not hidden.** A cancelled deployment is part of the
- * record of what a branch planned and what happened to it; a register that
- * quietly dropped them would make a stood-down operation look like one that
- * never existed.
+ * What Past deployments covers. Cancelled is part of the record, not hidden, and
+ * Closed Out is the status a mission reaches once its paperwork is filed.
  */
-const SCOPES: Record<string, { statuses: string[]; title: string }> = {
-	ongoing: { statuses: ONGOING_STATUSES, title: "Ongoing deployments" },
-	// **Closed Out belongs here and was missing.** It is the status a mission
-	// reaches once its paperwork is filed, and with it absent from both bands a
-	// closed-out deployment appeared in no register at all — which is the worst
-	// outcome a filter can have, because the list looks complete.
-	past: { statuses: ["Completed", "Closed Out", "Cancelled"], title: "Past deployments" },
-};
-
-export type DeploymentScope = "ongoing" | "past";
+const PAST_STATUSES = ["Completed", "Closed Out", "Cancelled"];
 
 /**
  * The operational columns a coordinator runs the day from.
@@ -1078,36 +1062,20 @@ export type DeploymentScope = "ongoing" | "past";
  * both are genuinely over, and both are in Past deployments where the record of
  * them is kept in full.
  *
- * **The band is the server's answer.** `branch_deployments` is asked for the
- * four statuses as a set, so this is the register rather than the members of the
- * band that happened to be on one page — and `total` beside it is honest about
- * how much of it is shown.
+ * **Each column is its own question to the server**, with its own count and pages,
+ * so a long Mobilising column never pushes a running deployment off the board.
  */
 export function DeploymentsOngoing() {
 	const canCreate = useCanCreate();
-
-	const { data, error, isLoading } = useFrappeGetCall<{
-		message: {
-			count: number;
-			total: number;
-			deployments: DeploymentSummary[];
-			open_count: number;
-		};
-	}>(
-		API.branchDeployments,
-		{ statuses: ONGOING_STATUSES, limit: 100 },
-		"admin:deployments:ongoing",
-	);
-
-	const answer = data?.message;
-	const rows = answer?.deployments ?? [];
-
-	const paging = useRecordPage(rows);
-	const columns = ONGOING_COLUMNS.map((column) => ({
-		...column,
-		rows: paging.slice.filter((row) => column.matches(row)),
-  total: rows.filter((row) => column.matches(row)).length,
-	}));
+	const columns = [
+		{ ...ONGOING_COLUMNS.mobilising, list: useDeploymentPage({ status: "Planned" }, BOARD_PAGE) },
+		{ ...ONGOING_COLUMNS.running, list: useDeploymentPage({ status: "Active" }, BOARD_PAGE) },
+		{ ...ONGOING_COLUMNS.suspended, list: useDeploymentPage({ status: "Suspended" }, BOARD_PAGE) },
+		{ ...ONGOING_COLUMNS.closeout, list: useDeploymentPage({ status: "Completed" }, BOARD_PAGE) },
+	];
+	const loaded = columns.every(({ list }) => list.loaded);
+	const error = columns.find(({ list }) => list.error)?.list.error;
+	const total = columns.reduce((sum, { list }) => sum + list.total, 0);
 
 	return (
 		<>
@@ -1122,26 +1090,20 @@ export function DeploymentsOngoing() {
 			/>
 
 			<div className="mb-4 flex flex-wrap items-center gap-2">
-				{answer && (
-					<Pill tone="page">
-						{rows.length === answer.total
-							? `${answer.total} ongoing`
-							: `${rows.length} of ${answer.total} ongoing`}
-					</Pill>
-				)}
+				{loaded && <Pill tone="page">{`${total} ongoing`}</Pill>}
 			</div>
 
-			{isLoading && <Spinner label="Loading deployments…" />}
+			{!loaded && !error && <Spinner label="Loading deployments…" />}
 			{error && <ErrorNote>{errorMessage(error)}</ErrorNote>}
 
-			{answer && rows.length === 0 && (
+			{loaded && total === 0 && (
 				<Empty title="Nothing is running">
 					No deployment in your area is planned, active, suspended or waiting on close-out.
 					Completed and cancelled ones are kept in Past deployments.
 				</Empty>
 			)}
 
-			{rows.length > 0 && (
+			{total > 0 && (
 				<div className="grid items-start gap-4 lg:grid-cols-2 xl:grid-cols-4">
 					{columns.map((column) => (
 						<section key={column.key} aria-labelledby={`col-${column.key}`}>
@@ -1154,79 +1116,66 @@ export function DeploymentsOngoing() {
 								<h2 id={`col-${column.key}`} className="text-[12px] font-bold">
 									{column.label}
 								</h2>
-								<span className="tabular text-[12px] font-bold">{column.total}</span>
+								<span className="tabular text-[12px] font-bold">{column.list.total}</span>
 							</div>
 
 							<p className="mb-2.5 px-1 text-[11px] leading-relaxed text-muted">
 								{column.lead}
 							</p>
 
-							{column.rows.length === 0 ? (
+							{column.list.rows.length === 0 ? (
 								<p className="rounded-xl border border-dashed border-card-line px-3 py-4 text-center text-[11.5px] text-slate-faint">
 									Nothing here
 								</p>
 							) : (
-								<ul className="space-y-2.5">
-									{column.rows.map((row) => (
-										<li key={row.name}>
-											<DeploymentCard row={row} />
-										</li>
-									))}
-								</ul>
+								<>
+									<ul className="mb-2.5 space-y-2.5">
+										{column.list.rows.map((row) => (
+											<li key={row.name}>
+												<DeploymentCard row={row} />
+											</li>
+										))}
+									</ul>
+									<RecordPager {...column.list.paging} />
+								</>
 							)}
 						</section>
 					))}
 				</div>
 			)}
-   <RecordPager {...paging} />
 		</>
 	);
 }
 
-/**
- * The four columns, and the exact status each one is.
- *
- * `matches` is a predicate over the doctype's own status rather than a lookup
- * table keyed by a phase name, because "Completed but not Closed Out" is a
- * conjunction and there is no single status that means it. `is_closed_out` is
- * the server's own flag, not a string comparison here.
- */
-const ONGOING_COLUMNS: Array<{
-	key: string;
-	label: string;
-	lead: string;
-	tone: string;
-	matches: (row: DeploymentSummary) => boolean;
-}> = [
-	{
+const BOARD_PAGE = 10;
+
+/** The four columns' wording. Which status each one asks for is beside the request. */
+const ONGOING_COLUMNS = {
+	mobilising: {
 		key: "mobilising",
 		label: "Mobilising",
 		lead: "Approved and being staffed. Not started.",
 		tone: "bg-blue-soft text-blue-press",
-		matches: (row) => row.status === "Planned",
 	},
-	{
+	running: {
 		key: "running",
 		label: "Running",
 		lead: "People are out in the field now.",
 		tone: "bg-success-soft text-success",
-		matches: (row) => row.status === "Active",
 	},
-	{
+	suspended: {
 		key: "suspended",
 		label: "Suspended",
 		lead: "Stopped before completion. A decision on next steps is needed.",
 		tone: "bg-warning-soft text-warning",
-		matches: (row) => row.status === "Suspended",
 	},
-	{
+	closeout: {
 		key: "closeout",
 		label: "Close-out",
 		lead: "The work is over and the paperwork is not.",
 		tone: "bg-surface text-slate-strong",
-		matches: (row) => row.status === "Completed" && !row.is_closed_out,
 	},
-];
+};
 
 /**
  * Past deployments: a shelf of closed mission files.
@@ -1245,26 +1194,10 @@ const ONGOING_COLUMNS: Array<{
 export function PastDeployments() {
 	const [status, setStatus] = useState("");
 
-	const band = SCOPES.past;
-
-	const { data, error, isLoading } = useFrappeGetCall<{
-		message: {
-			count: number;
-			total: number;
-			deployments: DeploymentSummary[];
-			open_count: number;
-		};
-	}>(
-		API.branchDeployments,
-		{
-			...(status ? { status } : { statuses: band.statuses }),
-			limit: 100,
-		},
-		`admin:deployments:past:${status}`,
+	const { rows, total, paging, loaded, error } = useDeploymentPage(
+		status ? { status } : { statuses: PAST_STATUSES },
+		24,
 	);
-
-	const answer = data?.message;
-	const rows = answer?.deployments ?? [];
 
 	return (
 		<>
@@ -1278,7 +1211,7 @@ export function PastDeployments() {
 			/>
 
 			<div className="mb-5 flex flex-wrap items-center gap-2">
-				{["", ...band.statuses].map((option) => (
+				{["", ...PAST_STATUSES].map((option) => (
 					<button
 						key={option || "all"}
 						type="button"
@@ -1294,19 +1227,15 @@ export function PastDeployments() {
 						{option || "All"}
 					</button>
 				))}
-				{answer && (
-					<Pill tone="page">
-						{rows.length === answer.total
-							? `${answer.total} mission ${answer.total === 1 ? "file" : "files"}`
-							: `${rows.length} of ${answer.total} mission files`}
-					</Pill>
+				{loaded && (
+					<Pill tone="page">{`${total} mission ${total === 1 ? "file" : "files"}`}</Pill>
 				)}
 			</div>
 
-			{isLoading && <Spinner label="Loading mission files…" />}
+			{!loaded && !error && <Spinner label="Loading mission files…" />}
 			{error && <ErrorNote>{errorMessage(error)}</ErrorNote>}
 
-			{answer && rows.length === 0 && (
+			{loaded && rows.length === 0 && (
 				<Empty title="No mission files here">
 					A deployment is filed here once it is completed, closed out or cancelled. Nothing is
 					ever deleted: a stood-down operation is part of the record of what a branch planned
@@ -1315,13 +1244,16 @@ export function PastDeployments() {
 			)}
 
 			{rows.length > 0 && (
-				<RecordCollection as="ul" className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-					{rows.map((row) => (
-						<li key={row.name}>
-							<MissionFolder row={row} />
-						</li>
-					))}
-				</RecordCollection>
+				<>
+					<ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+						{rows.map((row) => (
+							<li key={row.name}>
+								<MissionFolder row={row} />
+							</li>
+						))}
+					</ul>
+					<Pager {...paging} noun="mission files" />
+				</>
 			)}
 		</>
 	);
@@ -1331,101 +1263,78 @@ function MissionFolder({ row }: { row: DeploymentSummary }) {
  return <DeploymentArchiveCard row={row} to={`/admin/deployments/${encodeURIComponent(row.name)}`} />;
 }
 
-export function DeploymentList({ scope }: { scope?: DeploymentScope } = {}) {
-	const band = scope ? SCOPES[scope] : null;
-	// Within a scoped view the filter starts on "all of this scope" and can be
-	// narrowed to one of its statuses; the unscoped register keeps every status.
+/** Every deployment in the reader's area, whatever its status: where one is looked up. */
+export function DeploymentList() {
+	const canCreate = useCanCreate();
 	const [status, setStatus] = useState("");
+	const [search, setSearch] = useState("");
 
-	// No "Only mine" on the deployment registers. Core's geo scope already bounds
-	// them to the caller's own area, and a branch's deployments are its shared
-	// record of work — a coordinator looking one up for a colleague is the
-	// ordinary case.
-	// **The band is asked for as a set, not sieved out of an unfiltered page.**
-	// `branch_deployments` takes `statuses` now, so "ongoing" is a question the
-	// database answers rather than whichever members of the band happened to
-	// land on the first page. `total` comes back with it and is the size of the
-	// band inside the caller's scope, which is what the count line may say.
-	const { data, error, isLoading } = useFrappeGetCall<{
-		message: {
-			count: number;
-			total: number;
-			deployments: DeploymentSummary[];
-			open_count: number;
-		};
-	}>(
-		API.branchDeployments,
-		{
-			...(status ? { status } : band ? { statuses: band.statuses } : {}),
-		},
-		`admin:deployments:${scope ?? ""}:${status}`,
-	);
-
-	const answer = data?.message;
-	const rows = answer?.deployments ?? [];
-
-	const choices = band ? ["", ...band.statuses] : STATUSES;
+	const { rows, paging, loaded, error } = useDeploymentPage({
+		status: status || undefined,
+		search: search.trim() || undefined,
+	});
 
 	return (
 		<>
 			<PageHeading
-				title={band ? band.title : "Deployments"}
-				lead={
-					scope === "ongoing"
-						? "Planned and active deployments in your area."
-						: scope === "past"
-							? "Completed and cancelled deployments, kept in full."
-							: undefined
-				}
-				trail={[
-					{ label: "Deployments", to: "/admin/deployments" },
-					{ label: band ? band.title : "Deployments" },
-				]}
+				title="Deployments"
+				lead="Every deployment in your area, whatever its status."
+				trail={[{ label: "Operations", to: "/admin/deployments" }, { label: "Deployments" }]}
+				actions={canCreate("deployment") ? <ButtonLink to="/admin/deployments/new">Create deployment</ButtonLink> : undefined}
 			/>
 
-			<div className="mb-4 flex flex-wrap items-center gap-2">
-				{choices.map((option) => (
-					<button
-						key={option || "all"}
-						type="button"
-						onClick={() => setStatus(option)}
-						aria-pressed={status === option}
-						className={cx(
-							"rounded-full border px-3.5 py-1.5 text-[12px] font-medium transition",
-							status === option
-								? "border-blue bg-blue text-white"
-								: "border-card-line bg-white text-muted hover:border-slate-faint hover:text-ink",
-						)}
-					>
-						{option || "All"}
-					</button>
-				))}
-				{(answer?.open_count ?? 0) > 0 && (
-					<Pill tone="signal">{answer?.open_count} still running</Pill>
-				)}
-				<div className="ml-auto">
-					<ButtonLink to="/admin/deployments/new">New deployment</ButtonLink>
-				</div>
-			</div>
+			<Toolbar>
+				<SearchBox value={search} onChange={setSearch} placeholder="Search by title or place" />
+				<FilterSelect
+					label="Status"
+					value={status}
+					onChange={setStatus}
+					allLabel="All statuses"
+					options={DEPLOYMENT_STATUSES.map((value) => ({ value, label: value }))}
+				/>
+			</Toolbar>
 
-			{isLoading && <Spinner label="Loading deployments…" />}
+			{!loaded && !error && <Spinner label="Loading deployments…" />}
 			{error && <ErrorNote>{errorMessage(error)}</ErrorNote>}
 
-			{answer && rows.length === 0 && (
-				<Empty title="No deployments here">
-					Nothing in your area matches. Clear the filter, or raise a request under Requests. If you
-					hold no geo assignment, this list is empty by design rather than by accident.
+			{loaded && rows.length === 0 && (
+				<Empty title={search || status ? "No deployment matches" : "No deployments yet"}>
+					{search || status
+						? "Try another title, place or status."
+						: "Deployments appear here once they are created."}
 				</Empty>
 			)}
 
 			{rows.length > 0 && (
-				<RecordCollection as="ul" className="grid gap-3 sm:grid-cols-2">
-					{rows.map((row) => (
-						<li key={row.name}>
-							<DeploymentCard row={row} />
-						</li>
-					))}
-				</RecordCollection>
+				<>
+					<Card pad={false}>
+						<Table head={["Deployment", "Status", "Starts", "Ends", "People"]}>
+							{rows.map((row) => {
+								const title = row.title || row.terms_of_reference || row.name;
+
+								return (
+									<Row
+										key={row.name}
+										to={`/admin/deployments/${encodeURIComponent(row.name)}`}
+										label={`Open ${title}`}
+									>
+										<NameCell title={title} meta={geoPath(row.geo_path)} />
+										<Cell nowrap><StateBadge state={row.status} /></Cell>
+										<Cell nowrap>{row.start_date ? formatDate(row.start_date) : "—"}</Cell>
+										<Cell nowrap>{row.end_date ? formatDate(row.end_date) : "—"}</Cell>
+										<Cell className="tabular">
+											{row.volunteers_required
+												? `${row.participant_count} of ${row.volunteers_required}`
+												: row.participant_count}
+										</Cell>
+									</Row>
+								);
+							})}
+						</Table>
+					</Card>
+
+					<Pager {...paging} noun="deployments" />
+				</>
 			)}
 		</>
 	);

@@ -89,11 +89,18 @@ export const DEPLOYMENT_NAV: Destination[] = [
 		section: "registry",
 	},
 	{
+		// Every deployment whatever its status. Ongoing and Past are parts of it.
+		to: "/admin/deployments/list",
+		labelKey: "admin.deployments.nav.list",
+		fallback: "Deployments",
+		groupKey: "admin.deployments.nav.group.manage",
+		groupFallback: "Manage",
+	},
+	{
 		to: "/admin/deployments/ongoing",
 		labelKey: "admin.deployments.nav.ongoing",
 		fallback: "Ongoing deployments",
 		groupKey: "admin.deployments.nav.group.manage",
-		groupFallback: "Manage",
 	},
 	{
 		// Who was asked onto each deployment, and what they replied.

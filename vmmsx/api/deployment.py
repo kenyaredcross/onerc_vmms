@@ -873,8 +873,13 @@ def branch_deployments(
 	statuses: list | str | None = None,
 	limit: int | None = None,
 	mine: bool | int | str = False,
+	search: str | None = None,
+	offset: int | None = None,
 ) -> dict:
 	"""Deployments in the caller's own area, most recently touched first.
+
+	`limit` and `offset` page through them. `search` matches the title, terms,
+	reference and site, and a place finds everything inside it.
 
 	An unknown status answers with nothing rather than with everything, which is
 	the direction a filter should fail in.
@@ -912,11 +917,16 @@ def branch_deployments(
 	if _flag(mine):
 		filters["owner"] = frappe.session.user
 
+	matching = _deployment_search(search)
+
 	names = frappe.get_list(
 		DEPLOYMENT_DOCTYPE,
 		filters=filters,
-		order_by="modified desc",
-		limit_page_length=min(int(limit or PAGE), PAGE),
+		or_filters=matching,
+		# The name settles ties, or a deployment could fall between two pages.
+		order_by="modified desc, name desc",
+		limit_start=max(frappe.utils.cint(offset), 0),
+		limit_page_length=min(max(frappe.utils.cint(limit) or PAGE, 1), PAGE),
 		pluck="name",
 	)
 
@@ -926,7 +936,7 @@ def branch_deployments(
 		"count": len(rows),
 		# Counted through the same scoped listing and the same filters, so the
 		# pager and the list cannot describe two different questions.
-		"total": _deployment_count(filters),
+		"total": _deployment_count(filters, matching),
 		"deployments": rows,
 		# What a coordinator's attention is for: the ones still running. Counted
 		# from the rows already fetched rather than by a second query, so the
@@ -954,7 +964,43 @@ def _status_filter(status: str | None, statuses: list | str | None) -> dict | No
 	return {"status": ("in", wanted) if len(wanted) > 1 else wanted[0]}
 
 
-def _deployment_count(filters: dict) -> int:
+def _deployment_search(search: str | None) -> dict | None:
+	"""The `or_filters` for what somebody typed: the deployment's own words, or its place."""
+	needle = (search or "").strip()
+
+	if not needle:
+		return None
+
+	like = ("like", f"%{needle}%")
+	matching = {field: like for field in ("name", "title", "terms_of_reference", "site_name")}
+	places = _places_within(like[1])
+
+	if places:
+		matching["geo_node"] = ("in", places)
+
+	return matching
+
+
+def _places_within(pattern: str) -> list[str]:
+	"""Places whose name matches, and every place inside them.
+
+	The top of the tree is left out: it carries the society's name, so a search for
+	"Red Cross" would match everything.
+	"""
+	return frappe.db.sql(
+		"""
+		SELECT DISTINCT inside.name
+		FROM `tabGeo Node` place
+		JOIN `tabGeo Node` inside ON inside.lft BETWEEN place.lft AND place.rgt
+		WHERE place.geo_node_name LIKE %(pattern)s
+			AND IFNULL(place.parent_geo_node, '') != ''
+		""",
+		{"pattern": pattern},
+		pluck=True,
+	)
+
+
+def _deployment_count(filters: dict, or_filters: dict | None = None) -> int:
 	"""How many deployments match, through the scoped listing rather than around it.
 
 	`frappe.db.count` would skip core's permission query condition; `get_list`
@@ -962,7 +1008,11 @@ def _deployment_count(filters: dict) -> int:
 	written as a string in a SELECT.
 	"""
 	rows = frappe.get_list(
-		DEPLOYMENT_DOCTYPE, filters=filters, fields=[{"COUNT": "name"}], as_list=True
+		DEPLOYMENT_DOCTYPE,
+		filters=filters,
+		or_filters=or_filters,
+		fields=[{"COUNT": "name"}],
+		as_list=True,
 	)
 
 	return frappe.utils.cint(rows[0][0]) if rows else 0
