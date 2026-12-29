@@ -939,6 +939,11 @@ function Decisions({ rows }: { rows: DecisionRow[] }) {
  * `download_evidence` against the record being read rather than by its own
  * address. A table with any file gets a File column.
  */
+/** Columns holding a date or a year, which read as one thing and stay on one line. */
+const DATE_COLUMNS = new Set([
+	"Years", "Started", "Completed", "Issued", "Expires", "From", "To", "Valid from", "Valid until",
+]);
+
 export function BackgroundCard({
 	background,
 	files = [],
@@ -1061,13 +1066,23 @@ export function BackgroundCard({
 									return (
 										<Row key={index}>
 											{cells.map((cell, at) => (
-												<Cell key={at} className={cell ? undefined : "text-muted"}>
+												// `break-words`, against the card's own "break anywhere": a
+												// column is never narrower than its longest word, and a table
+												// too wide for the screen scrolls instead.
+												<Cell
+													key={at}
+													className={cx(
+														"break-words",
+														DATE_COLUMNS.has(section.head[at]) && "whitespace-nowrap",
+														!cell && "text-muted",
+													)}
+												>
 													{cell || "—"}
 												</Cell>
 											))}
 											{withFiles && (
-												<Cell className={file ? undefined : "text-muted"}>
-													{file ? <FileLink url={file.url} name={file.file_name} /> : "—"}
+												<Cell className={cx("whitespace-nowrap", !file && "text-muted")}>
+													{file ? <FileLink url={file.url} name={file.file_name} className="max-w-[200px]" /> : "—"}
 												</Cell>
 											)}
 										</Row>

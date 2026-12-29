@@ -2890,7 +2890,10 @@
     "Declaration of accuracy": "Tamko la usahihi",
     "I have read and agree": "Nimesoma na ninakubali",
     "Wait for approval": "Subiri idhini",
-    "You need a separate membership for each branch you join.": "Unahitaji uanachama tofauti kwa kila tawi unalojiunga nalo."
+    "You need a separate membership for each branch you join.": "Unahitaji uanachama tofauti kwa kila tawi unalojiunga nalo.",
+    "View PDF": "Tazama PDF",
+    "View image": "Tazama picha",
+    "View file": "Tazama faili"
   },
   "ar": {
     "% complete": "٪ مكتمل",
@@ -5783,7 +5786,10 @@
     "Declaration of accuracy": "إقرار بصحة المعلومات",
     "I have read and agree": "لقد قرأت وأوافق",
     "Wait for approval": "انتظر الموافقة",
-    "You need a separate membership for each branch you join.": "تحتاج إلى عضوية منفصلة لكل فرع تنضم إليه."
+    "You need a separate membership for each branch you join.": "تحتاج إلى عضوية منفصلة لكل فرع تنضم إليه.",
+    "View PDF": "عرض ملف PDF",
+    "View image": "عرض الصورة",
+    "View file": "عرض الملف"
   },
   "pt": {
     "% complete": "% completo",
@@ -8676,7 +8682,10 @@
     "Declaration of accuracy": "Declaração de exatidão",
     "I have read and agree": "Li e concordo",
     "Wait for approval": "Aguarde a aprovação",
-    "You need a separate membership for each branch you join.": "Você precisa de uma filiação separada para cada filial em que ingressar."
+    "You need a separate membership for each branch you join.": "Você precisa de uma filiação separada para cada filial em que ingressar.",
+    "View PDF": "Ver PDF",
+    "View image": "Ver imagem",
+    "View file": "Ver ficheiro"
   },
   "fr": {
     "% complete": "% complet",
@@ -11569,6 +11578,9 @@
     "Declaration of accuracy": "Déclaration d’exactitude",
     "I have read and agree": "J’ai lu et j’accepte",
     "Wait for approval": "Attendez l'approbation",
-    "You need a separate membership for each branch you join.": "Il vous faut une adhésion distincte pour chaque branche que vous rejoignez."
+    "You need a separate membership for each branch you join.": "Il vous faut une adhésion distincte pour chaque branche que vous rejoignez.",
+    "View PDF": "Voir le PDF",
+    "View image": "Voir l'image",
+    "View file": "Voir le fichier"
   }
 }

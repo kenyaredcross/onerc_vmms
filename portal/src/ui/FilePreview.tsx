@@ -103,6 +103,17 @@ function FileIcon() {
 	);
 }
 
+/**
+ * What a link to a file says: the name a person gave it. A name the system made
+ * up ("vmms-20f13d70….pdf") tells a reader nothing, so it says what opens.
+ */
+function linkText(fileName: string): string {
+	if (!/^(vmms-)?[0-9a-f]{24,}(\.\w+)?$/i.test(fileName)) return fileName;
+	const kind = fileKind(fileName);
+	if (kind === "pdf") return "View PDF";
+	return kind === "image" ? "View image" : "View file";
+}
+
 /** A file named in a sentence or a table cell: its name, opening it in a new tab. */
 export function FileLink({ url, name, className }: { url: string; name?: string; className?: string }) {
 	const fileName = name || fileNameOf(url);
@@ -117,7 +128,7 @@ export function FileLink({ url, name, className }: { url: string; name?: string;
 			)}
 		>
 			{fileKind(fileName) === "image" ? <Icon.image size={13} /> : <Icon.file size={13} />}
-			<span className="truncate">{fileName}</span>
+			<span className="truncate">{linkText(fileName)}</span>
 		</a>
 	);
 }
