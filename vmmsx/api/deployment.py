@@ -25,7 +25,14 @@ from frappe import _
 from onerc_core.access.services.enforcement import guard
 
 from vmmsx.deployment.services import deployment as deployment_service
-from vmmsx.deployment.services import invitation, matching, participation, terms, tor_document
+from vmmsx.deployment.services import (
+	invitation,
+	matching,
+	participation,
+	terms,
+	tor_document,
+	tor_preview,
+)
 from vmmsx.deployment.services import project as project_service
 from vmmsx.deployment.services import request as request_service
 from vmmsx.deployment.services import transfer as transfer_service
@@ -1804,7 +1811,11 @@ def branch_terms(
 		pluck="name",
 	)
 
-	rows = [terms.dto(name) for name in names]
+	attached = tor_preview.attachments_of(names)
+	rows = [
+		{**terms.dto(name), "opening": tor_preview.opening(name), "attachment": attached.get(name)}
+		for name in names
+	]
 
 	return {
 		"count": len(rows),
@@ -1860,6 +1871,22 @@ def get_terms(name: str) -> dict:
 		else tor_document.render_document(name)["body"],
 		"deployments": _status_rows(deployment_names),
 	}
+
+
+@frappe.whitelist()
+def terms_first_page(name: str):
+	"""The first page of terms attached as a file, as a picture for the register's card."""
+	_readable(TERMS_DOCTYPE, name)
+	picture = tor_preview.first_page(name)
+
+	if not picture:
+		frappe.throw(_("This document has no page to show."), frappe.DoesNotExistError)
+
+	frappe.local.response.filename = f"terms-of-reference-{name}.webp"
+	frappe.local.response.content_type = "image/webp"
+	frappe.local.response.filecontent = picture
+	frappe.local.response.type = "download"
+	frappe.local.response.display_content_as = "inline"
 
 
 @frappe.whitelist()

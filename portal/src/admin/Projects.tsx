@@ -1,5 +1,6 @@
 import { RecordCollection } from "../ui/RecordPagination";
-import { CrossMark, useSocietyBranding, type Branding } from "../ui/brand";
+import { useSocietyBranding } from "../ui/brand";
+import { TermsPaper, stampFor } from "./deployments/TermsPaper";
 import { ProjectDocuments } from "./projects/ProjectDocuments";
 import { MetricCard } from "../ui/MetricCard";
 import { Icon } from "../ui/icons";
@@ -737,9 +738,9 @@ export function TermsList() {
 			)}
 
 			{!creating && rows.length > 0 && (
-				<RecordCollection as="ul" className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+				<RecordCollection as="ul" className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
 					{rows.map((row) => (
-						<li key={row.name} className="tor-paper-slot min-w-0">
+						<li key={row.name} className="min-w-0">
 							<TermsPaper row={row} branding={branding ?? null} />
 						</li>
 					))}
@@ -747,94 +748,6 @@ export function TermsList() {
 			)}
 		</>
 	);
-}
-
-/** A paper preview with the same page proportions as the printed document. */
-function TermsPaper({ row, branding }: { row: TermsOfReference; branding: Branding | null }) {
- const stamp=stampFor(row);
- return <Link to={`/admin/deployments/terms/${encodeURIComponent(row.name)}`} className="terms-paper tor-paper" aria-label={`${row.tor_name}, ${stamp.label}`}>
-  <span className="tor-paper-fold" aria-hidden="true"/>
-  <header className="tor-paper-letterhead">
-   {branding?.logo ? <img src={branding.logo} alt=""/> : <span className="tor-paper-brand-icon"><CrossMark size={22}/></span>}
-   <div><strong>{branding?.name ?? "National Society"}</strong><span>Operations Directorate</span></div>
-  </header>
-  <div className="tor-paper-reference"><div><p>Terms of Reference</p><span>{row.tor_key || row.name}</span></div><em className={cx("tor-paper-stamp",stamp.tone)}>{stamp.label}</em></div>
-  <h3 className="tor-paper-title">{row.tor_name}</h3>
-  {row.project_name && <p className="tor-paper-project">{row.project_name}</p>}
-  <dl className="tor-paper-body">
-   {row.purpose && <div><dt>Purpose</dt><dd className="tor-paper-purpose">{row.purpose}</dd></div>}
-   <div><dt>Location</dt><dd>{row.geo_scope_path ? geoPath(row.geo_scope_path) : "All areas"}</dd></div>
-   <div><dt>Period</dt><dd>{row.expected_start_date ? `${formatDate(row.expected_start_date)}${row.expected_end_date ? ` – ${formatDate(row.expected_end_date)}` : ""}` : row.default_duration_days ? `${row.default_duration_days} ${row.default_duration_days===1 ? "day" : "days"}` : "Not scheduled"}</dd></div>
-  </dl>
-  <footer className="tor-paper-footer"><span><Icon.file size={14}/>Terms of reference</span><strong>{stamp.action}<Icon.arrow size={14}/></strong></footer>
- </Link>;
-}
-
-
-/**
- * What the stamp on a terms of reference says, and what opening it will do.
- *
- * Two facts decide it and neither is a stage label: `docstatus`, which is
- * whether the wording is still editable, and `approval_state`, which is one of
- * the seven in `states.py`. A society with no approval workflow configured for
- * terms has no `approval_state` at all, and "Submitted" is then the honest word
- * — the wording is frozen and nobody was asked, which is what that society
- * configured.
- */
-function stampFor(row: TermsOfReference): { label: string; tone: string; action: string } {
-	if (row.is_draft) {
-		return {
-			label: "Draft",
-			tone: "border-slate-faint bg-white text-slate-strong",
-			action: "Continue writing",
-		};
-	}
-
-	if (row.is_cancelled) {
-		return { label: "Cancelled", tone: "border-card-line bg-surface text-muted", action: "Open document" };
-	}
-
-	switch (row.approval_state) {
-		case "Approved":
-			return {
-				label: "Approved",
-				tone: "border-success-line bg-success-soft text-success",
-				action: "Open document",
-			};
-		case "Submitted":
-		case "In Review":
-			return {
-				label: "In review",
-				tone: "border-warning-line bg-warning-soft text-warning",
-				action: "Review document",
-			};
-		case "Rejected":
-			return {
-				label: "Rejected",
-				tone: "border-danger-line bg-danger-soft text-danger",
-				action: "Open document",
-			};
-		case "Withdrawn":
-		case "Expired":
-			return {
-				label: row.approval_state,
-				tone: "border-card-line bg-surface text-muted",
-				action: "Open document",
-			};
-		default:
-			// Frozen wording with no approval workflow governing it. Not "draft"
-			// and not "approved": nobody was asked, because this society did not
-			// ask for anybody to be. Green all the same, because on such a society
-			// submitting is the final word and the document is ready to deploy
-			// under — the same thing Approved means where approval is asked for.
-			return row.is_active
-				? {
-						label: "Submitted",
-						tone: "border-success-line bg-success-soft text-success",
-						action: "Open document",
-					}
-				: { label: "Retired", tone: "border-card-line bg-surface text-slate-strong", action: "Open document" };
-	}
 }
 
 /**

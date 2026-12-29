@@ -2910,7 +2910,11 @@
     "Requests sent to volunteers. Open one to see who it was sent to.": "Maombi yaliyotumwa kwa wajitolea. Fungua moja kuona aliyetumiwa.",
     "No requests yet": "Hakuna maombi bado",
     "Asked": "Aliombwa",
-    "Replied": "Alijibu"
+    "Replied": "Alijibu",
+    "Nothing written yet.": "Hakuna kilichoandikwa bado.",
+    "From the previous system": "Kutoka mfumo wa awali",
+    "Uploaded document": "Hati iliyopakiwa",
+    "Written here": "Imeandikwa hapa"
   },
   "ar": {
     "% complete": "٪ مكتمل",
@@ -5823,7 +5827,11 @@
     "Requests sent to volunteers. Open one to see who it was sent to.": "الطلبات المرسلة إلى المتطوعين. افتح طلبًا لمعرفة من أُرسل إليهم.",
     "No requests yet": "لا توجد طلبات بعد",
     "Asked": "تم الطلب",
-    "Replied": "تم الرد"
+    "Replied": "تم الرد",
+    "Nothing written yet.": "لم يُكتب شيء بعد.",
+    "From the previous system": "من النظام السابق",
+    "Uploaded document": "مستند مرفوع",
+    "Written here": "مكتوب هنا"
   },
   "pt": {
     "% complete": "% completo",
@@ -8736,7 +8744,11 @@
     "Requests sent to volunteers. Open one to see who it was sent to.": "Pedidos enviados a voluntários. Abra um para ver a quem foi enviado.",
     "No requests yet": "Nenhum pedido ainda",
     "Asked": "Pedido em",
-    "Replied": "Respondeu"
+    "Replied": "Respondeu",
+    "Nothing written yet.": "Nada escrito ainda.",
+    "From the previous system": "Do sistema anterior",
+    "Uploaded document": "Documento enviado",
+    "Written here": "Escrito aqui"
   },
   "fr": {
     "% complete": "% complet",
@@ -11649,6 +11661,10 @@
     "Requests sent to volunteers. Open one to see who it was sent to.": "Demandes envoyées aux volontaires. Ouvrez-en une pour voir à qui elle a été envoyée.",
     "No requests yet": "Aucune demande pour l'instant",
     "Asked": "Demandé le",
-    "Replied": "Répondu"
+    "Replied": "Répondu",
+    "Nothing written yet.": "Rien n'est encore écrit.",
+    "From the previous system": "De l'ancien système",
+    "Uploaded document": "Document téléversé",
+    "Written here": "Rédigé ici"
   }
 }

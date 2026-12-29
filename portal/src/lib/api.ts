@@ -673,6 +673,10 @@ export const cardUrl = (kind: "volunteer" | "member", name: string): string =>
 export const termsPdfUrl = (name: string): string =>
 	`/api/method/vmmsx.api.deployment.download_terms?name=${encodeURIComponent(name)}`;
 
+/** The first page of terms attached as a file, as a picture. The same read check. */
+export const termsFirstPageUrl = (name: string): string =>
+	`/api/method/vmmsx.api.deployment.terms_first_page?name=${encodeURIComponent(name)}`;
+
 /**
  * The one place a server failure is turned into something a person may read.
  *

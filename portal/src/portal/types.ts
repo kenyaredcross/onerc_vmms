@@ -1542,6 +1542,10 @@ export interface TermsOfReference {
 	/** The programme these terms were written under, or null for a standing duty. */
 	project: string | null;
 	project_name: string | null;
+	/** On `branch_terms` rows only: the document's opening, for its card. */
+	opening?: { objectives: string[]; background: string };
+	/** On `branch_terms` rows only: the attached file, whether it has a page to draw, and a Word file's opening. */
+	attachment?: { file_name: string; has_page: boolean; text: string } | null;
 }
 
 /** `deployment/services/project.py::dto` — one programme of work. */

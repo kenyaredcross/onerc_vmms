@@ -811,6 +811,36 @@ describe("the terms of reference gallery", () => {
 		).toBe("/admin/deployments/terms/TOR-2026-041");
 	});
 
+	it("shows an attached document's first page, and never asks anybody to write it", () => {
+		reads.set(API.branchTerms, {
+			count: 1,
+			terms: [
+				terms({
+					name: "legacy_file_8edbe9b6caa7e6b65a370ad4",
+					tor_key: "legacy_file_8edbe9b6caa7e6b65a370ad4",
+					project_name: "N/A",
+					docstatus: 0,
+					is_draft: true,
+					is_submitted: false,
+					approval_state: null,
+					expected_start_date: "2026-10-16",
+					expected_end_date: "2026-10-16",
+					attachment: { file_name: "TOR.pdf", has_page: true, text: "" },
+				}),
+			],
+			states: [],
+		});
+
+		const { container } = show(<TermsList />, "/admin/deployments/terms");
+
+		expect(container.querySelector('img[src*="terms_first_page"]')).toBeTruthy();
+		expect(screen.getByText("Open document")).toBeTruthy();
+		// A key the import made up is not a reference, and one day is one date.
+		expect(screen.queryByText(/legacy_file/)).toBeNull();
+		expect(screen.queryByText("N/A")).toBeNull();
+		expect(screen.queryByText(/–.*2026/)).toBeNull();
+	});
+
 	it("stamps each state from the exact approval state, never from a stage label", () => {
 		reads.set(API.branchTerms, {
 			count: 4,
