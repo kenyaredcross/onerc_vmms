@@ -744,10 +744,10 @@ def _report(application, previous: str | None) -> None:
 
 
 def _geo_path(application) -> str:
-	"""Where this application is anchored, by the place's own name."""
-	from vmmsx.places import place_name
+	"""The branch this application went to, as a letter names it."""
+	from vmmsx.places import branch_name
 
-	return place_name(application.geo_node)
+	return branch_name(application.geo_node)
 
 
 def _card_attachment(application) -> tuple[str, bytes] | None:

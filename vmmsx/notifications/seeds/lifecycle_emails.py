@@ -70,12 +70,8 @@ def _wrap(body: str) -> str:
 	return f"{_HEAD}{body}{_FOOT}"
 
 
-# A reference line, identical in all four, because the reader quoting it back to
-# a branch office is the point of having one.
-_REFERENCE = """<p style="margin:18px 0;padding:12px 16px;background-color:#F6F7F9;border-radius:6px">
-	Your reference is <strong>{{ record_id }}</strong>. Please quote it in any
-	correspondence about this application.
-</p>"""
+# One line, identical in every message, for the reader who has to quote it.
+REFERENCE = "\n<p>Reference: <strong>{{ record_id }}</strong></p>"
 
 
 TEMPLATES = (
@@ -84,55 +80,45 @@ TEMPLATES = (
 		"subject": "Your {{ kind }} application has been received",
 		"body": _wrap(
 			"""<p>
-	Thank you for applying to volunteer your time with us. Your {{ kind }}
-	application has been received and is now with
-	{{ geo_path or "your branch" }} for review.
-</p>"""
-			+ _REFERENCE
-			+ """<p>
-	There is nothing further for you to do at this stage. Your application is
-	already in the queue of the people responsible for that branch, and we will
-	write to you again as soon as a decision has been made.
+	We have received your {{ kind }} application. Thank you.
 </p>
+<p>
+	{% if held_for_payment %}It goes to {{ geo_path or "your branch" }} for review once your fee is paid.{% else %}{{ geo_path or "Your branch" }} will now review it. We will email you when there is a decision.{% endif %}
+</p>"""
+			+ REFERENCE
+			+ """
 {% if portal_url %}
-<p><a href="{{ portal_url }}">Track the progress of your application</a></p>
+<p><a href="{{ portal_url }}">View your application</a></p>
 {% endif %}"""
 		),
 		"description": (
 			"Sent once, when an application is submitted for review. Context: holder_name, kind,"
-			" record_id, geo_path, portal_url, society_name."
+			" record_id, geo_path, held_for_payment, portal_url, society_name."
 		),
 	},
 	{
 		"name": APPROVED,
-		"subject": "Welcome to {{ society_name }}",
+		"subject": "Your {{ kind }} application has been approved",
 		"body": _wrap(
 			"""<p>
-	We are delighted to tell you that your {{ kind }} application has been
-	approved. Welcome to {{ society_name }}.
-</p>"""
-			+ _REFERENCE
-			+ """<p>
-	Your {{ kind }} card is attached to this message and is also available on your
-	profile, where it is kept up to date automatically if anything about your
-	record changes.
+	Your {{ kind }} application has been approved.
 </p>
-<p>
-	The code on the card can be scanned by anyone who needs to verify it. They
-	will see your name, your branch and whether your record is current — and
-	nothing else.
-</p>
-{% if portal_url %}
-<p><a href="{{ portal_url }}">Open your profile</a></p>
+{% if awaiting_payment %}
+<p>Your {{ kind }} will be active once your fee is paid.</p>
 {% endif %}
-<p style="margin-top:18px">
-	Thank you for choosing to give your time. We look forward to working with you.
-</p>"""
+{% if has_card %}
+<p>Your {{ kind }} card is attached.</p>
+{% endif %}"""
+			+ REFERENCE
+			+ """
+{% if portal_url %}
+<p><a href="{{ portal_url }}">View your {{ kind }} record</a></p>
+{% endif %}"""
 		),
 		"description": (
 			"Sent once, when an application is approved and the record it creates exists. The card"
-			" PDF is attached by the sender, not by this template. Context: holder_name, kind,"
-			" record_id, geo_path, portal_url, society_name."
+			" PDF is attached by the sender, not by this template, and `has_card` says whether it"
+			" was. Context: holder_name, kind, record_id, geo_path, has_card, awaiting_payment, portal_url, society_name."
 		),
 	},
 	{
@@ -140,24 +126,16 @@ TEMPLATES = (
 		"subject": "A decision on your {{ kind }} application",
 		"body": _wrap(
 			"""<p>
-	Thank you for your interest in {{ society_name }}, and for the time you put
-	into your application. After careful consideration, we are not able to take
-	your {{ kind }} application forward on this occasion.
-</p>"""
-			+ _REFERENCE
-			+ """{% if reason %}
-<p><strong>Reason given:</strong> {{ reason }}</p>
+	Your {{ kind }} application was not approved.
+</p>
+{% if reason %}
+<p><strong>Reason:</strong> {{ reason }}</p>
 {% endif %}
 <p>
-	This decision relates to this application only, and it does not prevent you
-	from applying again in future. If anything about it is unclear, or you would
-	like to discuss it, {{ geo_path or "your branch" }} is the right place to ask
-	and will be glad to hear from you.
-</p>
-<p>
-	We are grateful for your interest in the work of the Society, and we hope you
-	will consider us again.
+	You can apply again. If you have questions, please contact
+	{{ geo_path or "your branch" }}.
 </p>"""
+			+ REFERENCE
 		),
 		"description": (
 			"Sent once, when an application is declined. `reason` is the decision's own reason and"
@@ -196,18 +174,14 @@ TEMPLATES = (
 		"subject": "Action needed on your {{ kind }} application",
 		"body": _wrap(
 			"""<p>
-	Your {{ kind }} application has been returned to you. The team reviewing it
-	need a little more information before they can reach a decision.
-</p>"""
-			+ _REFERENCE
-			+ """{% if reason %}
+	We need more information before we can decide on your {{ kind }} application.
+</p>
+{% if reason %}
 <p><strong>What is needed:</strong> {{ reason }}</p>
 {% endif %}
-<p>
-	Nothing you have already submitted has been lost. Add what has been asked for
-	and submit the application again, and it will return to the same reviewers at
-	{{ geo_path or "your branch" }}.
-</p>
+<p>Please update your application and submit it again.</p>"""
+			+ REFERENCE
+			+ """
 {% if portal_url %}
 <p><a href="{{ portal_url }}">Open your application</a></p>
 {% endif %}"""
@@ -255,6 +229,24 @@ SHIPPED: dict[str, tuple[str, ...]] = {
 {% endif %}
 <p style="margin-top:20px">{{ society_name }}</p>
 """,
+		"""<p>Dear {{ holder_name }},</p>
+<p>
+	Thank you for applying to volunteer your time with us. Your {{ kind }}
+	application has been received and is now with
+	{{ geo_path or "your branch" }} for review.
+</p><p style="margin:18px 0;padding:12px 16px;background-color:#F6F7F9;border-radius:6px">
+	Your reference is <strong>{{ record_id }}</strong>. Please quote it in any
+	correspondence about this application.
+</p><p>
+	There is nothing further for you to do at this stage. Your application is
+	already in the queue of the people responsible for that branch, and we will
+	write to you again as soon as a decision has been made.
+</p>
+{% if portal_url %}
+<p><a href="{{ portal_url }}">Track the progress of your application</a></p>
+{% endif %}
+<p style="margin-top:24px">Kind regards,<br><strong>{{ society_name }}</strong></p>
+""",
 	),
 	APPROVED: (
 		"""<p>Dear {{ holder_name }},</p>
@@ -274,6 +266,31 @@ SHIPPED: dict[str, tuple[str, ...]] = {
 {% endif %}
 <p style="margin-top:20px">{{ society_name }}</p>
 """,
+		"""<p>Dear {{ holder_name }},</p>
+<p>
+	We are delighted to tell you that your {{ kind }} application has been
+	approved. Welcome to {{ society_name }}.
+</p><p style="margin:18px 0;padding:12px 16px;background-color:#F6F7F9;border-radius:6px">
+	Your reference is <strong>{{ record_id }}</strong>. Please quote it in any
+	correspondence about this application.
+</p><p>
+	Your {{ kind }} card is attached to this message and is also available on your
+	profile, where it is kept up to date automatically if anything about your
+	record changes.
+</p>
+<p>
+	The code on the card can be scanned by anyone who needs to verify it. They
+	will see your name, your branch and whether your record is current — and
+	nothing else.
+</p>
+{% if portal_url %}
+<p><a href="{{ portal_url }}">Open your profile</a></p>
+{% endif %}
+<p style="margin-top:18px">
+	Thank you for choosing to give your time. We look forward to working with you.
+</p>
+<p style="margin-top:24px">Kind regards,<br><strong>{{ society_name }}</strong></p>
+""",
 	),
 	REJECTED: (
 		"""<p>Dear {{ holder_name }},</p>
@@ -288,6 +305,29 @@ SHIPPED: dict[str, tuple[str, ...]] = {
 	If anything about that is unclear, your branch is the right place to ask.
 </p>
 <p style="margin-top:20px">{{ society_name }}</p>
+""",
+		"""<p>Dear {{ holder_name }},</p>
+<p>
+	Thank you for your interest in {{ society_name }}, and for the time you put
+	into your application. After careful consideration, we are not able to take
+	your {{ kind }} application forward on this occasion.
+</p><p style="margin:18px 0;padding:12px 16px;background-color:#F6F7F9;border-radius:6px">
+	Your reference is <strong>{{ record_id }}</strong>. Please quote it in any
+	correspondence about this application.
+</p>{% if reason %}
+<p><strong>Reason given:</strong> {{ reason }}</p>
+{% endif %}
+<p>
+	This decision relates to this application only, and it does not prevent you
+	from applying again in future. If anything about it is unclear, or you would
+	like to discuss it, {{ geo_path or "your branch" }} is the right place to ask
+	and will be glad to hear from you.
+</p>
+<p>
+	We are grateful for your interest in the work of the Society, and we hope you
+	will consider us again.
+</p>
+<p style="margin-top:24px">Kind regards,<br><strong>{{ society_name }}</strong></p>
 """,
 	),
 	MORE_INFO: (
@@ -307,6 +347,26 @@ SHIPPED: dict[str, tuple[str, ...]] = {
 <p><a href="{{ portal_url }}">Open your application</a>.</p>
 {% endif %}
 <p style="margin-top:20px">{{ society_name }}</p>
+""",
+		"""<p>Dear {{ holder_name }},</p>
+<p>
+	Your {{ kind }} application has been returned to you. The team reviewing it
+	need a little more information before they can reach a decision.
+</p><p style="margin:18px 0;padding:12px 16px;background-color:#F6F7F9;border-radius:6px">
+	Your reference is <strong>{{ record_id }}</strong>. Please quote it in any
+	correspondence about this application.
+</p>{% if reason %}
+<p><strong>What is needed:</strong> {{ reason }}</p>
+{% endif %}
+<p>
+	Nothing you have already submitted has been lost. Add what has been asked for
+	and submit the application again, and it will return to the same reviewers at
+	{{ geo_path or "your branch" }}.
+</p>
+{% if portal_url %}
+<p><a href="{{ portal_url }}">Open your application</a></p>
+{% endif %}
+<p style="margin-top:24px">Kind regards,<br><strong>{{ society_name }}</strong></p>
 """,
 	),
 	PAYMENT_RECEIVED: (

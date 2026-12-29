@@ -872,7 +872,6 @@ def report_payment(membership, amount=None, receipt=None) -> bool:
 	try:
 		from vmmsx.member.services import identity
 		from vmmsx.notifications.services import lifecycle
-		from vmmsx.places import branch_name
 		from vmmsx.registration.services import guardian
 
 		member = frappe.get_doc(MEMBER_DOCTYPE, membership.member) if membership.member else None
@@ -890,7 +889,7 @@ def report_payment(membership, amount=None, receipt=None) -> bool:
 				"phone": person.get("phone"),
 				"name": identity.display_name(member),
 				"kind": _("membership"),
-				"geo_path": branch_name(membership.geo_node),
+				"geo_path": _geo_path(membership),
 				"portal_path": "/portal/membership",
 				# Formatted with the society's own currency rather than handed
 				# over as a bare number: this letter is somebody's proof of what
@@ -946,6 +945,10 @@ def _report(membership, previous: str | None) -> None:
 			"name": identity.display_name(member),
 			"kind": _("membership"),
 			"geo_path": _geo_path(membership),
+			# Paid by phone and not paid yet: no branch has the application.
+			"held_for_payment": waits_for_gateway(membership),
+			# Approved before the fee came in: not a member until it does.
+			"awaiting_payment": membership.membership_status == STATUS_AWAITING_PAYMENT,
 			"portal_path": "/portal/membership",
 			"attachment": _card_attachment(membership),
 			# The same copy rule as the volunteer application's, and it is the
@@ -958,10 +961,10 @@ def _report(membership, previous: str | None) -> None:
 
 
 def _geo_path(membership) -> str:
-	"""Where this membership is anchored, by the place's own name."""
-	from vmmsx.places import place_name
+	"""The branch this membership is held at, as a letter names it."""
+	from vmmsx.places import branch_name
 
-	return place_name(membership.geo_node)
+	return branch_name(membership.geo_node)
 
 
 def _card_attachment(membership) -> tuple[str, bytes] | None:

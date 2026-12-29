@@ -163,7 +163,9 @@ def _upgrade_untouched(template: dict) -> bool:
 	body and kept the subject has still made this message theirs, and swapping
 	half of it would produce a message neither party wrote.
 	"""
-	previous = lifecycle_emails.SHIPPED.get(template["name"], ())
+	from vmmsx.notifications.seeds import transfer_emails
+
+	previous = {**lifecycle_emails.SHIPPED, **transfer_emails.SHIPPED}.get(template["name"], ())
 
 	if not previous:
 		return False
@@ -455,6 +457,9 @@ def _context(doc, subject: dict) -> dict:
 		"record_id": doc.name,
 		"geo_path": subject.get("geo_path") or "",
 		"reason": _latest_reason(doc),
+		"has_card": bool(subject.get("attachment")),
+		"held_for_payment": bool(subject.get("held_for_payment")),
+		"awaiting_payment": bool(subject.get("awaiting_payment")),
 		"portal_url": get_url(subject.get("portal_path") or "/portal/dashboard"),
 		"society_name": lockup.get("brand_name") or "",
 	}

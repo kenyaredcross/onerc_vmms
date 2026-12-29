@@ -432,7 +432,7 @@ def _send(transfer, template: str) -> None:
 		from frappe.utils import get_url
 
 		from vmmsx.notifications.services import branding
-		from vmmsx.places import place_name
+		from vmmsx.places import branch_name
 		from vmmsx.volunteer.services import identity
 
 		if not frappe.db.exists("Email Template", template):
@@ -450,8 +450,8 @@ def _send(transfer, template: str) -> None:
 			{
 				"holder_name": identity.display_name(volunteer),
 				"record_id": transfer.name,
-				"from_place": place_name(transfer.from_geo_node),
-				"to_place": place_name(transfer.to_geo_node),
+				"from_place": branch_name(transfer.from_geo_node),
+				"to_place": branch_name(transfer.to_geo_node),
 				"raised_by_branch": not transfer.get("requested_by_volunteer"),
 				"effective_date": frappe.utils.formatdate(transfer.effective_date) if transfer.effective_date else "",
 				"is_effective": transfer.transfer_status == transfer_service.STATUS_EFFECTIVE,
