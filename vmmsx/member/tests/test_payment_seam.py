@@ -16,6 +16,8 @@ when a gateway volunteered a receipt would be an M-Pesa module wearing a
 generic name.
 """
 
+from unittest.mock import patch
+
 import frappe
 
 from vmmsx.approvals import states
@@ -68,6 +70,46 @@ class TestAutoApproveOnPayment(MemberTestCase):
 
 		member = frappe.db.get_value(fixtures.MEMBERSHIP_DOCTYPE, membership, "member")
 		self.assertEqual(self.member_status(member), "Prospective")
+
+	def test_a_branch_is_named_with_its_level(self):
+		from vmmsx import places
+
+		def named(place, level, parent="GEO-UP"):
+			row = frappe._dict(geo_level="L", parent_geo_node=parent)
+			with (
+				patch.object(places, "place_name", return_value=place),
+				patch.object(places.frappe.db, "get_value", side_effect=[row, level]),
+			):
+				return places.branch_name("GEO-1")
+
+		self.assertEqual(named("Nairobi", "County"), "Nairobi County Branch")
+		self.assertEqual(named("Arusha", "Branch"), "Arusha Branch")
+		self.assertEqual(named("Arusha City", "Sub-branch"), "Arusha City Sub-branch")
+		self.assertEqual(named("The Society", "National", parent=None), "The Society")
+
+	def test_the_payment_email_is_short_and_true_of_this_membership(self):
+		"""It speaks of an approval still to come only where there is one."""
+		from vmmsx.notifications.seeds import lifecycle_emails
+
+		seed = next(row for row in lifecycle_emails.TEMPLATES if row["name"] == lifecycle_emails.PAYMENT_RECEIVED)
+		frappe.db.set_value("Email Template", seed["name"], {"subject": seed["subject"], "response_html": seed["body"]})
+		frappe.clear_document_cache("Email Template", seed["name"])
+		membership = self.reload(self.apply())
+
+		def sent(status):
+			membership.membership_status = status
+			with (
+				patch("vmmsx.member.services.identity.read", return_value={"email": "payer@example.com"}),
+				patch("frappe.sendmail") as sendmail,
+			):
+				self.assertTrue(membership_service.report_payment(membership, amount=1500))
+			return sendmail.call_args.kwargs["message"]
+
+		waiting = sent(membership_service.STATUS_AWAITING_APPROVAL)
+		self.assertIn("will now review your membership", waiting)
+		self.assertIn(f"/portal/receipt/{membership.name}", waiting)
+		self.assertIn("1,500", waiting)
+		self.assertNotIn("review", sent(membership_service.STATUS_ACTIVE))
 
 	def test_confirmation_through_the_manual_driver_activates_it(self):
 		"""The whole path: payments confirms, calls our hook, membership activates."""

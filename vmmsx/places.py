@@ -13,6 +13,9 @@ rung of the path it renders, deepest first. A node at the society itself has a
 one-rung path, and that rung is its name.
 """
 
+import frappe
+from frappe import _
+
 
 def place_name(node: str | None) -> str:
 	"""The node's own name, or "" when there is no node."""
@@ -24,3 +27,27 @@ def place_name(node: str | None) -> str:
 	path = adapter.get_full_path(node) or ""
 
 	return path.split(adapter.PATH_SEPARATOR.strip())[0].strip()
+
+
+def branch_name(node: str | None) -> str:
+	"""The office at a place, as a letter names it: "Nairobi County Branch".
+
+	Built from the society's own level name, so a society whose level is already
+	called "Branch" reads "Arusha Branch" and not "Arusha Branch Branch". The top
+	of the tree is the society itself and keeps its own name.
+	"""
+	place = place_name(node)
+	row = frappe.db.get_value("Geo Node", node, ["geo_level", "parent_geo_node"], as_dict=True) if place else None
+
+	if not row or not row.parent_geo_node:
+		return place
+
+	level = (frappe.db.get_value("Geo Level", row.geo_level, "geo_level_name") or "").strip()
+	parts = [place]
+
+	if level and not place.casefold().endswith(level.casefold()):
+		parts.append(level)
+	if not parts[-1].casefold().endswith("branch"):
+		parts.append(_("Branch"))
+
+	return " ".join(parts)

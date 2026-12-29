@@ -167,37 +167,28 @@ TEMPLATES = (
 	},
 	{
 		"name": PAYMENT_RECEIVED,
-		"subject": "We have your payment",
+		"subject": "Payment received",
 		"body": _wrap(
 			"""<p>
-	Your {{ kind }} fee has reached us. Thank you.
-</p>"""
-			+ _REFERENCE
-			+ """{% if amount %}
-<p><strong>Amount received:</strong> {{ amount }}</p>
-{% endif %}
-{% if receipt %}
-<p><strong>Receipt:</strong> {{ receipt }}</p>
-{% endif %}
-<p>
-	Keep this message. It is your record that the fee was paid, and the reference
-	above is what {{ geo_path or "your branch" }} will ask for if you ever need to
-	query it.
+	We have received your {{ kind }} fee{% if amount %} of <strong>{{ amount }}</strong>{% endif %}. Thank you.
 </p>
+{% if awaiting_approval %}
 <p>
-	Your {{ kind }} still has to be approved by {{ geo_path or "your branch" }}
-	before it becomes active. We will write to you again as soon as that has
-	happened — there is nothing further for you to do.
+	{{ geo_path or "Your branch" }} will now review your {{ kind }}. We will email
+	you when it is approved.
 </p>
-{% if portal_url %}
-<p><a href="{{ portal_url }}">Check the progress of your {{ kind }}</a></p>
+{% endif %}
+<p>Reference: <strong>{{ record_id }}</strong></p>
+{% if receipt_url %}
+<p><a href="{{ receipt_url }}">View your receipt</a></p>
 {% endif %}"""
 		),
 		"description": (
 			"Sent once, when a fee is confirmed by whichever gateway collected it — including an"
 			" administrator confirming a bank transfer by hand. It is a receipt, not an"
-			" activation: a membership still waiting on an approver says so. Context:"
-			" holder_name, kind, record_id, amount, receipt, geo_path, portal_url, society_name."
+			" activation: a membership still waiting on an approver says so, and one that is"
+			" not does not. Context: holder_name, kind, record_id, amount, receipt, receipt_url,"
+			" awaiting_approval, geo_path, portal_url, society_name."
 		),
 	},
 	{
@@ -316,6 +307,35 @@ SHIPPED: dict[str, tuple[str, ...]] = {
 <p><a href="{{ portal_url }}">Open your application</a>.</p>
 {% endif %}
 <p style="margin-top:20px">{{ society_name }}</p>
+""",
+	),
+	PAYMENT_RECEIVED: (
+		"""<p>Dear {{ holder_name }},</p>
+<p>
+	Your {{ kind }} fee has reached us. Thank you.
+</p><p style="margin:18px 0;padding:12px 16px;background-color:#F6F7F9;border-radius:6px">
+	Your reference is <strong>{{ record_id }}</strong>. Please quote it in any
+	correspondence about this application.
+</p>{% if amount %}
+<p><strong>Amount received:</strong> {{ amount }}</p>
+{% endif %}
+{% if receipt %}
+<p><strong>Receipt:</strong> {{ receipt }}</p>
+{% endif %}
+<p>
+	Keep this message. It is your record that the fee was paid, and the reference
+	above is what {{ geo_path or "your branch" }} will ask for if you ever need to
+	query it.
+</p>
+<p>
+	Your {{ kind }} still has to be approved by {{ geo_path or "your branch" }}
+	before it becomes active. We will write to you again as soon as that has
+	happened — there is nothing further for you to do.
+</p>
+{% if portal_url %}
+<p><a href="{{ portal_url }}">Check the progress of your {{ kind }}</a></p>
+{% endif %}
+<p style="margin-top:24px">Kind regards,<br><strong>{{ society_name }}</strong></p>
 """,
 	),
 }

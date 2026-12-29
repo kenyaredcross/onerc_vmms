@@ -338,6 +338,8 @@ def announce_payment(doc, subject: dict, amount=None, receipt=None) -> bool:
 				# a document somebody keeps as proof of what they paid.
 				"amount": subject.get("amount") or "",
 				"receipt": subject.get("receipt") or receipt or "",
+				"receipt_url": get_url(subject["receipt_path"]) if subject.get("receipt_path") else "",
+				"awaiting_approval": bool(subject.get("awaiting_approval")),
 			},
 		)
 

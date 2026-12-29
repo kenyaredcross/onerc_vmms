@@ -872,6 +872,7 @@ def report_payment(membership, amount=None, receipt=None) -> bool:
 	try:
 		from vmmsx.member.services import identity
 		from vmmsx.notifications.services import lifecycle
+		from vmmsx.places import branch_name
 		from vmmsx.registration.services import guardian
 
 		member = frappe.get_doc(MEMBER_DOCTYPE, membership.member) if membership.member else None
@@ -889,7 +890,7 @@ def report_payment(membership, amount=None, receipt=None) -> bool:
 				"phone": person.get("phone"),
 				"name": identity.display_name(member),
 				"kind": _("membership"),
-				"geo_path": _geo_path(membership),
+				"geo_path": branch_name(membership.geo_node),
 				"portal_path": "/portal/membership",
 				# Formatted with the society's own currency rather than handed
 				# over as a bare number: this letter is somebody's proof of what
@@ -899,6 +900,9 @@ def report_payment(membership, amount=None, receipt=None) -> bool:
 					currency=charge["currency"],
 				),
 				"receipt": receipt or membership.get("payment_receipt") or "",
+				"receipt_path": f"/portal/receipt/{membership.name}",
+				# A type that needs no approver went live with the payment.
+				"awaiting_approval": membership.membership_status != STATUS_ACTIVE,
 				"cc": guardian.emails_for(member.red_profile),
 			},
 		)
