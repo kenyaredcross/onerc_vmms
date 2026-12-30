@@ -54,6 +54,7 @@ import type {
 	Registers,
 	SocietyAnswer,
 } from "../portal/types";
+import { Switch, useRemembered } from "../ui/Switch";
 
 /**
  * Deciding on what has been routed to you.
@@ -1239,32 +1240,12 @@ function Documents({ files }: { files: RegistrationFile[] }) {
  */
 const ACTIVITY_SHOWN = 10;
 
-/**
- * Whether this reader wants the activity shown, remembered in their browser so
- * switching it on once keeps it on for every application they open. Off until
- * they ask; a browser that will not store it simply starts off each time.
- */
+/** Remembered, so switching it on once keeps it on for every application. */
 const ACTIVITY_PREFERENCE = "vmmsx.review.activity";
-
-function activityWanted(): boolean {
-	try {
-		return window.localStorage.getItem(ACTIVITY_PREFERENCE) === "on";
-	} catch {
-		return false;
-	}
-}
-
-function rememberActivity(on: boolean) {
-	try {
-		window.localStorage.setItem(ACTIVITY_PREFERENCE, on ? "on" : "off");
-	} catch {
-		// Not stored: the switch still works on this page.
-	}
-}
 
 function Activity({ doctype, name }: { doctype: string; name: string }) {
 	// Not read until it is shown.
-	const [visible, setVisible] = useState(activityWanted);
+	const [visible, setVisible] = useRemembered(ACTIVITY_PREFERENCE);
 	const { data, error, isLoading } = useFrappeGetCall<{ message: AuditEntry[] }>(
 		API.auditTrail,
 		{ doctype, name },
@@ -1280,33 +1261,7 @@ function Activity({ doctype, name }: { doctype: string; name: string }) {
 				<h2 id="activity-heading" className="text-[14px] font-bold text-ink">
 					Activity
 				</h2>
-				<button
-					type="button"
-					role="switch"
-					aria-checked={visible}
-					aria-labelledby="activity-toggle-label"
-					onClick={() => {
-						rememberActivity(!visible);
-						setVisible(!visible);
-					}}
-					className="inline-flex items-center gap-2 text-[12px] font-semibold text-muted"
-				>
-					<span id="activity-toggle-label">Show activity</span>
-					<span
-						aria-hidden="true"
-						className={cx(
-							"relative inline-block h-5 w-9 rounded-full transition",
-							visible ? "bg-navy" : "bg-rail-line",
-						)}
-					>
-						<span
-							className={cx(
-								"absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all",
-								visible ? "left-[18px]" : "left-0.5",
-							)}
-						/>
-					</span>
-				</button>
+				<Switch label="Show activity" on={visible} onChange={setVisible} />
 			</div>
 
 			{visible && (

@@ -7,6 +7,7 @@ import { API, errorMessage } from "../lib/api";
 import { branchPath, formatClock, formatDate } from "../lib/format";
 import { Icon } from "../ui/icons";
 import { isoDate, todayIso } from "../ui/MonthGrid";
+import { Switch, useRemembered } from "../ui/Switch";
 import { CAL_META, CalendarGrid, type CalEntry } from "./ui/CalendarGrid";
 import { Card, Empty, ErrorNote, Facts, PageHead, Spinner, cx } from "./ui/kit";
 import type { DeploymentInvitation, EventCard, MyCertifications, TaskSummary } from "./types";
@@ -20,16 +21,27 @@ import type { DeploymentInvitation, EventCard, MyCertifications, TaskSummary } f
  * combined endpoint and building one would be a fifth DTO to keep in step with
  * four that already exist.
  *
- * **Only the reader's own things.** The events tab is where somebody browses
- * what is on; this shows what is on *for them*, so events are filtered to the
- * ones they said they would attend.
+ * **The reader's own things, unless they ask for more.** Events are the ones
+ * they said they would attend; a switch adds the rest, drawn lighter. Another
+ * hides a deployment long enough to fill every week of the month. Both are
+ * remembered in this browser.
  *
  * **One thing is selected and its detail sits beside the grid**, which is the
  * approved concept's shape and a better one than a day panel: a person clicks a
  * mission that runs for twelve days, not the eighth of those days, and what
  * they want next is the mission.
  */
+const LONG_DEPLOYMENT_DAYS = 14;
+
+/** More than two weeks, counting the first day and the last. */
+function isLong(entry: CalEntry): boolean {
+	const days = Math.round((Date.parse(entry.end) - Date.parse(entry.start)) / 86_400_000) + 1;
+	return entry.kind === "deployment" && days > LONG_DEPLOYMENT_DAYS;
+}
+
 export default function Calendar() {
+	const [allEvents, setAllEvents] = useRemembered("vmmsx.calendar.allEvents");
+	const [hideLong, setHideLong] = useRemembered("vmmsx.calendar.hideLong");
 	const now = new Date();
 	const [year, setYear] = useState(now.getFullYear());
 	const [month, setMonth] = useState(now.getMonth());
@@ -70,12 +82,13 @@ export default function Calendar() {
 
 	const loading = calendar.isLoading && tasks.isLoading && invitations.isLoading && certs.isLoading;
 
-	const entries = useMemo<CalEntry[]>(() => {
+	const everything = useMemo<CalEntry[]>(() => {
 		const out: CalEntry[] = [];
 
 		const attending = new Set(calendar.data?.message?.attending ?? []);
 		for (const event of calendar.data?.message?.events ?? []) {
-			if (!event.start_date || !attending.has(event.event)) continue;
+			const going = attending.has(event.event);
+			if (!event.start_date || (!going && !allEvents)) continue;
 			out.push({
 				id: `event-${event.event}`,
 				kind: "event",
@@ -85,7 +98,8 @@ export default function Calendar() {
 				time: formatClock(event.start_time),
 				meta: event.venue || event.medium,
 				metaLabel: "Location",
-				summary: "You said you would be there.",
+				summary: going ? "You said you would be there." : "Open the event to read more or register.",
+				open: !going,
 				to: `/events/${encodeURIComponent(event.event)}`,
 				actionLabel: "View event",
 			});
@@ -156,7 +170,12 @@ export default function Calendar() {
 		}
 
 		return out;
-	}, [calendar.data, tasks.data, invitations.data, certs.data]);
+	}, [calendar.data, tasks.data, invitations.data, certs.data, allEvents]);
+
+	const entries = useMemo(
+		() => (hideLong ? everything.filter((entry) => !isLong(entry)) : everything),
+		[everything, hideLong],
+	);
 
 	// The entries in view this month, which is what the grid draws and what the
 	// selection has to stay inside.
@@ -176,7 +195,9 @@ export default function Calendar() {
 		if (current || inMonth.length === 0) return;
 		const today = todayIso();
 		const next =
-			[...inMonth].sort((a, b) => a.start.localeCompare(b.start)).find((e) => e.end >= today) ??
+			[...inMonth]
+				.sort((a, b) => a.start.localeCompare(b.start))
+				.find((e) => !e.open && e.end >= today) ??
 			[...inMonth].sort((a, b) => a.start.localeCompare(b.start))[0];
 		setSelected(next?.id ?? null);
 	}, [current, inMonth]);
@@ -184,7 +205,7 @@ export default function Calendar() {
 	const agenda = useMemo(() => {
 		const from = todayIso();
 		return [...entries]
-			.filter((e) => e.end >= from && e.id !== selected)
+			.filter((e) => !e.open && e.end >= from && e.id !== selected)
 			.sort((a, b) => a.start.localeCompare(b.start) || (a.time || "").localeCompare(b.time || ""))
 			.slice(0, 6);
 	}, [entries, selected]);
@@ -240,6 +261,16 @@ export default function Calendar() {
 							entries={inMonth}
 							selected={selected}
 							onSelect={choose}
+							controls={
+								<>
+									<Switch label="Show all events" on={allEvents} onChange={setAllEvents} />
+									<Switch
+										label="Hide deployments over 2 weeks"
+										on={hideLong}
+										onChange={setHideLong}
+									/>
+								</>
+							}
 							onMonth={(y, m) => {
 								setYear(y);
 								setMonth(m);
@@ -258,6 +289,7 @@ export default function Calendar() {
 								<Empty framed={false} icon={Icon.calendar} title="Nothing on this month">
 									Your dated tasks, deployments, registered events and certification deadlines
 									appear here as they are set.
+									{hideLong && everything.some(isLong) && " Deployments over 2 weeks are hidden."}
 								</Empty>
 							)}
 						</div>

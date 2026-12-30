@@ -2961,7 +2961,11 @@
     "Cancel your membership application?": "Ungependa kughairi ombi lako la uanachama?",
     "You have not paid, so nothing will be charged. You can apply again at any time.": "Hujalipa, kwa hivyo hutatozwa chochote. Unaweza kutuma ombi tena wakati wowote.",
     "Application cancelled.": "Ombi limeghairiwa.",
-    "The application was not cancelled. Try again.": "Ombi halikughairiwa. Jaribu tena."
+    "The application was not cancelled. Try again.": "Ombi halikughairiwa. Jaribu tena.",
+    "Show all events": "Onyesha matukio yote",
+    "Hide deployments over 2 weeks": "Ficha utumaji wa zaidi ya wiki 2",
+    "Deployments over 2 weeks are hidden.": "Utumaji wa zaidi ya wiki 2 umefichwa.",
+    "Open the event to read more or register.": "Fungua tukio ili kusoma zaidi au kujisajili."
   },
   "ar": {
     "% complete": "٪ مكتمل",
@@ -5925,7 +5929,11 @@
     "Cancel your membership application?": "هل تريد إلغاء طلب عضويتك؟",
     "You have not paid, so nothing will be charged. You can apply again at any time.": "لم تدفع بعد، لذلك لن يُخصم منك أي مبلغ. يمكنك التقديم مرة أخرى في أي وقت.",
     "Application cancelled.": "تم إلغاء الطلب.",
-    "The application was not cancelled. Try again.": "لم يتم إلغاء الطلب. حاول مرة أخرى."
+    "The application was not cancelled. Try again.": "لم يتم إلغاء الطلب. حاول مرة أخرى.",
+    "Show all events": "عرض جميع الفعاليات",
+    "Hide deployments over 2 weeks": "إخفاء عمليات الانتشار التي تزيد على أسبوعين",
+    "Deployments over 2 weeks are hidden.": "عمليات الانتشار التي تزيد على أسبوعين مخفية.",
+    "Open the event to read more or register.": "افتح الفعالية لقراءة المزيد أو التسجيل."
   },
   "pt": {
     "% complete": "% completo",
@@ -8889,7 +8897,11 @@
     "Cancel your membership application?": "Cancelar a sua candidatura de associação?",
     "You have not paid, so nothing will be charged. You can apply again at any time.": "Ainda não pagou, por isso nada será cobrado. Pode candidatar-se novamente a qualquer momento.",
     "Application cancelled.": "Candidatura cancelada.",
-    "The application was not cancelled. Try again.": "A candidatura não foi cancelada. Tente novamente."
+    "The application was not cancelled. Try again.": "A candidatura não foi cancelada. Tente novamente.",
+    "Show all events": "Mostrar todos os eventos",
+    "Hide deployments over 2 weeks": "Ocultar destacamentos com mais de 2 semanas",
+    "Deployments over 2 weeks are hidden.": "Os destacamentos com mais de 2 semanas estão ocultos.",
+    "Open the event to read more or register.": "Abra o evento para saber mais ou inscrever-se."
   },
   "fr": {
     "% complete": "% complet",
@@ -11853,6 +11865,10 @@
     "Cancel your membership application?": "Annuler votre demande d'adhésion ?",
     "You have not paid, so nothing will be charged. You can apply again at any time.": "Vous n'avez pas payé, rien ne sera donc débité. Vous pouvez refaire une demande à tout moment.",
     "Application cancelled.": "Demande annulée.",
-    "The application was not cancelled. Try again.": "La demande n'a pas été annulée. Réessayez."
+    "The application was not cancelled. Try again.": "La demande n'a pas été annulée. Réessayez.",
+    "Show all events": "Afficher tous les événements",
+    "Hide deployments over 2 weeks": "Masquer les déploiements de plus de 2 semaines",
+    "Deployments over 2 weeks are hidden.": "Les déploiements de plus de 2 semaines sont masqués.",
+    "Open the event to read more or register.": "Ouvrez l'événement pour en savoir plus ou vous inscrire."
   }
 }

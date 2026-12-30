@@ -1,4 +1,4 @@
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 
 import { Icon } from "../../ui/icons";
 import { isoDate, monthLabel, todayIso } from "../../ui/MonthGrid";
@@ -44,6 +44,8 @@ export interface CalEntry {
 	/** Where the full record lives, and what the button on to it says. */
 	to: string;
 	actionLabel: string;
+	/** On the calendar to be found, not something the reader said yes to. */
+	open?: boolean;
 }
 
 export const CAL_META: Record<CalKind, { label: string; dot: string; text: string; chip: string }> =
@@ -150,6 +152,7 @@ export function CalendarGrid({
 	selected,
 	onSelect,
 	onMonth,
+	controls,
 }: {
 	year: number;
 	month: number;
@@ -158,6 +161,8 @@ export function CalendarGrid({
 	selected: string | null;
 	onSelect: (id: string) => void;
 	onMonth: (year: number, month: number) => void;
+	/** What the reader can switch on or off, drawn beside the legend. */
+	controls?: ReactNode;
 }) {
 	const today = todayIso();
 	const names = weekdayNames();
@@ -185,7 +190,8 @@ export function CalendarGrid({
 			{/* `min-w-0` so the legend may shrink and wrap: as a flex item its
 			    default minimum is its own max-content width, which pushed the
 			    fourth swatch off the card on a phone. */}
-			<div className="mb-3 flex min-w-0 justify-start md:justify-end">
+			<div className="mb-3 flex min-w-0 flex-wrap items-center justify-between gap-x-6 gap-y-3">
+				<div className="flex flex-wrap items-center gap-x-5 gap-y-2.5">{controls}</div>
 				<CalendarLegend />
 			</div>
 
@@ -306,6 +312,9 @@ export function CalendarGrid({
 const CHIP_BASE =
 	"group relative block w-full rounded-[5px] px-1.5 py-1 text-left text-[10px] font-semibold leading-[13px] transition";
 
+/** Outlined, so an event somebody could go to never looks like one they are going to. */
+const OPEN_CHIP = "border border-dashed border-blue-line bg-white text-blue-press";
+
 function Chip({
 	entry,
 	selected,
@@ -325,7 +334,7 @@ function Chip({
 			aria-label={accessibleName(entry)}
 			className={cx(
 				CHIP_BASE,
-				CAL_META[entry.kind].chip,
+				entry.open ? OPEN_CHIP : CAL_META[entry.kind].chip,
 				selected && "ring-2 ring-blue ring-offset-1",
 			)}
 		>
@@ -366,7 +375,8 @@ function Strip({
 			aria-pressed={selected}
 			aria-label={accessibleName(entry)}
 			className={cx(
-				"group relative z-[1] block h-[19px] bg-rail px-1.5 text-left text-[10px] font-semibold leading-[19px] text-white transition",
+				"group relative z-[1] block h-[19px] px-1.5 text-left text-[10px] font-semibold leading-[19px] transition",
+				entry.open ? "bg-blue-soft text-blue-press" : "bg-rail text-white",
 				// The bleed is on `width`, not on a negative margin: a negative
 				// margin beside `width: 100%` moves the following sibling and leaves
 				// this box exactly as wide as its cell, which is what left a hairline
