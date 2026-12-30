@@ -1,4 +1,5 @@
 import { MetricCard as Metric } from "../../ui/MetricCard";
+import { CountUp } from "../../ui/CountUp";
 import { useState } from "react";
 import { RegistrationChart, dateLabel, type Point } from "./RegistrationChart";
 import { Link } from "react-router-dom";
@@ -53,7 +54,7 @@ export function RegistrationOverview({
 			<div className="overview-metrics">
 				<Metric
 					label="Total volunteers"
-					value={volunteers.length.toLocaleString()}
+					value={<CountUp value={volunteers.length} />}
 					icon={<Icon.people size={19} />}
 					badge={`+${count("volunteers")} joined`}
 					note={`Last ${period} months`}
@@ -61,7 +62,7 @@ export function RegistrationOverview({
 				/>
 				<Metric
 					label="Total members"
-					value={members.length.toLocaleString()}
+					value={<CountUp value={members.length} />}
 					icon={<Icon.card size={19} />}
 					badge={`+${count("members")} joined`}
 					note={`Last ${period} months`}
@@ -69,14 +70,20 @@ export function RegistrationOverview({
 				/>
 				<Metric
 					label="New registrations"
-					value={total(points).toLocaleString()}
+					value={<CountUp value={total(points)} />}
 					icon={<Icon.user size={19} />}
 					badge={`${period} months`}
 					note="Volunteers and members"
 				/>
 				<Metric
 					label="Monthly growth"
-					value={growth === null ? "—" : `${growth > 0 ? "+" : ""}${growth.toFixed(1)}%`}
+					value={
+						growth === null ? (
+							"—"
+						) : (
+							<CountUp value={growth} format={(figure) => `${figure > 0 ? "+" : ""}${figure.toFixed(1)}%`} />
+						)
+					}
 					icon={<Icon.trend size={19} />}
 					badge={growth === null ? "Not enough data" : growth < 0 ? "↓ On last month" : "↑ On last month"}
 					negative={growth !== null && growth < 0}

@@ -1,6 +1,7 @@
 import { MetricCard } from "../../ui/MetricCard";
 import { Link } from "react-router-dom";
 import { Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
+import { CountUp, canAnimate, useSeen } from "../../ui/CountUp";
 import { Icon } from "../../ui/icons";
 import { DisabilityPanel } from "./DisabilityPanel";
 import type { Registration } from "./RegistrationOverview";
@@ -173,6 +174,7 @@ function GenderPanel({
 		value: genders.filter((value) => value === label).length,
 		fill: label === "Not provided" ? "#B7C6D6" : navyShades[index % navyShades.length],
 	}));
+	const [visual, seen] = useSeen<HTMLElement>();
 	const known = values.length - (rows.find((row) => row.label === "Not provided")?.value ?? 0);
 	return (
 		<section
@@ -190,30 +192,33 @@ function GenderPanel({
 				</span>
 			</div>
 			<div className="overview-gender-total">
-				<strong>{values.length}</strong>
+				<strong><CountUp value={values.length} /></strong>
 				<span>{kind} in scope</span>
 			</div>
 			<figure
+				ref={visual}
 				className="overview-gender-visual"
 				aria-label={`${title}: ${rows.map((row) => `${row.label} ${row.value}`).join(", ")}`}
 			>
 				<div className="overview-gender-pie">
 					{values.length ? (
-						<ResponsiveContainer width="100%" height={220} minWidth={0}>
+						<ResponsiveContainer width="100%" height={150} minWidth={0}>
 							<PieChart>
 								<Pie
-									data={rows.filter((row) => row.value > 0)}
+									data={seen ? rows.filter((row) => row.value > 0) : []}
 									dataKey="value"
 									nameKey="label"
 									cx="50%"
 									cy="50%"
 									innerRadius={0}
-									outerRadius={96}
+									outerRadius={70}
 									startAngle={90}
 									endAngle={-270}
 									stroke="#FFFFFF"
 									strokeWidth={2}
-									isAnimationActive={false}
+									isAnimationActive={canAnimate()}
+									animationBegin={0}
+									animationDuration={1200}
 								/>
 								<Tooltip
 									content={({ active, payload }) =>
@@ -242,7 +247,7 @@ function GenderPanel({
 								{row.label}
 							</span>
 							<span>
-								<strong>{row.value}</strong>
+								<strong><CountUp value={row.value} /></strong>
 								<small>{values.length ? ((row.value / values.length) * 100).toFixed(0) : 0}%</small>
 							</span>
 						</li>
@@ -271,8 +276,10 @@ function BreakdownBars({
 	total: number;
 	label: string;
 }) {
+	const [figure, seen] = useSeen<HTMLElement>();
+
 	return (
-		<figure className="overview-breakdown" aria-label={label}>
+		<figure ref={figure} className="overview-breakdown" aria-label={label}>
 			<div className="overview-breakdown-scale" aria-hidden="true">
 				<span>0%</span>
 				<span>50%</span>
@@ -286,12 +293,12 @@ function BreakdownBars({
 							<div className="overview-breakdown-label">
 								<span>{row.label}</span>
 								<span>
-									<strong>{row.value}</strong>
+									<strong><CountUp value={row.value} /></strong>
 									<small>{percent.toFixed(0)}%</small>
 								</span>
 							</div>
 							<div className="overview-breakdown-track" aria-hidden="true">
-								<span style={{ width: `${percent}%` }} />
+								<span style={{ width: `${seen ? percent : 0}%` }} />
 							</div>
 						</li>
 					);
@@ -314,7 +321,7 @@ function DeploymentMetric({
 	icon: "truck" | "calendar" | "people" | "check";
 }) {
 	const Glyph = Icon[icon];
-	return <MetricCard label={label} value={value} to={to} icon={<Glyph size={19} />} />;
+	return <MetricCard label={label} value={<CountUp value={value} />} to={to} icon={<Glyph size={19} />} />;
 }
 
 function shortDate(value: string) {

@@ -1234,6 +1234,38 @@ body:has(.assets-page) [data-content-toolbar] { display: none; }
 .task-table-progress progress::-webkit-progress-value { background: #011E41; }
 .task-table-progress progress::-moz-progress-bar { background: #011E41; }
 
+/* The Overview, kept short enough to read without much scrolling. Phones have
+   their own sizes above. */
+@media (min-width: 601px) {
+ .registration-overview { gap: 14px; }
+ .overview-snapshot { margin-top: 14px; }
+ .registration-overview .overview-metrics, .registration-overview .overview-deployment-metrics, .overview-gender-grid { gap: 14px; }
+ .registration-overview .overview-metric { position: relative; padding: 14px 16px; border-radius: 12px; }
+ .registration-overview .overview-metric-icon { position: absolute; top: 12px; inset-inline-end: 12px; width: 28px; height: 28px; margin: 0; }
+ .registration-overview .overview-metric-label { font-size: 13px; padding-inline-end: 36px; }
+ .registration-overview .overview-metric-value { margin: 8px 0 4px; gap: 8px; }
+ .registration-overview .overview-metric-value strong, .overview-gender-total strong { font-size: 26px; }
+ .registration-overview .overview-metric-note { font-size: 11.5px; }
+ .registration-overview .overview-panel { padding: 16px 18px; border-radius: 12px; }
+ .registration-overview .overview-panel-heading h3 { font-size: 15px; }
+ .registration-overview .overview-panel-heading p { font-size: 12px; margin-top: 2px; }
+ .registration-overview .overview-chart-footer { padding-top: 10px; }
+ .registration-overview .reference-activity-legend { margin: 4px 0 12px; }
+ .registration-overview .overview-gender-total { margin: 12px 0; }
+ .registration-overview .overview-gender-legend, .registration-overview .overview-breakdown ul { gap: 12px; }
+ .registration-overview .overview-gender-empty { min-height: 150px; }
+ .registration-overview .overview-breakdown-scale { margin-bottom: 12px; }
+ .registration-overview .overview-breakdown-label { margin-bottom: 5px; }
+ .registration-overview .overview-breakdown-track { height: 9px; }
+ .registration-overview .overview-breakdown-footer { margin-top: 14px; padding-top: 12px; }
+ .registration-overview .overview-deployment-metrics { margin: 14px 0; }
+ .registration-overview .overview-subheading { margin-bottom: 12px; }
+ .registration-overview .overview-active-deployments a { padding: 10px 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+ .overview-breakdown-track > span { transition: width 900ms cubic-bezier(.22,1,.36,1); }
+}
+
 /* Deployment documents lead with the destination; map exploration is opt-in. */
 .deployment-destination { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); margin-bottom: 20px; border: 1px solid #DCE1E7; border-radius: 12px; overflow: hidden; background: #FFF; color: #102033; }
 .deployment-destination-info { padding: 24px; min-width: 0; }

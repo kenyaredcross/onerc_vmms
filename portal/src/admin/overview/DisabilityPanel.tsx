@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { useFrappeGetCall } from "frappe-react-sdk";
 
 import { API } from "../../lib/api";
+import { CountUp, useSeen } from "../../ui/CountUp";
 import { Icon } from "../../ui/icons";
 import type { DisabilitySummary } from "../../portal/types";
 
@@ -57,7 +58,7 @@ export function DisabilityPanel() {
 			</div>
 
 			<div className="overview-gender-total">
-				<strong>{figures.yes}</strong>
+				<strong><CountUp value={figures.yes} /></strong>
 				<span>
 					{share}% of {figures.active} active volunteers
 				</span>
@@ -107,8 +108,10 @@ function Bars({
 	total: number;
 	label: string;
 }) {
+	const [figure, seen] = useSeen<HTMLElement>();
+
 	return (
-		<figure className="overview-breakdown" aria-label={label}>
+		<figure ref={figure} className="overview-breakdown" aria-label={label}>
 			<ul>
 				{rows.map((row) => {
 					const percent = total ? (row.value / total) * 100 : 0;
@@ -119,12 +122,12 @@ function Bars({
 							<div className="overview-breakdown-label">
 								{name}
 								<span>
-									<strong>{row.value}</strong>
+									<strong><CountUp value={row.value} /></strong>
 									<small>{percent.toFixed(0)}%</small>
 								</span>
 							</div>
 							<div className="overview-breakdown-track" aria-hidden="true">
-								<span style={{ width: `${percent}%` }} />
+								<span style={{ width: `${seen ? percent : 0}%` }} />
 							</div>
 						</li>
 					);
