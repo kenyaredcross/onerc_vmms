@@ -57,7 +57,7 @@ class TestTicketsAnywhere(IntegrationTestCase):
 		entry = {name: {"name": name, "route": f"/{name}", "title": name} for name in ("lms", "helpdesk")}
 		with (
 			patch.object(companions, "_declared", return_value=entry),
-			patch.object(companions.frappe, "get_installed_apps", return_value=["lms", "helpdesk"]),
+			patch.object(companions.frappe, "get_installed_apps", return_value=["lms", "helpdesk", "onerc_elections"]),
 		):
 			self.assertEqual([tab["app"] for tab in companions.available()["apps"]], ["lms"])
 

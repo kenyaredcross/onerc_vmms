@@ -45,17 +45,11 @@ COMPANIONS = (
 	{"app": "raven", "label_key": "portal.nav.raven", "fallback": "Raven"},
 	# No Helpdesk: tickets are raised and followed under Help (`api/support.py`),
 	# and the people who answer them open Helpdesk itself.
-	# Elections is a society's own app rather than one of Frappe's, and it may
-	# not declare itself on the apps screen at all — so it carries the route it
-	# is known to be mounted at, used only when the app declares none. The
-	# portal draws this one under Deployments rather than under "Also
-	# available": it is something asked of a volunteer, not a neighbouring tool.
-	{
-		"app": "onerc_elections",
-		"label_key": "portal.nav.elections",
-		"fallback": "Elections",
-		"route": "/elections",
-	},
+	# No Elections for now, even where onerc_elections is installed: hidden at the
+	# society's request, Dec 2026. The page itself still answers at /elections.
+	# To bring it back, add {"app": "onerc_elections", "label_key":
+	# "portal.nav.elections", "fallback": "Elections", "route": "/elections"};
+	# the portal already knows to draw it under Deployments.
 )
 
 
