@@ -10,14 +10,14 @@ import { PersonCard, PersonSummaryBody } from "./PersonCard";
  * jsdom measures nothing — every rect is zeroes and every `offset*` is zero —
  * so these tests hand it the three numbers the placement is a function of: the
  * trigger's rect, the card's rect, and the scale between window pixels and the
- * card's own units. That third one is not a detail. The signed-in shells run at
- * `zoom: 0.8`, which is why the card spent three attempts sitting a hundred
+ * card's own units. That third one is not a detail. The signed-in shells
+ * once ran at `zoom: 0.8`, which is why the card spent three attempts sitting a hundred
  * pixels off the name it belonged to, and a test on an unzoomed page would have
  * passed through every one of them.
  */
 const WINDOW = 738;
 const ROW = 37;
-/** What `html.workspace-density` does to every length this component writes. */
+/** What a page zoomed to 80% does to every length this component writes. */
 const ZOOM = 0.8;
 
 let row = 0;

@@ -36,7 +36,7 @@ import { EditableText } from "../content/Editable";
 import { EditToolbar } from "../content/EditToolbar";
 import { initials, useSession } from "../lib/session";
 import { BrandLockup } from "../ui/brand";
-import { GuidedTour, startGuidedTour, useWorkspaceDensity } from "../ui/GuidedTour";
+import { GuidedTour, startGuidedTour } from "../ui/GuidedTour";
 import { Icon, companionIcon } from "../ui/icons";
 import { cx } from "../portal/ui/kit";
 import { ToastProvider } from "../portal/ui/overlays";
@@ -222,7 +222,6 @@ export function ConsoleShell({
 }) {
 	const { user, logout } = useSession();
 	const location = useLocation();
-	useWorkspaceDensity();
 	const [drawer, setDrawer] = useState(false);
 	const [menu, setMenu] = useState(false);
 	const [collapsed, setCollapsed] = useState(readCollapsed);

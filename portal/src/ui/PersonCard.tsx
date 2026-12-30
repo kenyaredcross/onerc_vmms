@@ -186,11 +186,10 @@ export function PersonCard({
 			const box = card.current.getBoundingClientRect();
 
 			/**
-			 * **The signed-in shells run at `zoom: 0.8`, and that splits the
-			 * page into two coordinate systems.** `getBoundingClientRect` answers
+			 * **A page zoomed in CSS has two coordinate systems.** `getBoundingClientRect` answers
 			 * in window pixels, with the zoom already applied; `offsetHeight` and
 			 * every length this component writes into `style` answer in the
-			 * zoomed subtree's own units, which are 1/0.8 as large. Mixing the
+			 * zoomed subtree's own units, which are a different size. Mixing the
 			 * two is what put the card a hundred pixels off the name — the
 			 * measured height was a quarter too big, and later the window's own
 			 * height was compared against a distance that was not in its units.

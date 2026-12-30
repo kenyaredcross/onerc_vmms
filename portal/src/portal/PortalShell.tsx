@@ -36,7 +36,7 @@ import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { EditableText } from "../content/Editable";
 import { EditToolbar } from "../content/EditToolbar";
 import { BrandLockup } from "../ui/brand";
-import { GuidedTour, useWorkspaceDensity } from "../ui/GuidedTour";
+import { GuidedTour } from "../ui/GuidedTour";
 import { Icon, companionIcon } from "../ui/icons";
 import { LanguageSwitcher } from "../i18n/LanguageSwitcher";
 import { AccountMenu } from "./chrome/AccountMenu";
@@ -128,7 +128,6 @@ export function PortalShell({
 }) {
 	const location = useLocation();
 	const [drawer, setDrawer] = useState(false);
-	useWorkspaceDensity();
 
 	const title = titleFor(location.pathname, items);
 

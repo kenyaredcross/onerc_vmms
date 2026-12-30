@@ -1225,8 +1225,6 @@ body:has(.assets-page) [data-content-toolbar] { display: none; }
  .task-pagination-summary { width: 100%; }
  .task-pagination-pages button { padding: 4px 6px; }
 }
-/* The shells use 80% desktop zoom. Keep reference task dimensions at native size. */
-@media(min-width:768px) { .tasks-workspace { zoom: 1.25; } }
 @media(max-width:400px) {
  .task-pagination-pages button span { display: none; }
  .task-pagination-controls { max-width: 100%; }

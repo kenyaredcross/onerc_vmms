@@ -16,25 +16,17 @@ export function startGuidedTour(id: string) {
 	window.dispatchEvent(new CustomEvent(START_EVENT, { detail: { id } }));
 }
 
-/** Apply the signed-in workspace's compact desktop density at viewport level. */
-export function useWorkspaceDensity() {
-	useEffect(() => {
-		document.documentElement.classList.add("workspace-density");
-		return () => document.documentElement.classList.remove("workspace-density");
-	}, []);
-}
-
 /**
  * The document zoom this overlay is being drawn through, or 1 when there is none.
  *
- * `useWorkspaceDensity` zooms the whole document to 80% on desktop, and the
- * overlay is portalled into `document.body` — inside that zoom. Measurements do
+ * If the document is ever zoomed in CSS, the overlay is portalled into
+ * `document.body` — inside that zoom. Measurements do
  * not live in the same units as what is written back: `getBoundingClientRect`
  * and `window.innerWidth` answer in real viewport pixels, which the zoom has
  * already been applied to, while an inline `px` on a portalled element is a
  * pre-zoom length that gets scaled on the way to the screen. Handing the first
- * straight to the second scales it twice and draws a highlight at 80% of the
- * element it is pointing at. Dividing by this converts one into the other.
+ * straight to the second scales it twice and draws a highlight the wrong
+ * size. Dividing by this converts one into the other.
  */
 function overlayZoom(): number {
 	const zoom = Number(getComputedStyle(document.documentElement).zoom);
