@@ -130,7 +130,7 @@ def _signatures() -> dict:
 	context = {}
 
 	for side, (picture, title) in society.certificate_signatures().items():
-		context[f"signature_{side}"] = printable_asset(picture)
+		context[f"signature_{side}"] = printable_asset(picture, society_owned=True)
 		context[f"signatory_{side}"] = title
 
 	return context

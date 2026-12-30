@@ -35,7 +35,7 @@ from frappe.utils import get_url
 ASSET_LOG_TITLE = "Printable asset could not be embedded"
 
 
-def printable_asset(url: str) -> str:
+def printable_asset(url: str, society_owned: bool = False) -> str:
 	"""An asset reference that carries its own location, for the PDF renderer.
 
 	`get_url()` is the fallback for the case the bytes cannot be read — a File
@@ -43,6 +43,9 @@ def printable_asset(url: str) -> str:
 	Better a link that might resolve than a path that certainly will not.
 
 	Anything already absolute, and any data URI, is returned untouched.
+
+	`society_owned` is for a picture named in the society's own settings, such as
+	a signature: see `asset_bytes`.
 	"""
 	if not url:
 		return ""
@@ -50,7 +53,7 @@ def printable_asset(url: str) -> str:
 	if url.startswith(("data:", "http://", "https://")):
 		return url
 
-	content, mimetype = asset_bytes(url)
+	content, mimetype = asset_bytes(url, society_owned)
 
 	if content:
 		return f"data:{mimetype};base64,{b64encode(content).decode()}"
@@ -58,7 +61,7 @@ def printable_asset(url: str) -> str:
 	return get_url(url)
 
 
-def asset_bytes(url: str) -> tuple[bytes | None, str]:
+def asset_bytes(url: str, society_owned: bool = False) -> tuple[bytes | None, str]:
 	"""The bytes behind a stored file URL, and what kind they are.
 
 	Read through Frappe's own File lookup rather than by joining a path onto the
@@ -67,11 +70,19 @@ def asset_bytes(url: str) -> tuple[bytes | None, str]:
 
 	Never raises. A logo that cannot be read is a cosmetic problem, and a
 	document somebody is entitled to must not fail to print because of one.
+
+	`society_owned` skips the reader's own access to the file, so a private
+	signature prints on a member's certificate. Pass it only for a URL that comes
+	from settings, never for one a person supplied.
 	"""
 	from frappe.core.doctype.file.utils import find_file_by_url
 
 	try:
-		found = find_file_by_url(url)
+		if society_owned:
+			name = frappe.db.get_value("File", {"file_url": url}, "name")
+			found = frappe.get_doc("File", name) if name else None
+		else:
+			found = find_file_by_url(url)
 		content = found.get_content() if found else None
 	except Exception:
 		frappe.log_error(title=ASSET_LOG_TITLE, message=frappe.get_traceback())

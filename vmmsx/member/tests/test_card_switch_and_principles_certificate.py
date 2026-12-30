@@ -133,4 +133,7 @@ class TestPrinciplesCertificate(MemberTestCase):
 		self.addCleanup(frappe.db.set_single_value, SETTINGS, "vmms_certificate_signature_left", None)
 
 		self.assertTrue(picture.file_url.startswith("/private/"))
+		# As somebody who may not open the file, which is every member.
+		frappe.set_user("Guest")
+		self.addCleanup(frappe.set_user, "Administrator")
 		self.assertTrue(certificate._signatures()["signature_left"].startswith("data:image/png;base64,"))

@@ -198,6 +198,7 @@
    "fieldname": "certificate_html",
    "label": "Approved Certificate HTML",
    "fieldtype": "Long Text",
+   "ignore_xss_filter": 1,
    "read_only": 1,
    "hidden": 1
   },

@@ -139,6 +139,14 @@ class TestServiceCertificate(VolunteerTestCase):
 		self.assertEqual(after["service_hours"], 3)
 		self.assertNotIn("Changed Later", after["certificate_html"])
 
+	def test_an_approved_certificate_keeps_its_design_and_escapes_values(self):
+		name = self.request(position="Trainer & driver")["name"]
+		self.approve(name)
+		html = frappe.get_doc(settings.REQUEST, name).certificate_html
+		self.assertIn("<style>", html)
+		self.assertIn("@page", html)
+		self.assertIn("Trainer &amp; driver", html)
+
 	def test_real_pdf_is_private_downloadable_and_generation_is_idempotent(self):
 		name = self.request()["name"]
 		self.approve(name)

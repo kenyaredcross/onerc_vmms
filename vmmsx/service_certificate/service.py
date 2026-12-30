@@ -16,6 +16,10 @@ from vmmsx.templating.services import render
 from vmmsx.volunteer.services import identity
 
 REQUEST = settings.REQUEST
+
+# Frappe adds a 15mm top and bottom margin to every PDF unless the page itself
+# says otherwise, in this class. The layout already covers the whole sheet.
+FULL_PAGE = "<style>.print-format { margin-top: 0mm; margin-bottom: 0mm; }</style>"
 FROZEN = (
 	"red_profile",
 	"applicant_name",
@@ -256,6 +260,8 @@ def validate(doc):
 		doc.service_evidence = frappe.as_json(history(doc))
 		context = context_for(doc)
 		doc.certificate_context = json.dumps(context)
+		# `ignore_xss_filter` on this field: the clean-up on save strips the layout's
+		# own styles. The layout is an administrator's, and it escapes every value.
 		doc.certificate_html = render.render_string(parsed(doc.configuration)["body"], context)
 		doc.generation_status = "Generating"
 	elif doc.is_new():
@@ -412,7 +418,7 @@ def generate(name):
 		return doc.certificate_file
 	try:
 		pdf = get_pdf(
-			doc.certificate_html,
+			doc.certificate_html + FULL_PAGE,
 			options={
 				"page-size": "Letter",
 				"orientation": "Landscape",
