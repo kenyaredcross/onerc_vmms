@@ -866,7 +866,7 @@ function Card({
 					{/* Drawn only once somebody is going. "Nobody yet" on every card in
 					    a listing of a season's events is a grid of discouragement, and
 					    it is what an event published this morning honestly says. */}
-					{Boolean(row.going) && (
+					{!!row.going && (
 						<div className="flex items-start gap-1.5">
 							<Icon.people size={13} className="mt-0.5 flex-none text-slate-faint" />
 							<dd className="min-w-0">
@@ -915,8 +915,7 @@ function Card({
 
 /**
  * One event's own page, for somebody signed in and for a visitor alike. A
- * visitor reads the same details and can register, and is not shown how many
- * people are going.
+ * visitor reads the same details and can register.
  *
  * **Same records, same boundary, more room.** `vmmsx.api.events.detail` re-asks
  * `is_published` rather than trusting the docname somebody arrived with, so a
@@ -1061,19 +1060,6 @@ export function Event() {
 									{row.medium}
 								</Fact>
 							)}
-
-							{/* The society's own count, not a ticket count. Everybody who
-							    told their branch they mean to be there — which is the
-							    number a coordinator plans transport around, and the
-							    number a person deciding whether to go actually wants.
-							    Names are deliberately not here: saying yes tells the
-							    society, not every other volunteer. The full list lives
-							    in Buzz, behind the link below. */}
-							{!isGuest && (
-								<Fact icon={<Icon.people size={16} />} label="Going">
-									<GoingLine going={row.going} />
-								</Fact>
-							)}
 						</dl>
 
 						{/* Buzz's own page copy for the event. Another app's authors, on
@@ -1124,15 +1110,7 @@ export function Event() {
  * A society renames it like any other label; the count itself is a number and
  * is not content.
  */
-function GoingLine({ going }: { going?: number }) {
-	if (!going) {
-		return (
-			<span className="text-slate-faint">
-				<EditableText k="portal.events.going.none" fallback="No one has responded yet" />
-			</span>
-		);
-	}
-
+function GoingLine({ going }: { going: number }) {
 	return (
 		<>
 			<span className="font-semibold text-ink">{going}</span>{" "}
