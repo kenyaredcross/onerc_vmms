@@ -188,7 +188,6 @@ export function ConsoleShell({
 	items,
 	companions = [],
 	portal,
-	desk,
 	settings = [],
 	subtitle,
 	person,
@@ -206,8 +205,6 @@ export function ConsoleShell({
 	 * not a thing they are instead of a volunteer.
 	 */
 	portal?: string | null;
-	/** Where the Frappe desk is, for whoever may open it, or nothing. */
-	desk?: string | null;
 	/** Administrative editors, kept with the other setup destinations. */
 	settings?: NavItem[];
 	subtitle?: string | null;
@@ -544,7 +541,7 @@ export function ConsoleShell({
 				</>
 			)}
 
-			{(portal || desk || settings.length > 0) && (
+			{(portal || settings.length > 0) && (
 				<div
 					data-tour="console-shortcuts"
 					className={cx(
@@ -572,23 +569,6 @@ export function ConsoleShell({
 								</>
 							)}
 						</Link>
-					)}
-
-					{desk && (
-						<a
-							href={desk}
-							aria-label={narrow && !compact ? "Desk" : undefined}
-							title={narrow && !compact ? "Desk" : undefined}
-							className={cx(
-								"flex min-h-[36px] items-center rounded-[9px] text-[13px] font-medium text-white/70 transition-colors hover:bg-white/[0.06] hover:text-white",
-								narrow && !compact ? "justify-center px-0 py-2" : "gap-3 px-2.5 py-2",
-							)}
-						>
-							<span className="flex-none text-white/55">
-								<Icon.external size={16} />
-							</span>
-							{(!narrow || compact) && <EditableText k="admin.nav.desk" fallback="Desk" className="flex-1" />}
-						</a>
 					)}
 
 					{settings.length > 0 && (
@@ -859,7 +839,7 @@ export function ConsoleShell({
 						},
 						{
 							title: "Switch or configure",
-							body: "Return to your volunteer console, open Desk, or manage page content and form questions from Settings.",
+							body: "Return to your volunteer console, or manage page content and form questions from Settings.",
 							selector: "[data-tour='console-shortcuts']",
 						},
 					]}

@@ -552,6 +552,8 @@ after_migrate = [
 	# there. Dormant and idempotent, so on every other deploy it costs one
 	# `frappe.get_installed_apps()`.
 	"vmmsx.patches.setup_buzz_seam.install_geo_anchor_field",
+	# When an event publishes itself. The same reasons, and as dormant.
+	"vmmsx.patches.setup_buzz_seam.install_publish_at_field",
 	# What a society screens an opening on, on HRMS's own `Job Opening`: the
 	# qualification, the years, the licences, the documents and the questions.
 	# Here for the same reason as the Buzz seam above and one more of its own —
@@ -655,6 +657,8 @@ scheduler_events = {
 		# the same transaction as its asks are raised.
 		"*/5 * * * *": [
 			"vmmsx.deployment.services.sending.send_due",
+			# Events set to publish at a time. Idempotent: publishing one clears it.
+			"vmmsx.buzz.services.events.publish_due",
 		],
 	},
 }

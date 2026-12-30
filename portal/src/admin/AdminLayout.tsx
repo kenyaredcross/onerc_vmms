@@ -415,7 +415,7 @@ export default function AdminLayout() {
 	const location = useLocation();
 
 	const access = useFrappeGetCall<{
-		message: { available: boolean; sections: string[]; desk?: boolean; creates?: string[] };
+		message: { available: boolean; sections: string[]; creates?: string[] };
 	}>(
 		API.consoleSections,
 		undefined,
@@ -567,14 +567,6 @@ export default function AdminLayout() {
 								: undefined
 				}
 				portal="/dashboard"
-				// The Frappe desk, for whoever the server says may open it. The
-				// console covers the day-to-day; the desk is where the settings,
-				// the reports and every doctype without a screen of its own live,
-				// and somebody setting a society up should not have to be told the
-				// address. `api/console.py` answers with the same function that
-				// gates the VMMS tile on the apps screen, so nobody is offered a
-				// door that would give them a permission error.
-				desk={answer?.desk ? "/app" : null}
 				person={me.data?.message?.full_name || account.data?.message?.full_name || null}
 				subtitle="Manager"
 			/>

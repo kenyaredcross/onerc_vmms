@@ -33,6 +33,8 @@ import frappe
 BUZZ_APP = "buzz"
 EVENT_DOCTYPE = "Buzz Event"
 GEO_NODE_FIELD = "geo_node"
+# When an unpublished event publishes itself. See `events.publish_due`.
+PUBLISH_AT_FIELD = "vmms_publish_at"
 
 
 def is_available() -> bool:

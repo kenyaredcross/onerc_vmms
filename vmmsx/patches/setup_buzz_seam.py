@@ -24,6 +24,7 @@ LEGACY_LABEL = "Geo Node"
 
 def execute():
 	install_geo_anchor_field()
+	install_publish_at_field()
 
 
 def install_geo_anchor_field() -> None:
@@ -72,6 +73,30 @@ def install_geo_anchor_field() -> None:
 				"BUZZ-01. Where this event sits in the society's geo hierarchy. Optional: an event"
 				" may be placed in the hierarchy, but nothing requires it. Owned by vmmsx."
 			),
+		},
+		ignore_validate=True,
+	)
+
+
+def install_publish_at_field() -> None:
+	"""When an unpublished event publishes itself. Empty means it does not."""
+	if not geo.is_available() or frappe.db.exists(
+		"Custom Field", {"dt": geo.EVENT_DOCTYPE, "fieldname": geo.PUBLISH_AT_FIELD}
+	):
+		return
+
+	from frappe.custom.doctype.custom_field.custom_field import create_custom_field
+
+	create_custom_field(
+		geo.EVENT_DOCTYPE,
+		{
+			"fieldname": geo.PUBLISH_AT_FIELD,
+			"label": "Publish At",
+			"fieldtype": "Datetime",
+			"insert_after": "is_published",
+			"depends_on": "eval:!doc.is_published",
+			"no_copy": 1,
+			"description": "The event is published at this time. Leave empty to publish it yourself.",
 		},
 		ignore_validate=True,
 	)

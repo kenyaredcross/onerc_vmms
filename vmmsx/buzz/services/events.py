@@ -32,7 +32,7 @@ an import attempted, and every reader answers empty rather than raising.
 """
 
 import frappe
-from frappe.utils import cint, getdate, today
+from frappe.utils import cint, get_datetime, getdate, now_datetime, today
 
 from vmmsx.buzz.services import geo
 
@@ -180,7 +180,7 @@ def managed_events(limit: int = MAX_RANGE_ROWS) -> list[dict]:
 		return []
 
 	query = {
-		"fields": ["name", "title", "start_date", "end_date", "start_time", "category", "venue", "is_published", "route", geo.GEO_NODE_FIELD],
+		"fields": [*_CARD_FIELDS, "is_published", geo.PUBLISH_AT_FIELD],
 		"order_by": "start_date desc, creation desc",
 		"limit": _bounded(limit, MAX_RANGE_ROWS),
 	}
@@ -194,16 +194,10 @@ def managed_events(limit: int = MAX_RANGE_ROWS) -> list[dict]:
 
 	return [
 		{
-			"name": str(row.name),
-			"title": row.title,
-			"start_date": str(row.start_date or ""),
-			"end_date": str(row.end_date or row.start_date or ""),
-			"start_time": str(row.start_time or ""),
-			"category": row.category or "",
-			"venue": row.venue or "",
+			**_as_card(row),
 			"place": places.get(row.get(geo.GEO_NODE_FIELD)) or "",
 			"is_published": bool(row.is_published),
-			"route": row.route or "",
+			"publish_at": _scheduled_for(row),
 		}
 		for row in rows
 	]
@@ -237,7 +231,10 @@ def _form_values(values: dict) -> dict:
 	if form["external_registration_page"] and not form["registration_url"]:
 		frappe.throw(frappe._("Enter the registration URL for an external registration page."))
 
-	return {field: (None if value == "" else value) for field, value in form.items()}
+	form = {field: (None if value == "" else value) for field, value in form.items()}
+	form[geo.PUBLISH_AT_FIELD] = None if form["is_published"] else _publish_time(values.get("publish_at"), form)
+
+	return form
 
 
 def _is_paid(event) -> bool:
@@ -280,7 +277,7 @@ def create_event(values: dict) -> dict:
 	if _is_paid(form):
 		if reach is not None:
 			_refuse_paid_by_coordinator()
-		if form["is_published"]:
+		if form["is_published"] or form[geo.PUBLISH_AT_FIELD]:
 			_refuse_publishing_paid()
 
 	doc = frappe.get_doc({"doctype": EVENT_DOCTYPE, **form, geo.GEO_NODE_FIELD: node})
@@ -309,6 +306,9 @@ def managed_event(event: str) -> dict:
 		**form,
 		**{field: bool(doc.get(field)) for field in FORM_CHECKS},
 		"place": place_name(node) if node else "",
+		"publish_at": _scheduled_for(doc),
+		# Where people register, once it is published. Before that there is no page.
+		"page": (_registration_url(doc) or event_url(doc.route) or "") if doc.is_published else "",
 	}
 
 
@@ -325,13 +325,98 @@ def update_event(event: str, values: dict) -> dict:
 	if _is_paid(form):
 		if not was_paid and _reach() is not None:
 			_refuse_paid_by_coordinator()
-		if form["is_published"] and not (was_paid and doc.is_published):
+		if form[geo.PUBLISH_AT_FIELD] or (form["is_published"] and not (was_paid and doc.is_published)):
 			_refuse_publishing_paid()
 
 	doc.update(form)
 	doc.save(ignore_permissions=_reach() is not None)
 
 	return _saved(doc)
+
+
+def set_published(event: str, published: bool, publish_at: str | None = None) -> dict:
+	"""Publish an event the caller manages, take it back, or set when it publishes.
+
+	Everything else on it, registrations included, stays as it is.
+	"""
+	doc = _managed_doc(event)
+	when = None if published else _publish_time(publish_at, doc)
+
+	if (published or when) and not doc.is_published and _is_paid(doc):
+		_refuse_publishing_paid()
+
+	doc.is_published = cint(published)
+	doc.set(geo.PUBLISH_AT_FIELD, when)
+	doc.save(ignore_permissions=_reach() is not None)
+
+	return _saved(doc)
+
+
+def _publish_time(value: str | None, event):
+	"""When to publish `event`, checked: still to come, and before the event is over."""
+	if not value:
+		return None
+
+	try:
+		when = get_datetime(str(value).replace("T", " "))
+	except Exception:
+		when = None
+
+	if not when:
+		frappe.throw(frappe._("Choose the date and time to publish."))
+	if when <= now_datetime():
+		frappe.throw(frappe._("Choose a publishing time that has not passed."))
+	if when >= _ends_at(event):
+		frappe.throw(frappe._("The event will be over by then. Choose an earlier publishing time."))
+
+	return when
+
+
+def _ends_at(event):
+	return get_datetime(f"{event.get('end_date') or event.get('start_date')} {event.get('end_time') or '23:59:59'}")
+
+
+def _scheduled_for(event) -> str:
+	"""When an unpublished event publishes itself, for the browser's own time box."""
+	when = event.get(geo.PUBLISH_AT_FIELD)
+
+	return "" if event.get("is_published") or not when else get_datetime(when).strftime("%Y-%m-%dT%H:%M")
+
+
+def publish_due() -> None:
+	"""Publish the events whose time has come. Runs every five minutes."""
+	if not is_available():
+		return
+
+	# Published by hand in the meantime. Left standing, the time would publish
+	# it again after somebody took it down.
+	frappe.db.set_value(
+		EVENT_DOCTYPE, {"is_published": 1, geo.PUBLISH_AT_FIELD: ("is", "set")}, geo.PUBLISH_AT_FIELD, None
+	)
+
+	for name in frappe.get_all(
+		EVENT_DOCTYPE,
+		# Both conditions: Frappe reads an empty time as long past, so the
+		# second alone would publish every draft there is.
+		filters=[
+			["is_published", "=", 0],
+			[geo.PUBLISH_AT_FIELD, "is", "set"],
+			[geo.PUBLISH_AT_FIELD, "<=", now_datetime()],
+		],
+		pluck="name",
+	):
+		frappe.db.savepoint("publish_event")
+
+		try:
+			doc = frappe.get_doc(EVENT_DOCTYPE, name)
+			doc.set(geo.PUBLISH_AT_FIELD, None)
+			# One that ended while the server was down, or was made a paid event
+			# on the desk since, is left for somebody to publish.
+			doc.is_published = cint(_ends_at(doc) > now_datetime() and not _is_paid(doc))
+			doc.save(ignore_permissions=True)
+		except Exception:
+			frappe.db.rollback(save_point="publish_event")
+			frappe.log_error(title="Scheduled event could not be published")
 
 
 def event_url(route: str | None) -> str | None:

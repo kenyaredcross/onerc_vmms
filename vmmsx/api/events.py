@@ -63,7 +63,7 @@ def management_options() -> dict:
 @frappe.whitelist()
 def managed_events(limit: int = 300) -> dict:
 	"""The events the caller manages, including drafts and finished ones."""
-	return {"events": seam.managed_events(limit=limit)}
+	return {"events": _with_counts(seam.managed_events(limit=limit))}
 
 
 @frappe.whitelist()
@@ -100,6 +100,7 @@ def create_event(
 	external_registration_page: int = 0,
 	registration_url: str | None = None,
 	registrations_close_at: str | None = None,
+	publish_at: str | None = None,
 ) -> dict:
 	"""Create the same Buzz Event Desk creates, with Buzz's validation.
 
@@ -131,9 +132,16 @@ def update_event(
 	external_registration_page: int = 0,
 	registration_url: str | None = None,
 	registrations_close_at: str | None = None,
+	publish_at: str | None = None,
 ) -> dict:
 	"""Save changes to an event the caller manages, publishing or withdrawing it included."""
 	return seam.update_event(event, locals())
+
+
+@frappe.whitelist(methods=["POST"])
+def set_published(event: str, is_published: int = 0, publish_at: str | None = None) -> dict:
+	"""Change only whether an event the caller manages is published, or when it will be."""
+	return seam.set_published(event, bool(frappe.utils.cint(is_published)), publish_at)
 
 
 @frappe.whitelist(allow_guest=True)

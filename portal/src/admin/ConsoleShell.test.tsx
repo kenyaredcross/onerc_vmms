@@ -38,7 +38,7 @@ const SETTINGS: NavItem[] = [
 function show(route: string, subNav?: (horizontal: boolean) => React.ReactNode, settings: NavItem[] = []) {
 	return mount(
 		<Routes>
-			<Route element={<ConsoleShell items={ITEMS} subNav={subNav} settings={settings} portal="/dashboard" desk="/app" />}>
+			<Route element={<ConsoleShell items={ITEMS} subNav={subNav} settings={settings} portal="/dashboard" />}>
 				<Route path="/admin" element={<p>overview body</p>} />
 				<Route path="/tasks" element={<p>tasks body</p>} />
 				<Route path="/admin/deployments" element={<p>deployments body</p>} />
@@ -192,7 +192,7 @@ describe("a group whose children live in its panel", () => {
 	function showGrouped(route: string) {
 		return mount(
 			<Routes>
-				<Route element={<ConsoleShell items={GROUPED} settings={[]} portal="/dashboard" desk="/app" />}>
+				<Route element={<ConsoleShell items={GROUPED} settings={[]} portal="/dashboard" />}>
 					<Route path="/admin" element={<p>overview body</p>} />
 					<Route path="/admin/deployments" element={<p>operations body</p>} />
 					<Route path="/admin/projects" element={<p>projects body</p>} />

@@ -268,6 +268,9 @@ const JobApplicant = lazy(() =>
 );
 const WhatsAppChannel = lazy(() => import("./admin/WhatsApp"));
 const AdminEvents = lazy(() => import("./admin/Events"));
+const EventCreate = lazy(() => import("./admin/Events").then((m) => ({ default: m.EventCreate })));
+const EventRecord = lazy(() => import("./admin/Events").then((m) => ({ default: m.EventRecord })));
+const EventEdit = lazy(() => import("./admin/Events").then((m) => ({ default: m.EventEdit })));
 const AdminAssets = lazy(() => import("./admin/Assets"));
 
 /**
@@ -537,6 +540,9 @@ export default function App() {
 					<Route path="recruitment/applications" element={<JobApplications />} />
 					<Route path="recruitment/applications/:name" element={<JobApplicant />} />
 					<Route path="events" element={<AdminEvents />} />
+					<Route path="events/new" element={<EventCreate />} />
+					<Route path="events/:event" element={<EventRecord />} />
+					<Route path="events/:event/edit" element={<EventEdit />} />
 					<Route path="tasks" element={<AdminTasks />} />
 					<Route path="assets" element={<AdminAssets />} />
 					<Route path="analytics" element={<Analytics />} />

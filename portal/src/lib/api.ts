@@ -577,6 +577,7 @@ export const API = {
 	createEvent: "vmmsx.api.events.create_event",
 	managedEvent: "vmmsx.api.events.managed_event",
 	updateEvent: "vmmsx.api.events.update_event",
+	publishEvent: "vmmsx.api.events.set_published",
 	checkInToEvent: "vmmsx.api.events.check_in",
 	// Three events for the public landing page, and the only guest-readable call
 	// in this group. It is a teaser rather than the calendar — no search, no

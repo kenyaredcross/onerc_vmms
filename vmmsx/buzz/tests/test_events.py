@@ -129,7 +129,7 @@ class TestPortalEventCreation(EventFixtures):
 		self.assertTrue(frappe.db.exists(geo.EVENT_DOCTYPE, created["name"]))
 		self.assertFalse(created["is_published"])
 		self.assertNotIn(f"{PREFIX} Portal draft", self.titles())
-		self.assertIn(created["name"], [row["name"] for row in events_api.managed_events()["events"]])
+		self.assertIn(created["name"], [row["event"] for row in events_api.managed_events()["events"]])
 
 	def test_publish_from_portal_appears_in_public_listing(self):
 		created = events_api.create_event(
@@ -294,7 +294,7 @@ class TestCoordinatorsRunTheirOwnEvents(EventFixtures):
 		unplaced = self.make_event("Unplaced", free_event=1)
 
 		frappe.set_user(self.coordinator)
-		managed = {row["name"] for row in events_api.managed_events()["events"]}
+		managed = {row["event"] for row in events_api.managed_events()["events"]}
 		self.assertIn(own, managed)
 		self.assertFalse({other, unplaced} & managed)
 		self.assertEqual(events_api.managed_event(own)["start_time"], "09:00")
@@ -312,6 +312,57 @@ class TestCoordinatorsRunTheirOwnEvents(EventFixtures):
 			):
 				with self.assertRaises(frappe.PermissionError):
 					refused()
+
+	def status(self, event):
+		return frappe.db.get_value(geo.EVENT_DOCTYPE, event, ["is_published", geo.PUBLISH_AT_FIELD], as_dict=True)
+
+	def test_they_change_the_status_of_their_own(self):
+		own = self.make_event("Status", geo_node=self.branch, free_event=1)
+		other = self.make_event("Other status", geo_node=self.elsewhere, free_event=1)
+
+		frappe.set_user(self.coordinator)
+		events_api.set_published(own, 0)
+		self.assertFalse(self.status(own).is_published)
+		events_api.set_published(own, 1)
+		self.assertTrue(self.status(own).is_published)
+		with self.assertRaises(frappe.PermissionError):
+			events_api.set_published(other, 0)
+
+	def test_a_scheduled_event_publishes_itself_once(self):
+		own = self.make_event("Timed", geo_node=self.branch, free_event=1)
+		later = frappe.utils.add_to_date(frappe.utils.now_datetime(), hours=2)
+
+		frappe.set_user(self.coordinator)
+		events_api.set_published(own, publish_at=later.strftime("%Y-%m-%dT%H:%M"))
+		self.assertFalse(self.status(own).is_published)
+		self.assertEqual(events_api.managed_event(own)["publish_at"], later.strftime("%Y-%m-%dT%H:%M"))
+
+		frappe.set_user("Administrator")
+		events.publish_due()
+		self.assertFalse(self.status(own).is_published)
+
+		frappe.db.set_value(geo.EVENT_DOCTYPE, own, geo.PUBLISH_AT_FIELD, frappe.utils.add_to_date(None, minutes=-1))
+		events.publish_due()
+		self.assertEqual((self.status(own).is_published, self.status(own)[geo.PUBLISH_AT_FIELD]), (1, None))
+
+		# A draft with no time is never published for anybody.
+		draft = self.make_event("Draft", geo_node=self.branch, free_event=1, is_published=0)
+		events.publish_due()
+		self.assertFalse(self.status(draft).is_published)
+
+		# Taken down again, it stays down.
+		events.set_published(own, False)
+		events.publish_due()
+		self.assertFalse(self.status(own).is_published)
+
+	def test_a_time_that_cannot_work_is_refused(self):
+		own = self.make_event("Bad time", geo_node=self.branch, free_event=1)
+		ends = frappe.db.get_value(geo.EVENT_DOCTYPE, own, "start_date")
+
+		frappe.set_user(self.coordinator)
+		for when in ("2020-01-01T08:00", f"{frappe.utils.add_days(ends, 400)}T08:00", "soon"):
+			with self.subTest(when), self.assertRaises(frappe.ValidationError):
+				events_api.set_published(own, publish_at=when)
 
 	def test_they_check_people_in_to_their_own(self):
 		own = self.make_event("Door", geo_node=self.branch, free_event=1)
