@@ -215,6 +215,7 @@ export const API = {
 	// A phone payment: where it stands (asking the gateway again), and sending
 	// the prompt again after one ended unpaid.
 	membershipPayment: "vmmsx.api.member.membership_payment",
+	cancelMyApplication: "vmmsx.api.member.cancel_my_application",
 	changeMembershipType: "vmmsx.api.member.change_membership_type",
 	payMembershipAgain: "vmmsx.api.member.pay_membership_again",
 

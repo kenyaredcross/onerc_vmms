@@ -1317,6 +1317,15 @@ def _open_registration(doctype: str) -> str | None:
 	return frappe.db.exists(doctype, {field: value, contract.STATE_FIELD: ("in", open_states)})
 
 
+def _can_cancel(doctype: str, name: str | None) -> bool:
+	if doctype != MEMBERSHIP_DOCTYPE or not name:
+		return False
+
+	from vmmsx.member.services import membership as membership_service
+
+	return membership_service.can_cancel_application(frappe.get_doc(doctype, name))
+
+
 def _awaits_gateway_payment(doctype: str, name: str | None) -> bool:
 	if doctype != MEMBERSHIP_DOCTYPE or not name:
 		return False
@@ -1376,6 +1385,8 @@ def my_open_registrations() -> dict:
 				# A membership held back until its M-Pesa fee is paid. It is not
 				# with the branch yet, and the screen offers the payment instead.
 				"awaiting_payment": _awaits_gateway_payment(doctype, name),
+				# An unpaid membership application its owner may still take back.
+				"can_cancel": _can_cancel(doctype, name),
 				# What the approver said, when they sent it back for something.
 				#
 				# An application returned to Draft is waiting on the applicant,

@@ -223,6 +223,7 @@ describe("a membership whose phone payment has not come in", () => {
 				path: "member",
 				state: "Submitted",
 				awaiting_payment: true,
+				can_cancel: true,
 			}),
 			volunteer: null,
 		});
@@ -235,6 +236,11 @@ describe("a membership whose phone payment has not come in", () => {
 		expect(screen.getByRole("heading", { name: /pay your membership fee/i })).toBeTruthy();
 		expect(screen.queryByText(/application is in/i)).toBeNull();
 		expect(screen.queryByText(/reached your branch/i)).toBeNull();
+	});
+
+	it("lets them cancel it", () => {
+		mount(<Dashboard />);
+		expect(screen.getByRole("button", { name: "Cancel application" })).toBeTruthy();
 	});
 
 	it("puts payment first in the steps, ahead of the branch", () => {

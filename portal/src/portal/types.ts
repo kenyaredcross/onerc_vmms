@@ -198,6 +198,8 @@ export interface MembershipRow {
 	awaits_gateway_payment?: boolean;
 	/** Unpaid by phone with no prompt open: another membership type may still be chosen. */
 	can_change_type?: boolean;
+	/** Not paid yet: the applicant may still take the application back. */
+	can_cancel_application?: boolean;
 	/** The other types it may switch to: active and open to the holder's age. */
 	switchable_types?: string[];
 	/** Whether a cancel action belongs here at all: off where the society never cancels. */
@@ -823,6 +825,8 @@ export interface OpenRegistration {
 	reviewed?: boolean;
 	/** A membership held back until its M-Pesa fee is paid. */
 	awaiting_payment?: boolean;
+	/** An unpaid membership application its owner may still take back. */
+	can_cancel?: boolean;
 }
 
 /**

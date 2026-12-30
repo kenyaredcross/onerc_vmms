@@ -321,6 +321,72 @@ class TestPayWithMpesaThenApproval(MemberTestCase):
 		transaction = frappe.get_doc(TRANSACTION_DOCTYPE, self.reload(name).payment_transaction)
 		self.assertEqual(transaction.amount, 2500)
 
+	# --- the applicant changing their mind ----------------------------------
+
+	def test_an_unpaid_application_can_be_cancelled_whatever_the_workflow_says(self):
+		name = self.apply()
+		self.cancelled(name)
+
+		with patch("vmmsx.approvals.services.config.optional", return_value=frappe._dict(allow_withdrawal=0)):
+			membership_service.cancel_application(self.reload(name))
+
+		self.assertEqual(self.membership_status(name), membership_service.STATUS_CANCELLED)
+		self.assertEqual(self.approval_state(name), states.WITHDRAWN)
+		self.assertNotIn(name, self.queue_of(self.approver))
+		self.assertFalse(payment.can_retry(self.reload(name)))
+
+		# And they may apply again at the same branch.
+		member = self.reload(name).member
+		self.assertEqual(membership_service.held_by(member), [])
+
+	def test_it_cannot_be_cancelled_while_a_prompt_is_open(self):
+		name = self.apply()
+
+		with self.assertRaises(frappe.ValidationError):
+			membership_service.cancel_application(self.reload(name))
+
+		self.assertEqual(self.membership_status(name), membership_service.STATUS_AWAITING_PAYMENT)
+
+	def test_a_payment_nobody_reported_is_recorded_not_cancelled(self):
+		name = self.apply()
+		self.paid("TJK9LATE01")
+
+		with self.assertRaises(frappe.ValidationError):
+			membership_service.cancel_application(self.reload(name))
+
+		self.assertTrue(self.reload(name).paid_on)
+		self.assertIn(name, self.queue_of(self.approver))
+
+	def test_only_the_applicant_may_cancel_it(self):
+		from vmmsx.api.member import cancel_my_application
+
+		name = self.apply()
+		self.cancelled(name)
+
+		self.addCleanup(frappe.set_user, "Administrator")
+		frappe.set_user(self.approver)
+		with self.assertRaises(frappe.PermissionError):
+			cancel_my_application(name)
+
+		self.assertEqual(self.membership_status(name), membership_service.STATUS_AWAITING_PAYMENT)
+
+	def test_the_applicant_s_own_pages_let_go_of_it(self):
+		from vmmsx.api.member import cancel_my_application, my_memberships
+		from vmmsx.api.registration import my_open_registrations
+
+		name = self.apply()
+		self.cancelled(name)
+		holder = self.scoped_user("mpesa_holder", [])
+		profile = frappe.db.get_value("VMMS Member", self.reload(name).member, "red_profile")
+		frappe.db.set_value("Red Profile", profile, "user", holder)
+
+		self.addCleanup(frappe.set_user, "Administrator")
+		frappe.set_user(holder)
+		self.assertTrue(my_open_registrations()["member"]["can_cancel"])
+		cancel_my_application(name)
+		self.assertIsNone(my_open_registrations()["member"])
+		self.assertEqual(my_memberships(), [])
+
 	def test_the_type_cannot_change_while_a_prompt_is_open(self):
 		name = self.apply()
 

@@ -262,13 +262,22 @@ def withdraw(doc, reason: str | None = None, user: str | None = None) -> dict:
 			title=_("Not Your Application"),
 		)
 
+	close_withdrawn(doc, reason, user)
+
+	return status(doc, user, workflow)
+
+
+def close_withdrawn(doc, reason: str | None = None, user: str | None = None) -> None:
+	"""Move an application to Withdrawn. Asks nothing about who, or about policy.
+
+	`withdraw` asks both first. The other caller is an unpaid membership, whose
+	own rule is in `membership.cancel_application`.
+	"""
 	contract.set_state(doc, states.WITHDRAWN)
 	contract.set_stage(doc, None)
 	_save_transition(doc)
 	assignment.clear(doc.doctype, doc.name)
-	doc.add_comment("Comment", _("Withdrawn by {0}. {1}").format(user, reason or ""))
-
-	return status(doc, user, workflow)
+	doc.add_comment("Comment", _("Withdrawn by {0}. {1}").format(user or frappe.session.user, reason or ""))
 
 
 def expire(doc, workflow=None) -> dict:

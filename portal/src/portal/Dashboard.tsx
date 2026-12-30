@@ -9,6 +9,7 @@ import { firstName, useSession } from "../lib/session";
 import { Icon } from "../ui/icons";
 import { PhonePayment } from "../ui/PhonePayment";
 import { AvailabilityNudge } from "./chrome/AvailabilityNudge";
+import { CancelApplication } from "./ui/CancelApplication";
 import { HomeDocument } from "./ui/HomeDocument";
 import { HomeStatTile as StatTile } from "./ui/HomeStatTile";
 import {
@@ -188,7 +189,7 @@ export default function Dashboard() {
 							key={row.name}
 							row={row}
 							phone={rows.find((membership) => membership.name === row.name)?.payer_phone ?? null}
-							onPaid={() => {
+							onChanged={() => {
 								void open.mutate();
 								void memberships.mutate();
 							}}
@@ -1153,11 +1154,11 @@ function Stages({ stages, at }: { stages: string[]; at: number }) {
 function PaymentDue({
 	row,
 	phone,
-	onPaid,
+	onChanged,
 }: {
 	row: OpenRegistration;
 	phone?: string | null;
-	onPaid?: () => void;
+	onChanged?: () => void;
 }) {
 	return (
 		<Card className="p-6 sm:p-7">
@@ -1176,14 +1177,17 @@ function PaymentDue({
 						Your registration goes to your branch for review once the payment is received.
 					</p>
 					<div className="mt-4 max-w-lg">
-						<PhonePayment membership={row.name} phone={phone} onSettled={onPaid} />
+						<PhonePayment membership={row.name} phone={phone} onSettled={onChanged} />
 					</div>
-					<Link
-						to="/membership#membership-types"
-						className="mt-3 inline-block text-[12px] font-bold text-blue hover:text-blue-hover"
-					>
-						Change membership type
-					</Link>
+					<div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
+						<Link
+							to="/membership#membership-types"
+							className="text-[12px] font-bold text-blue hover:text-blue-hover"
+						>
+							Change membership type
+						</Link>
+						{row.can_cancel && <CancelApplication membership={row.name} onCancelled={onChanged} />}
+					</div>
 				</div>
 			</div>
 
@@ -1195,15 +1199,16 @@ function PaymentDue({
 function Application({
 	row,
 	phone,
-	onPaid,
+	onChanged,
 }: {
 	row: OpenRegistration;
 	/** The number the last prompt went to, offered again for the next one. */
 	phone?: string | null;
-	onPaid?: () => void;
+	/** Paid, or taken back. */
+	onChanged?: () => void;
 }) {
 	if (row.awaiting_payment) {
-		return <PaymentDue row={row} phone={phone} onPaid={onPaid} />;
+		return <PaymentDue row={row} phone={phone} onChanged={onChanged} />;
 	}
 
 	const unsent = row.state === "Draft" && !row.reviewed;
@@ -1258,6 +1263,12 @@ function Application({
 					Continue application
 					<Icon.chevron size={13} className="-rotate-90" />
 				</Link>
+			)}
+
+			{row.can_cancel && (
+				<div className="mt-5">
+					<CancelApplication membership={row.name} onCancelled={onChanged} />
+				</div>
 			)}
 		</Card>
 	);

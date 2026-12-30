@@ -22,6 +22,7 @@ import {
 	StatusBadge,
 	cx,
 } from "./ui/kit";
+import { CancelApplication } from "./ui/CancelApplication";
 import { Modal, useToast } from "./ui/overlays";
 import type { Declaration, MembershipRow, PricedType, RedProfile } from "./types";
 
@@ -638,13 +639,17 @@ function MembershipCard({ row, onChanged }: { row: MembershipRow; onChanged: () 
 				</div>
 			)}
 
-			{row.can_change_type && (
-				<a
-					href="#membership-types"
-					className="mt-3 inline-block text-[12px] font-bold text-blue hover:text-blue-hover"
-				>
-					Change membership type before you pay
-				</a>
+			{(row.can_change_type || row.can_cancel_application) && (
+				<div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
+					{row.can_change_type && (
+						<a href="#membership-types" className="text-[12px] font-bold text-blue hover:text-blue-hover">
+							Change membership type before you pay
+						</a>
+					)}
+					{row.can_cancel_application && (
+						<CancelApplication membership={row.name} onCancelled={onChanged} />
+					)}
+				</div>
 			)}
 		</Card>
 	);

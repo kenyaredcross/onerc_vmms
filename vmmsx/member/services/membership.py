@@ -328,6 +328,70 @@ def change_type(membership, membership_type: str) -> dict:
 	return status(membership)
 
 
+def can_cancel_application(membership) -> bool:
+	"""May the applicant still take this application back themselves?
+
+	Never once it is paid: money has changed hands, and the branch settles that.
+	An application waiting for its phone payment has gone to nobody, so it can
+	always be dropped. One already with the branch follows the workflow's own
+	`allow_withdrawal`. This is not `can_cancel`, which is the society ending a
+	membership.
+	"""
+	from vmmsx.approvals import states
+	from vmmsx.approvals.services import config
+
+	if membership.paid_on or membership.membership_status not in ACTIVATABLE:
+		return False
+
+	if not states.is_open(contract.state(membership)):
+		return False
+
+	if waits_for_gateway(membership):
+		return True
+
+	workflow = config.optional(membership.doctype) or config.defaults()
+
+	return bool(workflow.allow_withdrawal)
+
+
+def cancel_application(membership) -> dict:
+	"""The applicant changed their mind before paying. Closes the application.
+
+	The gateway is asked first, so a payment that went through and was never
+	reported is recorded rather than thrown away. A request still open on the
+	phone is refused: the payer could enter their PIN after cancelling.
+	"""
+	from vmmsx import elevation
+	from vmmsx.approvals.services import engine
+
+	if can_cancel_application(membership) and waits_for_gateway(membership):
+		payment.progress(membership)
+		membership.reload()
+
+		if waits_for_gateway(membership) and not payment.can_retry(membership):
+			frappe.throw(
+				_("A payment request is still open on your phone. Decline it there, then cancel again."),
+				frappe.ValidationError,
+				title=_("Application Not Cancelled"),
+			)
+
+	if not can_cancel_application(membership):
+		frappe.throw(
+			_("This application can no longer be cancelled here. Please contact your branch."),
+			frappe.ValidationError,
+			title=_("Application Not Cancelled"),
+		)
+
+	user = frappe.session.user
+	membership.membership_status = STATUS_CANCELLED
+
+	with elevation.as_system():
+		engine.close_withdrawn(membership, _("Cancelled by the applicant before payment."), user)
+		_sync_member(membership)
+
+	return status(membership)
+
+
 def _with_payment(answer: dict, requested: dict | None) -> dict:
 	"""Carry the gateway's own first words back to whoever submitted this.
 
@@ -1094,6 +1158,8 @@ def status(membership) -> dict:
 		# Whether a cancel action belongs on any screen: the society's setting
 		# and this membership's status. Who may press it is `can_act`.
 		"can_cancel": can_cancel(membership),
+		# Whether the applicant may still take their own application back.
+		"can_cancel_application": can_cancel_application(membership),
 		"approval_settled": approval.is_settled(membership, membership_type),
 		"payment_transaction": membership.payment_transaction,
 		"payment_receipt": membership.payment_receipt,

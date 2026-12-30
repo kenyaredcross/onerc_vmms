@@ -328,6 +328,20 @@ def change_membership_type(name: str, membership_type: str) -> dict:
 	return {**membership_service.change_type(membership, membership_type), "can_act": _can_act(membership)}
 
 
+@frappe.whitelist(methods=["POST"])
+def cancel_my_application(name: str) -> dict:
+	"""Take back the caller's own membership application, before it is paid.
+
+	The holder only: a coordinator ends a membership with `cancel_membership`.
+	"""
+	membership = frappe.get_doc(MEMBERSHIP_DOCTYPE, name)
+
+	if not _is_holder(membership):
+		frappe.throw(frappe._("Only the applicant may cancel this application."), frappe.PermissionError)
+
+	return membership_service.cancel_application(membership)
+
+
 @frappe.whitelist()
 def get_membership(name: str) -> dict:
 	"""Where a membership stands. The status DTO, and who may move it.
@@ -960,6 +974,12 @@ def my_memberships() -> list[dict]:
 
 	for name in member_service.memberships(member):
 		membership = frappe.get_doc(MEMBERSHIP_DOCTYPE, name)
+
+		# An application its owner took back before paying was never a
+		# membership. The branch keeps the record; their own page does not.
+		if membership.approval_state == "Withdrawn" and not membership.paid_on:
+			continue
+
 		rows.append(
 			{
 				**membership_service.status(membership),

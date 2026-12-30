@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import { FrappeContext } from "frappe-react-sdk";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -131,6 +131,28 @@ describe("an unpaid membership", () => {
 			name: "MSHIP-02410",
 			membership_type: "life-member",
 		});
+	});
+});
+
+describe("cancelling an unpaid application", () => {
+	it("asks first, then sends it", async () => {
+		reads.set(API.myMemberships, [membership({ can_cancel_application: true })]);
+		const post = show();
+
+		fireEvent.click(screen.getByRole("button", { name: "Cancel application" }));
+		expect(post).not.toHaveBeenCalledWith(API.cancelMyApplication, expect.anything());
+
+		const ask = screen.getByRole("dialog");
+		await act(async () => {
+			fireEvent.click(within(ask).getByRole("button", { name: "Cancel application" }));
+		});
+		expect(post).toHaveBeenCalledWith(API.cancelMyApplication, { name: "MSHIP-02410" });
+	});
+
+	it("is not offered once the server says no", () => {
+		reads.set(API.myMemberships, [membership()]);
+		show();
+		expect(screen.queryByRole("button", { name: "Cancel application" })).toBeNull();
 	});
 });
 
