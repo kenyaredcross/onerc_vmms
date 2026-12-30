@@ -197,6 +197,37 @@ class TestConfirmedRegistrations(EventFixtures):
 		self.assertEqual(answer["registrations"][0]["name"], "Amina Otieno")
 		self.assertEqual(answer["registrations"][0]["email"], "amina@example.org")
 
+	def test_a_confirmed_ticket_is_on_its_attendees_calendar_and_nobody_elses(self):
+		from vmmsx.member.tests import fixtures as member_fixtures
+
+		event = self.make_event("Registered")
+		attendee = member_fixtures.make_user("event_attendee", ["Buzz User"])
+		other = member_fixtures.make_user("event_bystander", ["Buzz User"])
+		ticket = frappe.get_doc({
+			"doctype": "Event Ticket",
+			"event": event,
+			"ticket_type": frappe.db.get_value("Event Ticket Type", {"event": event}, "name"),
+			"first_name": "Amina",
+			"attendee_email": frappe.db.get_value("User", attendee, "email"),
+		}).insert(ignore_permissions=True)
+		day = frappe.utils.nowdate()
+
+		frappe.set_user(attendee)
+		self.assertNotIn(str(event), events_api.calendar(day, day)["registered"])
+
+		frappe.set_user("Administrator")
+		ticket.flags.ignore_permissions = True
+		ticket.submit()
+		frappe.set_user(attendee)
+		self.assertIn(str(event), events_api.calendar(day, day)["registered"])
+		frappe.set_user(other)
+		self.assertNotIn(str(event), events_api.calendar(day, day)["registered"])
+
+		frappe.set_user("Administrator")
+		ticket.cancel()
+		frappe.set_user(attendee)
+		self.assertNotIn(str(event), events_api.calendar(day, day)["registered"])
+
 	def test_guest_cannot_read_registration_names(self):
 		event = self.make_event("Private roster")
 		frappe.set_user("Guest")

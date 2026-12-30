@@ -430,6 +430,33 @@ def event_url(route: str | None) -> str | None:
 	return f"{EVENT_PATH}/{route}" if route else None
 
 
+def registered_events() -> list[str]:
+	"""The events the logged-in person holds a confirmed ticket for.
+
+	By the attendee's email and not by who booked: somebody who registers three
+	colleagues is not going three times. Takes no person, so it cannot be asked
+	about anybody else.
+	"""
+	if not is_available() or frappe.session.user == "Guest":
+		return []
+
+	email = frappe.db.get_value("User", frappe.session.user, "email")
+	if not email:
+		return []
+
+	return sorted(
+		{
+			str(event)
+			for event in frappe.get_all(
+				TICKET_DOCTYPE,
+				filters={"attendee_email": email, "docstatus": 1},
+				pluck="event",
+				ignore_permissions=True,
+			)
+		}
+	)
+
+
 def registrations(event: str, start: int = 0, limit: int = 100) -> dict:
 	"""Read confirmed Buzz tickets for an event, using Buzz's own ticket state."""
 	if not is_available():

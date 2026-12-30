@@ -2965,7 +2965,8 @@
     "Show all events": "Onyesha matukio yote",
     "Hide deployments over 2 weeks": "Ficha utumaji wa zaidi ya wiki 2",
     "Deployments over 2 weeks are hidden.": "Utumaji wa zaidi ya wiki 2 umefichwa.",
-    "Open the event to read more or register.": "Fungua tukio ili kusoma zaidi au kujisajili."
+    "Open the event to read more or register.": "Fungua tukio ili kusoma zaidi au kujisajili.",
+    "You are registered for this event.": "Umejisajili kwa tukio hili."
   },
   "ar": {
     "% complete": "٪ مكتمل",
@@ -5933,7 +5934,8 @@
     "Show all events": "عرض جميع الفعاليات",
     "Hide deployments over 2 weeks": "إخفاء عمليات الانتشار التي تزيد على أسبوعين",
     "Deployments over 2 weeks are hidden.": "عمليات الانتشار التي تزيد على أسبوعين مخفية.",
-    "Open the event to read more or register.": "افتح الفعالية لقراءة المزيد أو التسجيل."
+    "Open the event to read more or register.": "افتح الفعالية لقراءة المزيد أو التسجيل.",
+    "You are registered for this event.": "أنت مسجَّل في هذه الفعالية."
   },
   "pt": {
     "% complete": "% completo",
@@ -8901,7 +8903,8 @@
     "Show all events": "Mostrar todos os eventos",
     "Hide deployments over 2 weeks": "Ocultar destacamentos com mais de 2 semanas",
     "Deployments over 2 weeks are hidden.": "Os destacamentos com mais de 2 semanas estão ocultos.",
-    "Open the event to read more or register.": "Abra o evento para saber mais ou inscrever-se."
+    "Open the event to read more or register.": "Abra o evento para saber mais ou inscrever-se.",
+    "You are registered for this event.": "Está inscrito neste evento."
   },
   "fr": {
     "% complete": "% complet",
@@ -11869,6 +11872,7 @@
     "Show all events": "Afficher tous les événements",
     "Hide deployments over 2 weeks": "Masquer les déploiements de plus de 2 semaines",
     "Deployments over 2 weeks are hidden.": "Les déploiements de plus de 2 semaines sont masqués.",
-    "Open the event to read more or register.": "Ouvrez l'événement pour en savoir plus ou vous inscrire."
+    "Open the event to read more or register.": "Ouvrez l'événement pour en savoir plus ou vous inscrire.",
+    "You are registered for this event.": "Vous êtes inscrit à cet événement."
   }
 }

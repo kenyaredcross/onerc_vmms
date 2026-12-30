@@ -48,7 +48,8 @@ beforeEach(() => {
 	reads.set(API.eventsCalendar, {
 		available: true,
 		attending: ["mine"],
-		events: [event("mine", "Blood drive"), event("other", "Open day")],
+		registered: ["ticket"],
+		events: [event("mine", "Blood drive"), event("ticket", "First aid course"), event("other", "Open day")],
 	});
 	reads.set(API.myInvitations, {
 		volunteer: "V",
@@ -61,6 +62,7 @@ describe("choosing what the calendar shows", () => {
 	it("adds every other event only when asked, and remembers", () => {
 		const { unmount } = mount(<Calendar />);
 		expect(onGrid(/^Event · Blood drive/)).toBe(true);
+		expect(onGrid(/^Event · First aid course/)).toBe(true);
 		expect(onGrid(/^Event · Open day/)).toBe(false);
 
 		fireEvent.click(screen.getByRole("switch", { name: "Show all events" }));

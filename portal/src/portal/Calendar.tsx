@@ -22,7 +22,7 @@ import type { DeploymentInvitation, EventCard, MyCertifications, TaskSummary } f
  * four that already exist.
  *
  * **The reader's own things, unless they ask for more.** Events are the ones
- * they said they would attend; a switch adds the rest, drawn lighter. Another
+ * they said they would attend or registered for; a switch adds the rest, drawn lighter. Another
  * hides a deployment long enough to fill every week of the month. Both are
  * remembered in this browser.
  *
@@ -58,7 +58,7 @@ export default function Calendar() {
 	}, [year, month]);
 
 	const calendar = useFrappeGetCall<{
-		message: { available: boolean; events: EventCard[]; attending: string[] };
+		message: { available: boolean; events: EventCard[]; attending: string[]; registered?: string[] };
 	}>(
 		API.eventsCalendar,
 		{ date_from: range.from, date_to: range.to },
@@ -86,8 +86,10 @@ export default function Calendar() {
 		const out: CalEntry[] = [];
 
 		const attending = new Set(calendar.data?.message?.attending ?? []);
+		const registered = new Set(calendar.data?.message?.registered ?? []);
 		for (const event of calendar.data?.message?.events ?? []) {
-			const going = attending.has(event.event);
+			const holdsTicket = registered.has(event.event);
+			const going = holdsTicket || attending.has(event.event);
 			if (!event.start_date || (!going && !allEvents)) continue;
 			out.push({
 				id: `event-${event.event}`,
@@ -98,7 +100,11 @@ export default function Calendar() {
 				time: formatClock(event.start_time),
 				meta: event.venue || event.medium,
 				metaLabel: "Location",
-				summary: going ? "You said you would be there." : "Open the event to read more or register.",
+				summary: holdsTicket
+					? "You are registered for this event."
+					: going
+						? "You said you would be there."
+						: "Open the event to read more or register.",
 				open: !going,
 				to: `/events/${encodeURIComponent(event.event)}`,
 				actionLabel: "View event",

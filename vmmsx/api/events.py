@@ -380,6 +380,9 @@ def calendar(date_from: str, date_to: str) -> dict:
 		"available": seam.is_available(),
 		"events": seam.in_range(date_from, date_to),
 		"attending": attendance.my_events(),
+		# Holding a ticket is Buzz's record and saying yes is ours, so they stay
+		# two lists. Either one puts the event on the person's own calendar.
+		"registered": seam.registered_events(),
 	}
 
 
