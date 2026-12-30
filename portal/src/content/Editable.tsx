@@ -8,6 +8,7 @@ import {
 	type ElementType,
 	type ReactNode,
 } from "react";
+import { createPortal } from "react-dom";
 import { useFrappeFileUpload } from "frappe-react-sdk";
 
 import { errorMessage } from "../lib/api";
@@ -76,6 +77,10 @@ function Pencil({ label, onClick }: { label: string; onClick: () => void }) {
  * A dialog rather than a popover anchored to the slot, because half the
  * editable things on the landing page sit inside a band with `overflow: hidden`
  * and an anchored panel would be clipped by the photograph it is editing.
+ *
+ * Drawn on the body, not in the slot: inside a headline it would take on the
+ * headline's size and letter spacing. Clicks stop here because React still
+ * bubbles them to the slot, which may be a link.
  */
 function BlockEditor({
 	block,
@@ -157,10 +162,11 @@ function BlockEditor({
 	const field = "w-full rounded-xl border border-card-line px-3 py-2 text-[13px] outline-none focus:border-blue";
 	const labelCls = "mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-faint";
 
-	return (
+	return createPortal(
 		<div
 			className="fixed inset-0 z-50 grid place-items-center bg-rail/40 p-4"
 			role="presentation"
+			onClick={(event) => event.stopPropagation()}
 			onMouseDown={(event) => {
 				if (event.target === event.currentTarget) onClose();
 			}}
@@ -320,7 +326,8 @@ function BlockEditor({
 					</button>
 				</div>
 			</div>
-		</div>
+		</div>,
+		document.body,
 	);
 }
 

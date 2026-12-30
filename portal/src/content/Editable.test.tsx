@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 /**
@@ -23,6 +23,7 @@ const BLOCKS = {
 };
 
 let country = "Tanzania";
+let canEdit = false;
 
 vi.mock("frappe-react-sdk", async (importOriginal) => {
 	// The SDK ships CommonJS: the real exports hang off `default`, and spreading
@@ -49,7 +50,7 @@ vi.mock("frappe-react-sdk", async (importOriginal) => {
 				return { data: { message: { name: "", short_name: "", country, logo: "", logo_dark: "" } }, ...rest };
 			}
 
-			return { data: { message: { surface: "landing", blocks: BLOCKS, can_edit: false } }, ...rest };
+			return { data: { message: { surface: "landing", blocks: BLOCKS, can_edit: canEdit } }, ...rest };
 		},
 		useFrappeAuth: () => ({ currentUser: null, isLoading: false, logout: () => Promise.resolve() }),
 		useFrappeFileUpload: () => ({ upload: () => Promise.resolve({ file_url: "" }), loading: false }),
@@ -59,6 +60,7 @@ vi.mock("frappe-react-sdk", async (importOriginal) => {
 const { mount } = await import("../test/harness");
 const { EditableText } = await import("./Editable");
 
+const { useContent } = await import("./ContentProvider");
 const headline = () => <EditableText k="landing.hero.headline" as="h1" />;
 
 describe("a slot that quotes the society", () => {
@@ -81,5 +83,25 @@ describe("a slot that quotes the society", () => {
 		mount(headline());
 
 		expect(screen.getByRole("heading").textContent).not.toContain("{");
+	});
+});
+
+describe("the editing box", () => {
+	it("opens on the page itself, so it does not take on the headline's styling or follow its link", () => {
+		canEdit = true;
+		const followed = vi.fn();
+		const Start = () => {
+			const { setEditing } = useContent();
+			return <button type="button" onClick={() => setEditing(true)}>Start editing</button>;
+		};
+		mount(<><Start /><div data-testid="slot" onClick={followed}>{headline()}</div></>);
+		fireEvent.click(screen.getByText("Start editing"));
+		fireEvent.click(screen.getByRole("button", { name: "Edit: Hero headline" }));
+
+		const box = screen.getByRole("dialog");
+		expect(screen.getByTestId("slot").contains(box)).toBe(false);
+		fireEvent.click(screen.getByLabelText("Wording"));
+		expect(followed).not.toHaveBeenCalled();
+		canEdit = false;
 	});
 });
